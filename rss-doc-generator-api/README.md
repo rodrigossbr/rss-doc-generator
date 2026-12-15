@@ -4,15 +4,17 @@ Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**,
 
 ## Stack
 
-- **Java 26** (Virtual Threads habilitadas)
-- **Spring Boot 4.0.4** (Web, Validation, Actuator, Data MongoDB + GridFS, Docker Compose)
-- **Springdoc OpenAPI 3** (`/swagger-ui.html`)
-- **POI-TL (`1.12.2`)** para preenchimento de templates Word (`.docx`)
-- **JXLS (`3.2.0`)** para preenchimento de templates Excel (`.xlsx`)
-- **FreeMarker** para preenchimento de templates textuais (`.html`, `.xml`, `.csv` e `.txt`, com auto-escape para HTML/XML e bloqueio de SSTI)
-- **Gotenberg 8** (LibreOffice via HTTP com timeouts configuráveis) para conversão `.docx` → `.pdf`
-- **MongoDB** (metadados em `document_templates` e `generated_documents` + binários em GridFS)
-- **Lombok** & **Checkstyle** (`config/checkstyle/checkstyle.xml`)
+| Categoria | Tecnologia | Versão | Finalidade |
+| :--- | :--- | :--- | :--- |
+| **Linguagem** | Java (OpenJDK / Temurin) | `26` | Runtime com Virtual Threads habilitadas |
+| **Framework** | Spring Boot | `4.0.4` | Web, Validation, Actuator, Cache, Data MongoDB e Docker Compose |
+| **Word (`.docx`)** | POI-TL | `1.12.2` | Preenchimento de templates Word (texto, Base64, tabelas e páginas dinâmicas) |
+| **Excel (`.xlsx`)** | JXLS | `3.2.0` | Preenchimento de templates Excel preservando estilos, fórmulas e listas `jx:each` |
+| **HTML / XML / CSV / TXT** | Apache FreeMarker | `2.3.34` | Templates textuais com auto-escape (HTML/XML) e proteção contra SSTI |
+| **Conversão PDF** | Gotenberg (LibreOffice) | `8` | Conversão `.docx` → `.pdf` via HTTP com timeouts e health check |
+| **Banco & Storage** | MongoDB + GridFS | `latest` | Metadados (`document_templates`, `generated_documents`) e streaming de binários |
+| **Documentação** | Springdoc OpenAPI 3 | `3.3.0` | Swagger UI (`/swagger-ui.html`) e especificação `/v3/api-docs` |
+| **Produtividade & Qualidade** | Lombok & Checkstyle | `3.6.0` | Redução de boilerplate e padronização (`config/checkstyle/checkstyle.xml`) |
 
 ## Endpoints
 
