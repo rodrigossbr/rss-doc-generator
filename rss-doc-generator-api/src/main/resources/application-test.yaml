@@ -1,0 +1,27 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+
+  mongodb:
+    uri: ${SPRING_MONGODB_URI:mongodb://localhost:27017/doc_generator_test}
+    representation:
+      uuid: standard
+  data:
+    mongodb:
+      auto-index-creation: false
+
+gotenberg:
+  url: ${GOTENBERG_URL:http://localhost:3000}
+  connect-timeout: ${GOTENBERG_CONNECT_TIMEOUT:2s}
+  read-timeout: ${GOTENBERG_READ_TIMEOUT:15s}
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    br.com.rss.docgenerator: INFO

@@ -1,0 +1,211 @@
+package br.com.rss.docgenerator.adapters.out.engine;
+
+import br.com.rss.docgenerator.core.domain.TemplateVariable;
+import br.com.rss.docgenerator.core.domain.enums.TemplateType;
+import br.com.rss.docgenerator.core.domain.enums.VariableKind;
+import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
+import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
+import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
+import freemarker.core.HTMLOutputFormat;
+import freemarker.core.OutputFormat;
+import freemarker.core.PlainTextOutputFormat;
+import freemarker.core.TemplateClassResolver;
+import freemarker.core.XMLOutputFormat;
+import freemarker.template.Configuration;
+import freemarker.template.Template;
+import freemarker.template.TemplateException;
+import freemarker.template.TemplateExceptionHandler;
+import java.io.IOException;
+import java.io.StringReader;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
+
+@Component
+public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOutputPort {
+
+    private static final Pattern FTL_COMMENT_PATTERN = Pattern.compile("<#--[\\s\\S]*?-->");
+    private static final Pattern FTL_LIST_PATTERN = Pattern.compile(
+            "<#list\\s+([a-zA-Z_][a-zA-Z0-9_.]*)\\s+as\\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\\s*,\\s*([a-zA-Z_][a-zA-Z0-9_]*))?");
+    private static final Pattern FTL_ASSIGN_PATTERN = Pattern.compile(
+            "<#(?:assign|local)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*=");
+    private static final Pattern FTL_INTERPOLATION_PATTERN = Pattern.compile("\\$\\{([^}]+)}");
+    private static final Pattern FTL_IF_PATTERN = Pattern.compile("<#(?:if|elseif)\\s+([^>]+)>");
+    private static final Pattern QUOTED_LITERAL_PATTERN = Pattern.compile("\"[^\"]*\"|'[^']*'");
+    private static final Pattern BUILTIN_PATTERN = Pattern.compile("\\?[a-zA-Z_][a-zA-Z0-9_.]*");
+    private static final Pattern IDENTIFIER_PATH_PATTERN =
+            Pattern.compile("\\b([a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)*)\\b");
+
+    private static final Set<String> FTL_KEYWORDS = Set.of(
+            "true", "false", "null", "as", "in", "using", "gt", "lt", "gte", "lte",
+            "and", "or", "not", "list", "if", "else", "elseif", "assign", "local"
+    );
+
+    private final Map<TemplateType, Configuration> configurations = new EnumMap<>(TemplateType.class);
+
+    public FreeMarkerTextTemplateEngineAdapter() {
+        configurations.put(TemplateType.HTML, buildConfiguration(HTMLOutputFormat.INSTANCE));
+        configurations.put(TemplateType.XML, buildConfiguration(XMLOutputFormat.INSTANCE));
+        configurations.put(TemplateType.CSV, buildConfiguration(PlainTextOutputFormat.INSTANCE));
+        configurations.put(TemplateType.TXT, buildConfiguration(PlainTextOutputFormat.INSTANCE));
+    }
+
+    @Override
+    public byte[] render(TemplateType type, byte[] templateContent, Map<String, Object> data) {
+        Configuration config = getConfiguration(type);
+        String source = new String(templateContent, StandardCharsets.UTF_8);
+        Map<String, Object> model = data != null ? new HashMap<>(data) : new HashMap<>();
+
+        try (StringWriter writer = new StringWriter()) {
+            Template template = new Template("template." + type.getExtension(), new StringReader(source), config);
+            template.process(model, writer);
+            return writer.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (IOException | TemplateException | RuntimeException ex) {
+            throw new DocumentGenerationException(
+                    "Falha ao processar o template " + type.name() + " (." + type.getExtension() + ").", ex);
+        }
+    }
+
+    @Override
+    public List<TemplateVariable> extractVariables(TemplateType type, byte[] templateContent) {
+        Configuration config = getConfiguration(type);
+        String source = new String(templateContent, StandardCharsets.UTF_8);
+
+        try {
+            // Valida a sintaxe FreeMarker já no momento do upload
+            new Template("validation." + type.getExtension(), new StringReader(source), config);
+        } catch (IOException | RuntimeException ex) {
+            throw new InvalidTemplateFileException(
+                    "Sintaxe inválida no template " + type.name() + ": " + ex.getMessage());
+        }
+
+        String withoutComments = FTL_COMMENT_PATTERN.matcher(source).replaceAll("");
+
+        Map<String, String> loopVarToCollection = new LinkedHashMap<>();
+        Map<String, Set<String>> collectionFields = new LinkedHashMap<>();
+        Set<String> localVariables = new LinkedHashSet<>();
+        Set<String> rootTextVariables = new LinkedHashSet<>();
+
+        Matcher assignMatcher = FTL_ASSIGN_PATTERN.matcher(withoutComments);
+        while (assignMatcher.find()) {
+            localVariables.add(assignMatcher.group(1));
+        }
+
+        Matcher listMatcher = FTL_LIST_PATTERN.matcher(withoutComments);
+        while (listMatcher.find()) {
+            String collection = listMatcher.group(1);
+            String firstVar = listMatcher.group(2);
+            String secondVar = listMatcher.group(3);
+
+            collectionFields.putIfAbsent(collection, new LinkedHashSet<>());
+            loopVarToCollection.put(firstVar, collection);
+            if (secondVar != null && !secondVar.isBlank()) {
+                loopVarToCollection.put(secondVar, collection);
+            }
+        }
+
+        collectExpressions(
+                FTL_INTERPOLATION_PATTERN.matcher(withoutComments),
+                loopVarToCollection,
+                collectionFields,
+                localVariables,
+                rootTextVariables);
+
+        collectExpressions(
+                FTL_IF_PATTERN.matcher(withoutComments),
+                loopVarToCollection,
+                collectionFields,
+                localVariables,
+                rootTextVariables);
+
+        Map<String, TemplateVariable> result = new LinkedHashMap<>();
+
+        for (String rootVar : rootTextVariables) {
+            if (!collectionFields.containsKey(rootVar)) {
+                result.put(rootVar, TemplateVariable.simple(rootVar, VariableKind.TEXT));
+            }
+        }
+
+        for (Map.Entry<String, Set<String>> entry : collectionFields.entrySet()) {
+            List<TemplateVariable> fields = entry.getValue().stream()
+                    .map(fieldName -> TemplateVariable.simple(fieldName, VariableKind.TEXT))
+                    .toList();
+            result.put(entry.getKey(), new TemplateVariable(
+                    entry.getKey(),
+                    VariableKind.LIST,
+                    true,
+                    fields));
+        }
+
+        return List.copyOf(result.values());
+    }
+
+    private void collectExpressions(
+            Matcher expressionMatcher,
+            Map<String, String> loopVarToCollection,
+            Map<String, Set<String>> collectionFields,
+            Set<String> localVariables,
+            Set<String> rootTextVariables) {
+
+        while (expressionMatcher.find()) {
+            String rawExpression = expressionMatcher.group(1);
+            String cleaned = QUOTED_LITERAL_PATTERN.matcher(rawExpression).replaceAll(" ");
+            cleaned = BUILTIN_PATTERN.matcher(cleaned).replaceAll(" ");
+
+            Matcher idMatcher = IDENTIFIER_PATH_PATTERN.matcher(cleaned);
+            while (idMatcher.find()) {
+                String path = idMatcher.group(1);
+                if (FTL_KEYWORDS.contains(path) || localVariables.contains(path)) {
+                    continue;
+                }
+                int dotIdx = path.indexOf('.');
+                if (dotIdx > 0) {
+                    String root = path.substring(0, dotIdx);
+                    String field = path.substring(dotIdx + 1);
+                    if (localVariables.contains(root) || FTL_KEYWORDS.contains(root)) {
+                        continue;
+                    }
+                    if (loopVarToCollection.containsKey(root)) {
+                        String collectionName = loopVarToCollection.get(root);
+                        collectionFields.computeIfAbsent(collectionName, k -> new LinkedHashSet<>())
+                                .add(field);
+                    } else {
+                        rootTextVariables.add(path);
+                    }
+                } else if (!loopVarToCollection.containsKey(path)) {
+                    rootTextVariables.add(path);
+                }
+            }
+        }
+    }
+
+    private Configuration getConfiguration(TemplateType type) {
+        Configuration config = configurations.get(type);
+        if (config == null) {
+            throw new DocumentGenerationException("Tipo de template textual não suportado: " + type);
+        }
+        return config;
+    }
+
+    private Configuration buildConfiguration(OutputFormat outputFormat) {
+        Configuration cfg = new Configuration(Configuration.VERSION_2_3_34);
+        cfg.setDefaultEncoding(StandardCharsets.UTF_8.name());
+        cfg.setTemplateExceptionHandler(TemplateExceptionHandler.RETHROW_HANDLER);
+        cfg.setLogTemplateExceptions(false);
+        cfg.setWrapUncheckedExceptions(true);
+        cfg.setOutputFormat(outputFormat);
+        // Bloqueia ?new e ?api para prevenir Server-Side Template Injection (SSTI)
+        cfg.setNewBuiltinClassResolver(TemplateClassResolver.ALLOWS_NOTHING_RESOLVER);
+        cfg.setAPIBuiltinEnabled(false);
+        return cfg;
+    }
+}

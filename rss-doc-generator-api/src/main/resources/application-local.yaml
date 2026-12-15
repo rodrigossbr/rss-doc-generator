@@ -1,0 +1,21 @@
+spring:
+  mongodb:
+    representation:
+      uuid: standard
+  data:
+    mongodb:
+      auto-index-creation: true
+  docker:
+    compose:
+      enabled: true
+      file: infra/docker-compose.yml
+      lifecycle-management: start_and_stop
+      readiness:
+        wait: ALWAYS
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+  api-docs:
+    path: /v3/api-docs

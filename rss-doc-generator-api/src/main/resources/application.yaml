@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: rss-doc-generator-api
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  docker:
+    compose:
+      enabled: false
+
+  mongodb:
+    representation:
+      uuid: standard
+  data:
+    mongodb:
+      auto-index-creation: true
+
+  threads:
+    virtual:
+      enabled: true
+
+gotenberg:
+  url: ${GOTENBERG_URL:http://localhost:3000}
+  connect-timeout: ${GOTENBERG_CONNECT_TIMEOUT:5s}
+  read-timeout: ${GOTENBERG_READ_TIMEOUT:60s}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
+
+server:
+  port: 8080

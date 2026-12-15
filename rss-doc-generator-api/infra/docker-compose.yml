@@ -1,0 +1,42 @@
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: rss-doc-generator-nosql
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: rss-doc-generator-gotenberg
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+#  app:
+#    build:
+#      context: ..
+#      dockerfile: Dockerfile
+#    container_name: rss-doc-generator-api
+#    ports:
+#      - "8080:8080"
+#    environment:
+#      - SPRING_PROFILES_ACTIVE=prod
+#      - SPRING_MONGODB_URI=mongodb://admin:password@mongodb:27017/doc_generator_db?authSource=admin
+#      - GOTENBERG_URL=http://gotenberg:3000
+#    depends_on:
+#      mongodb:
+#        condition: service_healthy
+#      gotenberg:
+#        condition: service_healthy

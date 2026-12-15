@@ -1,0 +1,168 @@
+package br.com.rss.docgenerator.adapters.out.engine;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import br.com.rss.docgenerator.core.domain.TemplateVariable;
+import br.com.rss.docgenerator.core.domain.enums.TemplateType;
+import br.com.rss.docgenerator.core.domain.enums.VariableKind;
+import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
+import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import org.assertj.core.groups.Tuple;
+import org.junit.jupiter.api.Test;
+
+class FreeMarkerTextTemplateEngineAdapterTest {
+
+    private final FreeMarkerTextTemplateEngineAdapter adapter = new FreeMarkerTextTemplateEngineAdapter();
+
+    @Test
+    void shouldRenderHtmlWithAutoEscapingAndList() {
+        String template = """
+                <html>
+                  <body>
+                    <h1>Olá ${cliente}</h1>
+                    <ul>
+                    <#list itens as item>
+                      <li>${item.nome} - ${item.valor}</li>
+                    </#list>
+                    </ul>
+                  </body>
+                </html>
+                """;
+
+        byte[] rendered = adapter.render(
+                TemplateType.HTML,
+                template.getBytes(StandardCharsets.UTF_8),
+                Map.of(
+                        "cliente", "<b>Rodrigo</b>",
+                        "itens", List.of(
+                                Map.of("nome", "Plano Pro", "valor", "R$ 99,00"),
+                                Map.of("nome", "Add-on & Extra", "valor", "R$ 29,00")
+                        )
+                ));
+
+        String html = new String(rendered, StandardCharsets.UTF_8);
+        assertThat(html).contains("Olá &lt;b&gt;Rodrigo&lt;/b&gt;");
+        assertThat(html).contains("<li>Plano Pro - R$ 99,00</li>");
+        assertThat(html).contains("<li>Add-on &amp; Extra - R$ 29,00</li>");
+    }
+
+    @Test
+    void shouldRenderXmlWithAutoEscaping() {
+        String template = """
+                <pedido id="${id}">
+                  <cliente>${cliente}</cliente>
+                  <itens>
+                  <#list itens as item>
+                    <item codigo="${item.codigo}">${item.descricao}</item>
+                  </#list>
+                  </itens>
+                </pedido>
+                """;
+
+        byte[] rendered = adapter.render(
+                TemplateType.XML,
+                template.getBytes(StandardCharsets.UTF_8),
+                Map.of(
+                        "id", "PED-10",
+                        "cliente", "ACME & Co",
+                        "itens", List.of(Map.of("codigo", "A1", "descricao", "Peça <especial>"))
+                ));
+
+        String xml = new String(rendered, StandardCharsets.UTF_8);
+        assertThat(xml).contains("<pedido id=\"PED-10\">");
+        assertThat(xml).contains("<cliente>ACME &amp; Co</cliente>");
+        assertThat(xml).contains("<item codigo=\"A1\">Peça &lt;especial&gt;</item>");
+    }
+
+    @Test
+    void shouldRenderCsvWithoutHtmlEscaping() {
+        String template = """
+                nome;empresa;valor
+                <#list linhas as l>${l.nome};${l.empresa};${l.valor}
+                </#list>""";
+
+        byte[] rendered = adapter.render(
+                TemplateType.CSV,
+                template.getBytes(StandardCharsets.UTF_8),
+                Map.of("linhas", List.of(
+                        Map.of("nome", "Ana", "empresa", "A & B", "valor", "100.00"),
+                        Map.of("nome", "Bruno", "empresa", "C & D", "valor", "250.50")
+                )));
+
+        String csv = new String(rendered, StandardCharsets.UTF_8);
+        assertThat(csv).contains("Ana;A & B;100.00");
+        assertThat(csv).contains("Bruno;C & D;250.50");
+    }
+
+    @Test
+    void shouldRenderTxtWithConditional() {
+        String template = "Olá ${cliente}!<#if vip> [CLIENTE VIP]</#if>";
+
+        byte[] rendered = adapter.render(
+                TemplateType.TXT,
+                template.getBytes(StandardCharsets.UTF_8),
+                Map.of("cliente", "Rodrigo", "vip", true));
+
+        assertThat(new String(rendered, StandardCharsets.UTF_8))
+                .isEqualTo("Olá Rodrigo! [CLIENTE VIP]");
+    }
+
+    @Test
+    void shouldExtractVariablesIncludingListsBuiltinsAndConditionals() {
+        String template = """
+                <#-- comentario com ${ignorar} -->
+                <#assign interno = "fixo">
+                <h1>${cliente?upper_case}</h1>
+                <#if exibirResumo>
+                  <p>${resumo!""}</p>
+                </#if>
+                <#list itens as item>
+                  <li>${item.produto} - ${item.preco}</li>
+                </#list>
+                <span>${interno}</span>
+                """;
+
+        List<TemplateVariable> variables = adapter.extractVariables(
+                TemplateType.HTML,
+                template.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(variables)
+                .extracting(TemplateVariable::name, TemplateVariable::kind, TemplateVariable::repeatable)
+                .containsExactly(
+                        Tuple.tuple("cliente", VariableKind.TEXT, false),
+                        Tuple.tuple("resumo", VariableKind.TEXT, false),
+                        Tuple.tuple("exibirResumo", VariableKind.TEXT, false),
+                        Tuple.tuple("itens", VariableKind.LIST, true)
+                );
+
+        TemplateVariable itensVar = variables.get(3);
+        assertThat(itensVar.fields()).extracting(TemplateVariable::name)
+                .containsExactly("produto", "preco");
+    }
+
+    @Test
+    void shouldRejectInvalidFreeMarkerSyntaxOnExtract() {
+        String brokenTemplate = "<#if aberto>sem fechamento";
+
+        assertThatThrownBy(() -> adapter.extractVariables(
+                TemplateType.HTML,
+                brokenTemplate.getBytes(StandardCharsets.UTF_8)))
+                .isInstanceOf(InvalidTemplateFileException.class)
+                .hasMessageContaining("Sintaxe inválida");
+    }
+
+    @Test
+    void shouldBlockNewBuiltinForSstiProtection() {
+        String malicious = "<#assign ex=\"freemarker.template.utility.Execute\"?new()>${ex(\"whoami\")}";
+
+        assertThatThrownBy(() -> adapter.render(
+                TemplateType.TXT,
+                malicious.getBytes(StandardCharsets.UTF_8),
+                Map.of()))
+                .isInstanceOf(DocumentGenerationException.class);
+    }
+}

@@ -1,0 +1,39 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+
+  mongodb:
+    uri: ${SPRING_MONGODB_URI:mongodb://localhost:27017/doc_generator_hml}
+    representation:
+      uuid: standard
+  data:
+    mongodb:
+      auto-index-creation: true
+
+gotenberg:
+  url: ${GOTENBERG_URL:http://gotenberg:3000}
+  connect-timeout: ${GOTENBERG_CONNECT_TIMEOUT:5s}
+  read-timeout: ${GOTENBERG_READ_TIMEOUT:60s}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://hml.doc-generator.local}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:true}
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SWAGGER_ENABLED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    br.com.rss.docgenerator: INFO
