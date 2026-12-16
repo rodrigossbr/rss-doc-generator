@@ -84,11 +84,16 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "Template Word (.docx) compatível com geração em DOCX, PDF e PDF/A-2b (com suporte opcional a PDF/UA). "
                         + "Suporta texto, imagens em Base64, tabelas dinâmicas e blocos repetíveis multi-página.",
                 List.of(
-                        new SyntaxRule("{{campo}}", "Substituição de texto simples (ex.: {{cliente}}, {{empresa.nome}})."),
-                        new SyntaxRule("{{@imagem}}", "Imagem preenchida via Base64 (Data URI ou objeto {base64, width, height})."),
-                        new SyntaxRule("{{*lista}}", "Lista com marcadores a partir de um array de strings."),
-                        new SyntaxRule("{{itens}} + [campo]", "Em tabela: coloque {{itens}} na linha acima e [campo] nas células da linha modelo."),
-                        new SyntaxRule("{{?paginas}}...{{/paginas}}", "Bloco repetível (coloque quebra de página dentro do bloco para gerar N páginas dinâmicas).")
+                        new SyntaxRule("{{campo}}",
+                                "Substituição de texto simples (ex.: {{cliente}}, {{empresa.nome}})."),
+                        new SyntaxRule("{{@imagem}}",
+                                "Imagem preenchida via Base64 (Data URI ou objeto {base64, width, height})."),
+                        new SyntaxRule("{{*lista}}",
+                                "Lista com marcadores a partir de um array de strings."),
+                        new SyntaxRule("{{itens}} + [campo]",
+                                "Em tabela: coloque {{itens}} na linha acima e [campo] na linha modelo."),
+                        new SyntaxRule("{{?paginas}}...{{/paginas}}",
+                                "Bloco repetível (adicione quebra de página para gerar N páginas dinâmicas).")
                 ),
                 null,
                 data
@@ -114,9 +119,12 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "Template OpenDocument Text (.odt — LibreOffice Writer), padrão aberto adotado em governos (e-PING/CONARQ). "
                         + "Suporta saída em ODT, PDF e PDF/A-2b (com acessibilidade PDF/UA).",
                 List.of(
-                        new SyntaxRule("${variavel}", "Substituição de texto com auto-escape XML seguro (ex.: ${orgao}, ${numero})."),
-                        new SyntaxRule("<#list itens as item>...</#list>", "Iteração sobre listas e linhas de tabela no content.xml."),
-                        new SyntaxRule("<#if condicao>...</#if>", "Blocos condicionais para cláusulas ou despachos opcionais.")
+                        new SyntaxRule("${variavel}",
+                                "Substituição de texto com auto-escape XML seguro (ex.: ${orgao}, ${numero})."),
+                        new SyntaxRule("<#list itens as item>...</#list>",
+                                "Iteração sobre listas e linhas de tabela no content.xml."),
+                        new SyntaxRule("<#if condicao>...</#if>",
+                                "Blocos condicionais para cláusulas ou despachos opcionais.")
                 ),
                 null,
                 data
@@ -136,12 +144,17 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "JXLS + Gotenberg (PDF / PDF/A / PDF/UA)",
                 "exemplo-template.xlsx",
                 TemplateType.XLSX.getMediaType(),
-                "Template Excel (.xlsx) preservando estilos, fórmulas e gráficos. Compatível com saída em XLSX, PDF e PDF/A-2b.",
+                "Template Excel (.xlsx) preservando estilos, fórmulas e gráficos. "
+                        + "Compatível com saída em XLSX, PDF e PDF/A-2b.",
                 List.of(
-                        new SyntaxRule("jx:area(lastCell=\"B3\")", "Comentário obrigatório na célula inicial (A1) delimitando toda a área do template."),
-                        new SyntaxRule("${variavel}", "Expressão JEXL na célula (ex.: ${empresa})."),
-                        new SyntaxRule("jx:each(items=\"itens\" var=\"item\" lastCell=\"B3\")", "Comentário na primeira célula da linha repetível para iterar listas."),
-                        new SyntaxRule("${item.campo}", "Acesso aos campos de cada elemento dentro do bloco jx:each.")
+                        new SyntaxRule("jx:area(lastCell=\"B3\")",
+                                "Comentário obrigatório na célula inicial (A1) delimitando toda a área do template."),
+                        new SyntaxRule("${variavel}",
+                                "Expressão JEXL na célula (ex.: ${empresa})."),
+                        new SyntaxRule("jx:each(items=\"itens\" var=\"item\" lastCell=\"B3\")",
+                                "Comentário na primeira célula da linha repetível para iterar listas."),
+                        new SyntaxRule("${item.campo}",
+                                "Acesso aos campos de cada elemento dentro do bloco jx:each.")
                 ),
                 null,
                 data
@@ -162,11 +175,13 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "OpenDocument (ISO/IEC 26300) + FreeMarker XML + Gotenberg",
                 "exemplo-template.ods",
                 TemplateType.ODS.getMediaType(),
-                "Template OpenDocument Spreadsheet (.ods — LibreOffice Calc) para prestação de contas e transparência pública. "
-                        + "Suporta saída em ODS, PDF e PDF/A-2b.",
+                "Template OpenDocument Spreadsheet (.ods — LibreOffice Calc) para prestação de contas "
+                        + "e transparência pública. Suporta saída em ODS, PDF e PDF/A-2b.",
                 List.of(
-                        new SyntaxRule("${variavel}", "Substituição de células com auto-escape XML válido (ex.: ${orgao}, ${exercicio})."),
-                        new SyntaxRule("<#list itens as item>...</#list>", "Repetição dinâmica de linhas <table:table-row> na planilha.")
+                        new SyntaxRule("${variavel}",
+                                "Substituição de células com auto-escape XML válido (ex.: ${orgao}, ${exercicio})."),
+                        new SyntaxRule("<#list itens as item>...</#list>",
+                                "Repetição dinâmica de linhas <table:table-row> na planilha.")
                 ),
                 null,
                 data
@@ -210,7 +225,8 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "FreeMarker (HTML auto-escape) + Gotenberg Chromium (PDF / PDF/A / PDF/UA)",
                 "exemplo-template.html",
                 TemplateType.HTML.getMediaType(),
-                "Template HTML (ideal para e-mails, certidões, guias e comprovantes) com auto-escape XSS e geração direta para HTML, PDF ou PDF/A-2b.",
+                "Template HTML (ideal para e-mails, certidões, guias e comprovantes) com auto-escape XSS "
+                        + "e geração direta para HTML, PDF ou PDF/A-2b.",
                 List.of(
                         new SyntaxRule("${variavel}", "Interpolação com auto-escape HTML."),
                         new SyntaxRule("<#list itens as item>...</#list>", "Iteração sobre listas de objetos."),
@@ -250,7 +266,8 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "FreeMarker (XML auto-escape)",
                 "exemplo-template.xml",
                 TemplateType.XML.getMediaType(),
-                "Template XML para integrações entre serviços e órgãos públicos, com auto-escape automático (&, <, >) e encoding configurável.",
+                "Template XML para integrações entre serviços e órgãos públicos, com auto-escape automático "
+                        + "(&, <, >) e encoding configurável.",
                 List.of(
                         new SyntaxRule("${variavel}", "Interpolação com auto-escape XML válido."),
                         new SyntaxRule("<#list itens as item>...</#list>", "Geração dinâmica de nós XML repetidos."),
@@ -291,10 +308,13 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "FreeMarker + Validação Jackson JSON",
                 "exemplo-template.json",
                 TemplateType.JSON.getMediaType(),
-                "Template JSON para portais de Dados Abertos e integrações entre APIs, com validação automática de sintaxe JSON na saída.",
+                "Template JSON para portais de Dados Abertos e integrações entre APIs, "
+                        + "com validação automática de sintaxe JSON na saída.",
                 List.of(
-                        new SyntaxRule("${campo?json_string}", "Escapa aspas e quebras de linha com segurança dentro de strings JSON."),
-                        new SyntaxRule("<#list itens as item>...<#sep>,</#list>", "Itera arrays JSON inserindo vírgulas automaticamente entre elementos.")
+                        new SyntaxRule("${campo?json_string}",
+                                "Escapa aspas e quebras de linha com segurança dentro de strings JSON."),
+                        new SyntaxRule("<#list itens as item>...<#sep>,</#list>",
+                                "Itera arrays JSON inserindo vírgulas automaticamente entre elementos.")
                 ),
                 sample,
                 data
@@ -318,11 +338,15 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "FreeMarker (PlainText + Encoding/CRLF configurável)",
                 "exemplo-template.csv",
                 TemplateType.CSV.getMediaType(),
-                "Template CSV sem escape HTML/XML, com suporte a UTF-8 BOM (Excel), ISO-8859-1, Windows-1252 e quebra de linha CRLF.",
+                "Template CSV sem escape HTML/XML, com suporte a UTF-8 BOM (Excel), "
+                        + "ISO-8859-1, Windows-1252 e quebra de linha CRLF.",
                 List.of(
-                        new SyntaxRule("<#list itens as item>...</#list>", "Gera uma linha por item mantendo o separador definido (; ou ,)."),
-                        new SyntaxRule("${item.campo}", "Preenche cada coluna sem alterar caracteres especiais."),
-                        new SyntaxRule("charset / lineEnding", "Use charset=UTF_8_BOM e lineEnding=CRLF na geração para compatibilidade total com Excel.")
+                        new SyntaxRule("<#list itens as item>...</#list>",
+                                "Gera uma linha por item mantendo o separador definido (; ou ,)."),
+                        new SyntaxRule("${item.campo}",
+                                "Preenche cada coluna sem alterar caracteres especiais."),
+                        new SyntaxRule("charset / lineEnding",
+                                "Use charset=UTF_8_BOM e lineEnding=CRLF para compatibilidade total com Excel.")
                 ),
                 sample,
                 data
@@ -352,12 +376,14 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
                 "FreeMarker (PlainText + Encoding/CRLF configurável)",
                 "exemplo-template.txt",
                 TemplateType.TXT.getMediaType(),
-                "Template texto puro (.txt) para mensagens, relatórios simples ou arquivos posicionais (CNAB/SPED) com encoding e CRLF configuráveis.",
+                "Template texto puro (.txt) para mensagens, relatórios simples ou arquivos posicionais "
+                        + "(CNAB/SPED) com encoding e CRLF configuráveis.",
                 List.of(
                         new SyntaxRule("${variavel}", "Substituição direta em texto puro."),
                         new SyntaxRule("<#if flag>...</#if>", "Blocos condicionais."),
                         new SyntaxRule("<#list itens as item>...</#list>", "Repetição de linhas de texto."),
-                        new SyntaxRule("charset / lineEnding", "Suporte a ISO_8859_1, WINDOWS_1252, UTF_8_BOM e CRLF para sistemas legados.")
+                        new SyntaxRule("charset / lineEnding",
+                                "Suporte a ISO_8859_1, WINDOWS_1252, UTF_8_BOM e CRLF para sistemas legados.")
                 ),
                 sample,
                 data

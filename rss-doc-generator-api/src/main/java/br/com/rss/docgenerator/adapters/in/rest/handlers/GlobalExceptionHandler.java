@@ -1,7 +1,9 @@
 package br.com.rss.docgenerator.adapters.in.rest.handlers;
 
+import br.com.rss.docgenerator.config.web.RequestCorrelationFilter;
 import br.com.rss.docgenerator.core.exception.BusinessException;
 import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
+import br.com.rss.docgenerator.core.exception.ExternalServiceException;
 import br.com.rss.docgenerator.core.exception.GeneratedDocumentNotFoundException;
 import br.com.rss.docgenerator.core.exception.IncompatibleOutputFormatException;
 import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
@@ -11,6 +13,8 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -21,6 +25,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -32,20 +37,25 @@ public class GlobalExceptionHandler {
             case GeneratedDocumentNotFoundException _ -> HttpStatus.NOT_FOUND;
             case TemplateAlreadyExistsException _ -> HttpStatus.CONFLICT;
             case IncompatibleOutputFormatException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case DocumentGenerationException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case ExternalServiceException _ -> HttpStatus.BAD_GATEWAY;
             case InvalidTemplateFileException _ -> HttpStatus.BAD_REQUEST;
-            case DocumentGenerationException _ -> HttpStatus.BAD_GATEWAY;
             default -> HttpStatus.BAD_REQUEST;
         };
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-                status,
-                ex.getMessage()
-        );
+        if (status.is5xxServerError()) {
+            log.error("Erro de serviço externo [{}]: {}", status.value(), ex.getMessage(), ex);
+        } else {
+            log.warn("Erro de negócio [{}]: {}", status.value(), ex.getMessage());
+        }
 
-        problemDetail.setTitle("Erro de Negócio");
-        problemDetail.setProperty("timestamp", Instant.now());
+        String title = switch (ex) {
+            case ExternalServiceException _ -> "Falha em Serviço Externo";
+            case DocumentGenerationException _ -> "Erro na Geração do Documento";
+            default -> "Erro de Negócio";
+        };
 
-        return problemDetail;
+        return buildProblemDetail(status, title, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -55,30 +65,18 @@ public class GlobalExceptionHandler {
                 .toList();
 
         String detail = errors.isEmpty() ? "Requisição inválida." : errors.getFirst();
-
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                detail
-        );
-
-        problemDetail.setTitle("Erro de Validação");
+        ProblemDetail problemDetail = buildProblemDetail(HttpStatus.BAD_REQUEST, "Erro de Validação", detail);
         problemDetail.setProperty("errors", errors);
-        problemDetail.setProperty("timestamp", Instant.now());
-
         return problemDetail;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadableMessage(HttpMessageNotReadableException ex) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+        return buildProblemDetail(
                 HttpStatus.BAD_REQUEST,
+                "Requisição Malformada",
                 "Corpo da requisição JSON inválido ou com valor incompatível para algum campo/enum."
         );
-
-        problemDetail.setTitle("Requisição Malformada");
-        problemDetail.setProperty("timestamp", Instant.now());
-
-        return problemDetail;
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -92,27 +90,36 @@ public class GlobalExceptionHandler {
             detail += " Valores aceitos: " + allowedValues + ".";
         }
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                detail
-        );
-
-        problemDetail.setTitle("Parâmetro Inválido");
-        problemDetail.setProperty("timestamp", Instant.now());
-
-        return problemDetail;
+        return buildProblemDetail(HttpStatus.BAD_REQUEST, "Parâmetro Inválido", detail);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail handleMaxUploadSize(MaxUploadSizeExceededException ex) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+        return buildProblemDetail(
                 HttpStatus.CONTENT_TOO_LARGE,
+                "Arquivo Muito Grande",
                 "O arquivo enviado excede o tamanho máximo permitido."
         );
+    }
 
-        problemDetail.setTitle("Arquivo Muito Grande");
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleUnexpectedException(Exception ex) {
+        log.error("Erro interno inesperado ao processar requisição", ex);
+        return buildProblemDetail(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Erro Interno do Servidor",
+                "Ocorreu um erro interno inesperado. Consulte o suporte informando o identificador da requisição."
+        );
+    }
+
+    private ProblemDetail buildProblemDetail(HttpStatus status, String title, String detail) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
+        problemDetail.setTitle(title);
         problemDetail.setProperty("timestamp", Instant.now());
-
+        String requestId = MDC.get(RequestCorrelationFilter.MDC_REQUEST_ID_KEY);
+        if (requestId != null) {
+            problemDetail.setProperty("requestId", requestId);
+        }
         return problemDetail;
     }
 }

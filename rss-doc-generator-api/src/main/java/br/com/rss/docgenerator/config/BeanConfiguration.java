@@ -2,6 +2,7 @@ package br.com.rss.docgenerator.config;
 
 import br.com.rss.docgenerator.config.properties.GotenbergProperties;
 import java.net.http.HttpClient;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -12,15 +13,24 @@ public class BeanConfiguration {
 
     @Bean
     public RestClient gotenbergRestClient(GotenbergProperties properties) {
+        return buildRestClient(properties.url(), properties.connectTimeout(), properties.readTimeout());
+    }
+
+    @Bean
+    public RestClient gotenbergHealthRestClient(GotenbergProperties properties) {
+        return buildRestClient(properties.url(), properties.healthTimeout(), properties.healthTimeout());
+    }
+
+    private RestClient buildRestClient(String baseUrl, Duration connectTimeout, Duration readTimeout) {
         HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(properties.connectTimeout())
+                .connectTimeout(connectTimeout)
                 .build();
 
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(properties.readTimeout());
+        requestFactory.setReadTimeout(readTimeout);
 
         return RestClient.builder()
-                .baseUrl(properties.url())
+                .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();
     }

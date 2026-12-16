@@ -10,10 +10,12 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
-@Schema(description = "Dados do formulário multipart para atualização de metadados e/ou substituição do arquivo do template.")
+@Schema(description = "Dados do formulário multipart para atualização de metadados "
+        + "e/ou substituição do arquivo do template.")
 public class UpdateTemplateRequest {
 
-    @Schema(description = "Novo arquivo de template (opcional; se enviado, substitui o arquivo atual e re-extrai as variáveis).")
+    @Schema(description = "Novo arquivo de template (opcional; se enviado, substitui o arquivo atual "
+            + "e re-extrai as variáveis).")
     private MultipartFile file;
 
     @NotBlank(message = "O campo 'name' é obrigatório.")

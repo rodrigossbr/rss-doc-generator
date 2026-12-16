@@ -27,6 +27,7 @@ import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.validator.GenerateDocumentCommandValidator;
 import br.com.rss.docgenerator.core.validator.OutputFormatValidator;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
@@ -61,10 +62,12 @@ class GenerateDocumentUseCaseTest {
     @Mock
     private PdfConverterOutputPort pdfConverterPort;
 
+    private SimpleMeterRegistry meterRegistry;
     private GenerateDocumentUseCase useCase;
 
     @BeforeEach
     void setUp() {
+        meterRegistry = new SimpleMeterRegistry();
         useCase = new GenerateDocumentUseCase(
                 persistencePort,
                 generatedDocumentPersistencePort,
@@ -74,7 +77,8 @@ class GenerateDocumentUseCaseTest {
                 textEnginePort,
                 pdfConverterPort,
                 new GenerateDocumentCommandValidator(),
-                new OutputFormatValidator());
+                new OutputFormatValidator(),
+                meterRegistry);
     }
 
     @Test
@@ -139,6 +143,13 @@ class GenerateDocumentUseCaseTest {
         assertThat(result.fileName()).isEqualTo("portaria-001.pdf");
         assertThat(result.contentType()).isEqualTo("application/pdf");
         assertThat(result.contentStream().readAllBytes()).isEqualTo(renderedPdfA);
+        assertThat(meterRegistry.find("doc.generation.duration")
+                .tag("outputFormat", "PDFA")
+                .tag("outcome", "success")
+                .timer()).isNotNull();
+        assertThat(meterRegistry.find("doc.generation.bytes")
+                .tag("outputFormat", "PDFA")
+                .summary()).isNotNull();
     }
 
     @Test

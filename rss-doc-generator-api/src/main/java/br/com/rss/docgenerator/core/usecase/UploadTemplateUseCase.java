@@ -10,6 +10,7 @@ import br.com.rss.docgenerator.core.ports.out.OpenDocumentTemplateEngineOutputPo
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
+import br.com.rss.docgenerator.core.validator.TemplateCodeNormalizer;
 import br.com.rss.docgenerator.core.validator.TemplateFileValidator.TemplateFileValidationContext;
 import br.com.rss.docgenerator.core.validator.Validator;
 import java.util.List;
@@ -74,9 +75,6 @@ public class UploadTemplateUseCase implements UploadTemplateInputPort {
 
     private String normalizeCode(String code, String name) {
         String source = (code != null && !code.isBlank()) ? code : name;
-        return source.trim()
-                .toLowerCase()
-                .replaceAll("[^a-z0-9-_]+", "-")
-                .replaceAll("(^-+|-+$)", "");
+        return TemplateCodeNormalizer.normalize(source);
     }
 }

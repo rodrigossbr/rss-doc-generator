@@ -38,9 +38,11 @@ public class TemplateRestMapper {
 
     public UpdateTemplateCommand toUpdateCommand(String id, UpdateTemplateRequest request) {
         MultipartFile file = request.getFile();
-        boolean hasFile = file != null && !file.isEmpty();
-        byte[] content = hasFile ? readBytes(file) : null;
-        String originalFileName = hasFile ? file.getOriginalFilename() : null;
+        if (file != null && file.isEmpty()) {
+            throw new InvalidTemplateFileException("O arquivo do template enviado não pode estar vazio.");
+        }
+        byte[] content = file != null ? readBytes(file) : null;
+        String originalFileName = file != null ? file.getOriginalFilename() : null;
 
         return new UpdateTemplateCommand(
                 id,

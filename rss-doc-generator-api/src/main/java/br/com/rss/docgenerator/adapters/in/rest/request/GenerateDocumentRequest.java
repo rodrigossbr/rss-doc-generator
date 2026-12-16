@@ -22,8 +22,9 @@ public record GenerateDocumentRequest(
                 example = "contrato-padrao")
         String code,
 
-        @Schema(description = "Formato desejado de saída: DOCX, ODT, XLSX, ODS, PDF, PDFA (PDF/A-2b), HTML, XML, JSON, CSV ou TXT. "
-                + "PDF e PDFA são suportados para templates DOCX, ODT, XLSX, ODS e HTML. Se omitido, usa o formato nativo.",
+        @Schema(description = "Formato desejado de saída: DOCX, ODT, XLSX, ODS, PDF, PDFA (PDF/A-2b), "
+                + "HTML, XML, JSON, CSV ou TXT. PDF e PDFA são suportados para templates DOCX, ODT, XLSX, "
+                + "ODS e HTML. Se omitido, usa o formato nativo.",
                 example = "PDFA")
         OutputFormat outputFormat,
 

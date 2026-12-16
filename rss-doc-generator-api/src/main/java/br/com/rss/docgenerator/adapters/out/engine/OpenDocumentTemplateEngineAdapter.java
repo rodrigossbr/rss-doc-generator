@@ -31,6 +31,10 @@ public class OpenDocumentTemplateEngineAdapter implements OpenDocumentTemplateEn
 
     private static final Set<String> TEMPLATE_XML_ENTRIES = Set.of("content.xml", "styles.xml");
     private static final String MIMETYPE_ENTRY = "mimetype";
+    private static final int MAX_ZIP_ENTRIES = 500;
+    private static final long MAX_UNCOMPRESSED_BYTES = 50L * 1024 * 1024;
+    private static final long MAX_SINGLE_ENTRY_BYTES = 20L * 1024 * 1024;
+    private static final int COPY_BUFFER_SIZE = 8192;
 
     private final FreeMarkerTextTemplateEngineAdapter freeMarkerEngine;
 
@@ -43,7 +47,7 @@ public class OpenDocumentTemplateEngineAdapter implements OpenDocumentTemplateEn
         }
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream();
-             ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
+                ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
 
             // OASIS ODF exige que 'mimetype' seja a primeira entrada, sem compressão (STORED)
             if (entries.containsKey(MIMETYPE_ENTRY)) {
@@ -99,15 +103,40 @@ public class OpenDocumentTemplateEngineAdapter implements OpenDocumentTemplateEn
 
     private Map<String, byte[]> readZipEntries(byte[] zipBytes, TemplateType type) {
         Map<String, byte[]> entries = new LinkedHashMap<>();
+        int entryCount = 0;
+        long totalBytes = 0;
+        byte[] buffer = new byte[COPY_BUFFER_SIZE];
+
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes), StandardCharsets.UTF_8)) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                entryCount++;
+                if (entryCount > MAX_ZIP_ENTRIES) {
+                    throw new InvalidTemplateFileException(
+                            "Arquivo ." + type.getExtension() + " excede o limite de segurança de "
+                                    + MAX_ZIP_ENTRIES + " entradas internas.");
+                }
                 if (!entry.isDirectory()) {
-                    entries.put(entry.getName(), zis.readAllBytes());
+                    ByteArrayOutputStream entryOut = new ByteArrayOutputStream();
+                    long entryBytes = 0;
+                    int read;
+                    while ((read = zis.read(buffer)) != -1) {
+                        entryBytes += read;
+                        totalBytes += read;
+                        if (entryBytes > MAX_SINGLE_ENTRY_BYTES || totalBytes > MAX_UNCOMPRESSED_BYTES) {
+                            throw new InvalidTemplateFileException(
+                                    "Arquivo ." + type.getExtension()
+                                            + " excede o limite de segurança de tamanho descomprimido (proteção Zip Bomb).");
+                        }
+                        entryOut.write(buffer, 0, read);
+                    }
+                    entries.put(entry.getName(), entryOut.toByteArray());
                 }
                 zis.closeEntry();
             }
             return entries;
+        } catch (InvalidTemplateFileException ex) {
+            throw ex;
         } catch (IOException ex) {
             throw new InvalidTemplateFileException(
                     "Não foi possível ler o arquivo OpenDocument ." + type.getExtension() + ": " + ex.getMessage());

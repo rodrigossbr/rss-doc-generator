@@ -44,8 +44,8 @@ public class MongoTemplatePersistenceAdapter implements TemplatePersistenceOutpu
 
     @Override
     @Caching(evict = {
-            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_ID, allEntries = true),
-            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_CODE, allEntries = true)
+            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_ID, key = "#result.id", condition = "#result != null"),
+            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_CODE, key = "#result.code", condition = "#result != null")
     })
     public DocumentTemplate save(DocumentTemplate template, byte[] fileContent) {
         ObjectId fileId = gridFsTemplate.store(
@@ -69,7 +69,7 @@ public class MongoTemplatePersistenceAdapter implements TemplatePersistenceOutpu
 
     @Override
     @Caching(evict = {
-            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_ID, key = "#template.id"),
             @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_CODE, allEntries = true)
     })
     public DocumentTemplate update(DocumentTemplate template, byte[] newFileContent) {
@@ -174,7 +174,7 @@ public class MongoTemplatePersistenceAdapter implements TemplatePersistenceOutpu
 
     @Override
     @Caching(evict = {
-            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_ID, allEntries = true),
+            @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_ID, key = "#id"),
             @CacheEvict(cacheNames = CacheConfig.TEMPLATES_BY_CODE, allEntries = true)
     })
     public void deleteById(String id, String storageFileId) {
@@ -183,6 +183,10 @@ public class MongoTemplatePersistenceAdapter implements TemplatePersistenceOutpu
     }
 
     private GridFsResource resolveGridFsResource(String storageFileId) {
+        if (storageFileId == null || !ObjectId.isValid(storageFileId)) {
+            throw new TemplateNotFoundException(
+                    "Arquivo binário do template não encontrado no storage (ID inválido: " + storageFileId + ").");
+        }
         GridFSFile gridFsFile = gridFsTemplate.findOne(
                 Query.query(Criteria.where("_id").is(new ObjectId(storageFileId)))
         );

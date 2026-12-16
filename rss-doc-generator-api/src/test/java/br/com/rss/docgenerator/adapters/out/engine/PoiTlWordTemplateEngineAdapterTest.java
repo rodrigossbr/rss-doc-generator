@@ -1,9 +1,11 @@
 package br.com.rss.docgenerator.adapters.out.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.VariableKind;
+import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -199,6 +201,31 @@ class PoiTlWordTemplateEngineAdapterTest {
         assertThat(itensVar.repeatable()).isTrue();
         assertThat(itensVar.fields()).extracting(TemplateVariable::name)
                 .containsExactly("produto", "valor");
+    }
+
+    @Test
+    void shouldRejectNegativeOrInvalidImageDimensions() throws Exception {
+        byte[] templateBytes;
+        try (XWPFDocument doc = new XWPFDocument();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.createParagraph().createRun().setText("Logo: {{@logo}}");
+            doc.write(out);
+            templateBytes = out.toByteArray();
+        }
+
+        String logoBase64 = createSamplePngBase64(Color.BLUE);
+
+        assertThatThrownBy(() -> adapter.render(
+                templateBytes,
+                Map.of("logo", Map.of("base64", logoBase64, "width", -10, "height", 40))))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("positivo");
+
+        assertThatThrownBy(() -> adapter.render(
+                templateBytes,
+                Map.of("logo", Map.of("base64", logoBase64, "width", "abc", "height", 40))))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("inválida");
     }
 
     private String createSamplePngBase64(Color color) throws Exception {

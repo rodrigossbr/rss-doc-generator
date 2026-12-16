@@ -17,6 +17,13 @@ spring:
   data:
     mongodb:
       auto-index-creation: true
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
   threads:
     virtual:
@@ -26,10 +33,35 @@ gotenberg:
   url: ${GOTENBERG_URL:http://localhost:3000}
   connect-timeout: ${GOTENBERG_CONNECT_TIMEOUT:5s}
   read-timeout: ${GOTENBERG_READ_TIMEOUT:60s}
+  health-timeout: ${GOTENBERG_HEALTH_TIMEOUT:3s}
+  max-retries: ${GOTENBERG_MAX_RETRIES:2}
+  retry-delay: ${GOTENBERG_RETRY_DELAY:500ms}
 
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
+  cache:
+    max-size: ${APP_CACHE_MAX_SIZE:500}
+    ttl: ${APP_CACHE_TTL:10m}
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+    max-requests: ${APP_RATE_LIMIT_MAX_REQUESTS:30}
+    window: ${APP_RATE_LIMIT_WINDOW:1m}
+    max-tracked-clients: ${APP_RATE_LIMIT_MAX_TRACKED_CLIENTS:10000}
+    trust-forwarded-headers: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
+  retention:
+    generated-documents-days: ${APP_RETENTION_GENERATED_DOCUMENTS_DAYS:0}
+    cleanup-cron: ${APP_RETENTION_CLEANUP_CRON:0 0 3 * * *}
+    batch-size: ${APP_RETENTION_BATCH_SIZE:500}
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
 
 server:
   port: 8080
+  shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1KB
+    mime-types: application/json,application/problem+json,text/html,text/xml,application/xml,text/csv,text/plain

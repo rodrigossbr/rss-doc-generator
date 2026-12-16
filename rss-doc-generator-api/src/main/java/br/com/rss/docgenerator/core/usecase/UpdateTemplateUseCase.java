@@ -11,6 +11,7 @@ import br.com.rss.docgenerator.core.ports.out.OpenDocumentTemplateEngineOutputPo
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
+import br.com.rss.docgenerator.core.validator.TemplateCodeNormalizer;
 import br.com.rss.docgenerator.core.validator.TemplateFileValidator.TemplateFileValidationContext;
 import br.com.rss.docgenerator.core.validator.Validator;
 import java.util.List;
@@ -71,10 +72,7 @@ public class UpdateTemplateUseCase implements UpdateTemplateInputPort {
         if (requestedCode == null || requestedCode.isBlank()) {
             return currentCode;
         }
-        return requestedCode.trim()
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9-_]+", "-")
-                .replaceAll("(^-+|-+$)", "");
+        return TemplateCodeNormalizer.normalize(requestedCode);
     }
 
     private TemplateType resolveTemplateType(String fileName) {

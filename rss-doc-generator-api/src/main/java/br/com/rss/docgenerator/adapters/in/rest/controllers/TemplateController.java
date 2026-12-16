@@ -50,7 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/templates")
 @RequiredArgsConstructor
 @Tag(name = "Templates",
-        description = "Upload e gerenciamento de templates DOCX, XLSX, HTML, XML, CSV e TXT")
+        description = "Upload e gerenciamento de templates DOCX, ODT, XLSX, ODS, HTML, XML, JSON, CSV e TXT")
 public class TemplateController {
 
     private final UploadTemplateInputPort uploadTemplateUseCase;
@@ -62,7 +62,7 @@ public class TemplateController {
     private final TemplateRestMapper mapper;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Carregar template (.docx, .xlsx, .html, .xml, .csv ou .txt)",
+    @Operation(summary = "Carregar template (.docx, .odt, .xlsx, .ods, .html, .xml, .json, .csv ou .txt)",
             description = "Analisa as variáveis do arquivo e armazena o template no MongoDB (metadados + GridFS).")
     public ResponseEntity<TemplateResponse> upload(@Valid @ModelAttribute UploadTemplateRequest request) {
         DocumentTemplate saved = uploadTemplateUseCase.execute(mapper.toCommand(request));
@@ -98,7 +98,7 @@ public class TemplateController {
     @GetMapping("/examples")
     @Operation(summary = "Listar guias e exemplos de templates para todos os formatos suportados",
             description = "Retorna instruções de sintaxe, conteúdo de exemplo, dados de amostra e link de download "
-                    + "de arquivos de modelo para DOCX, XLSX, HTML, XML, CSV e TXT.")
+                    + "de arquivos de modelo para DOCX, ODT, XLSX, ODS, HTML, XML, JSON, CSV e TXT.")
     public ResponseEntity<List<TemplateExampleGuideResponse>> getExamples() {
         List<TemplateExampleGuideResponse> response = getTemplateExamplesUseCase.findAll().stream()
                 .map(mapper::toExampleGuideResponse)
@@ -114,8 +114,8 @@ public class TemplateController {
 
     @GetMapping("/examples/{type}/download")
     @Operation(summary = "Baixar arquivo de template de exemplo funcional",
-            description = "Retorna em streaming binário um arquivo de template pronto (.docx, .xlsx, .html, .xml, "
-                    + ".csv ou .txt) para referência ou upload direto em POST /api/v1/templates.")
+            description = "Retorna em streaming binário um arquivo de template pronto (.docx, .odt, .xlsx, .ods, "
+                    + ".html, .xml, .json, .csv ou .txt) para referência ou upload direto em POST /api/v1/templates.")
     public ResponseEntity<Resource> downloadExample(@PathVariable TemplateType type) {
         TemplateExampleFile example = getTemplateExamplesUseCase.downloadByType(type);
         return buildDownloadResponse(

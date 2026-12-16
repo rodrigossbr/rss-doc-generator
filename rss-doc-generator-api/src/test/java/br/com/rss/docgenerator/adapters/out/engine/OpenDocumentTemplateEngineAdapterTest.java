@@ -7,11 +7,13 @@ import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
 
 class OpenDocumentTemplateEngineAdapterTest {
@@ -102,5 +104,21 @@ class OpenDocumentTemplateEngineAdapterTest {
         assertThatThrownBy(() -> adapter.extractVariables(TemplateType.ODT, notOpenDoc))
                 .isInstanceOf(InvalidTemplateFileException.class)
                 .hasMessageContaining("content.xml");
+    }
+
+    @Test
+    void shouldRejectZipWithTooManyEntriesAsZipBombProtection() throws Exception {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            for (int i = 0; i < 505; i++) {
+                zos.putNextEntry(new ZipEntry("entry-" + i + ".txt"));
+                zos.write("x".getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+        }
+
+        assertThatThrownBy(() -> adapter.extractVariables(TemplateType.ODT, baos.toByteArray()))
+                .isInstanceOf(InvalidTemplateFileException.class)
+                .hasMessageContaining("limite de segurança");
     }
 }

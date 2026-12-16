@@ -19,9 +19,13 @@ import com.deepoove.poi.template.MetaTemplate;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +42,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputPort {
 
+    private static final int MAX_INSPECTION_CACHE_SIZE = 256;
+    private static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     private static final Pattern DATA_URI_IMAGE_PATTERN =
             Pattern.compile("^data:image/([a-zA-Z0-9.+-]+);base64,(.+)$", Pattern.DOTALL);
     private static final Pattern TABLE_LOOP_TAG_PATTERN =
@@ -45,10 +51,18 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
     private static final Pattern BRACKET_FIELD_PATTERN =
             Pattern.compile("\\[\\s*(@?)([a-zA-Z0-9_.-]+)\\s*]");
 
+    private final Map<String, TemplateInspection> inspectionCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, TemplateInspection> eldest) {
+                    return size() > MAX_INSPECTION_CACHE_SIZE;
+                }
+            });
+
     @Override
     public byte[] render(byte[] templateContent, Map<String, Object> data) {
         try {
-            TemplateInspection inspection = inspectTemplate(templateContent);
+            TemplateInspection inspection = getOrInspectTemplate(templateContent);
 
             Map<String, Object> preparedData = prepareDataMap(
                     data != null ? data : Map.of(),
@@ -64,9 +78,9 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
             }
 
             try (ByteArrayInputStream inputStream = new ByteArrayInputStream(templateContent);
-                 XWPFTemplate template = XWPFTemplate.compile(inputStream, configBuilder.build())
-                         .render(preparedData);
-                 ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+                    XWPFTemplate template = XWPFTemplate.compile(inputStream, configBuilder.build())
+                            .render(preparedData);
+                    ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
 
                 template.write(outputStream);
                 return outputStream.toByteArray();
@@ -82,10 +96,30 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
     @Override
     public List<TemplateVariable> extractVariables(byte[] templateContent) {
         try {
-            return inspectTemplate(templateContent).variables();
+            return getOrInspectTemplate(templateContent).variables();
         } catch (IOException | RuntimeException ex) {
             throw new InvalidTemplateFileException(
                     "Não foi possível analisar as variáveis do template Word (.docx): " + ex.getMessage());
+        }
+    }
+
+    private TemplateInspection getOrInspectTemplate(byte[] templateContent) throws IOException {
+        String digest = computeSha256(templateContent);
+        TemplateInspection cached = inspectionCache.get(digest);
+        if (cached != null) {
+            return cached;
+        }
+        TemplateInspection inspected = inspectTemplate(templateContent);
+        inspectionCache.put(digest, inspected);
+        return inspected;
+    }
+
+    private String computeSha256(byte[] content) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(content));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Algoritmo SHA-256 indisponível na JVM.", ex);
         }
     }
 
@@ -104,7 +138,7 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
 
         List<TemplateVariable> variables;
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(templateContent);
-             XWPFTemplate compiled = XWPFTemplate.compile(inputStream)) {
+                XWPFTemplate compiled = XWPFTemplate.compile(inputStream)) {
 
             variables = collectVariables(
                     compiled.getElementTemplates(),
@@ -218,7 +252,7 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
     private Map<String, List<TemplateVariable>> detectLoopRowTables(byte[] templateContent) throws IOException {
         Map<String, List<TemplateVariable>> result = new LinkedHashMap<>();
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(templateContent);
-             XWPFDocument document = new XWPFDocument(inputStream)) {
+                XWPFDocument document = new XWPFDocument(inputStream)) {
 
             for (XWPFTable table : document.getTables()) {
                 List<XWPFTableRow> rows = table.getRows();
@@ -372,6 +406,16 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
             throw new DocumentGenerationException("Conteúdo Base64 inválido para a imagem do template.", ex);
         }
 
+        if (imageBytes.length == 0 || imageBytes.length > MAX_IMAGE_BYTES) {
+            throw new DocumentGenerationException(
+                    "Imagem em Base64 excede o tamanho máximo permitido de 10 MB ou está vazia.");
+        }
+
+        validatePositiveDimension("width", width);
+        validatePositiveDimension("height", height);
+        validatePositiveDimension("widthCm", widthCm);
+        validatePositiveDimension("heightCm", heightCm);
+
         PictureType effectiveType = declaredType != null
                 ? declaredType
                 : detectPictureType(imageBytes);
@@ -412,12 +456,24 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
         };
     }
 
+    private void validatePositiveDimension(String fieldName, Number value) {
+        if (value != null && value.doubleValue() <= 0) {
+            throw new DocumentGenerationException(
+                    "A dimensão '" + fieldName + "' da imagem deve ser um número positivo.");
+        }
+    }
+
     private Integer toInteger(Object value) {
         if (value instanceof Number number) {
             return number.intValue();
         }
         if (value instanceof String str && !str.isBlank()) {
-            return Integer.parseInt(str.trim());
+            try {
+                return Integer.parseInt(str.trim());
+            } catch (NumberFormatException ex) {
+                throw new DocumentGenerationException(
+                        "Dimensão inteira inválida para imagem: '" + str + "'.", ex);
+            }
         }
         return null;
     }
@@ -427,7 +483,12 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
             return number.doubleValue();
         }
         if (value instanceof String str && !str.isBlank()) {
-            return Double.parseDouble(str.trim());
+            try {
+                return Double.parseDouble(str.trim());
+            } catch (NumberFormatException ex) {
+                throw new DocumentGenerationException(
+                        "Dimensão decimal inválida para imagem: '" + str + "'.", ex);
+            }
         }
         return null;
     }

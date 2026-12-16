@@ -43,7 +43,7 @@ public class JxlsExcelTemplateEngineAdapter implements ExcelTemplateEngineOutput
     @Override
     public byte[] render(byte[] templateContent, Map<String, Object> data) {
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(templateContent);
-             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
 
             Map<String, Object> mutableData = data != null ? new HashMap<>(data) : new HashMap<>();
             JxlsPoiTemplateFillerBuilder.newInstance()
@@ -59,7 +59,7 @@ public class JxlsExcelTemplateEngineAdapter implements ExcelTemplateEngineOutput
     @Override
     public List<TemplateVariable> extractVariables(byte[] templateContent) {
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(templateContent);
-             XSSFWorkbook workbook = new XSSFWorkbook(inputStream)) {
+                XSSFWorkbook workbook = new XSSFWorkbook(inputStream)) {
 
             // Mapeia nome da variável de iteração (var="item") -> nome da coleção (items="itens")
             Map<String, String> loopVarToCollection = new LinkedHashMap<>();

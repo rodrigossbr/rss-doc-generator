@@ -14,27 +14,29 @@ import org.springframework.stereotype.Component;
 public class AuditInputDataSanitizer {
 
     private static final int MAX_RAW_STRING_LENGTH = 8_192;
+    private static final int MAX_DEPTH = 10;
+    private static final int MAX_LIST_ITEMS = 100;
 
     public Map<String, Object> sanitize(Map<String, Object> inputData) {
         if (inputData == null || inputData.isEmpty()) {
             return Map.of();
         }
-        return sanitizeMap(inputData);
+        return sanitizeMap(inputData, 0);
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> sanitizeMap(Map<String, Object> source) {
+    private Map<String, Object> sanitizeMap(Map<String, Object> source, int depth) {
         Map<String, Object> sanitized = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : source.entrySet()) {
-            String key = entry.getKey();
+            String safeKey = sanitizeKey(entry.getKey());
             Object value = entry.getValue();
-            sanitized.put(key, sanitizeValue(key, value));
+            sanitized.put(safeKey, sanitizeValue(safeKey, value, depth + 1));
         }
         return sanitized;
     }
 
     @SuppressWarnings("unchecked")
-    private Object sanitizeValue(String key, Object value) {
+    private Object sanitizeValue(String key, Object value, int depth) {
         if (value == null) {
             return null;
         }
@@ -50,17 +52,35 @@ public class AuditInputDataSanitizer {
             }
             return str;
         }
+        if (depth > MAX_DEPTH) {
+            return "[MAX_DEPTH_OMITTED]";
+        }
         if (value instanceof Map<?, ?> map) {
-            return sanitizeMap((Map<String, Object>) map);
+            return sanitizeMap((Map<String, Object>) map, depth);
         }
         if (value instanceof List<?> list) {
-            List<Object> sanitizedList = new ArrayList<>(list.size());
-            for (Object item : list) {
-                sanitizedList.add(sanitizeValue(key, item));
+            int limit = Math.min(list.size(), MAX_LIST_ITEMS);
+            List<Object> sanitizedList = new ArrayList<>(limit + 1);
+            for (int i = 0; i < limit; i++) {
+                sanitizedList.add(sanitizeValue(key, list.get(i), depth + 1));
+            }
+            if (list.size() > MAX_LIST_ITEMS) {
+                sanitizedList.add("[... +" + (list.size() - MAX_LIST_ITEMS) + " item(s) omitido(s)]");
             }
             return sanitizedList;
         }
         return value;
+    }
+
+    private String sanitizeKey(String rawKey) {
+        if (rawKey == null || rawKey.isBlank()) {
+            return "_";
+        }
+        String safe = rawKey.replace('.', '_');
+        if (safe.startsWith("$")) {
+            safe = "_" + safe.substring(1);
+        }
+        return safe;
     }
 
     private boolean isDataUriImage(String value) {

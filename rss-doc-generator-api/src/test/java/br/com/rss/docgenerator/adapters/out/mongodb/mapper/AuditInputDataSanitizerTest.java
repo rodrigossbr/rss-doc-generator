@@ -39,4 +39,39 @@ class AuditInputDataSanitizerTest {
         assertThat(paginas.getFirst().get("titulo")).isEqualTo("Anexo 1");
         assertThat((String) paginas.getFirst().get("foto")).startsWith("[BASE64_IMAGE_OMITTED");
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldTruncateLargeListsDeepNestingAndSanitizeUnsafeMongoKeys() {
+        List<String> largeList = java.util.stream.IntStream.range(0, 150)
+                .mapToObj(i -> "item-" + i)
+                .toList();
+
+        Map<String, Object> deep = Map.of("leaf", "ok");
+        for (int i = 0; i < 12; i++) {
+            deep = Map.of("level", deep);
+        }
+
+        Map<String, Object> input = Map.of(
+                "$operator", "val",
+                "empresa.cnpj", "00.000.000/0001-00",
+                "itens", largeList,
+                "profundo", deep
+        );
+
+        Map<String, Object> sanitized = sanitizer.sanitize(input);
+
+        assertThat(sanitized).containsKey("_operator");
+        assertThat(sanitized).containsKey("empresa_cnpj");
+
+        List<Object> truncated = (List<Object>) sanitized.get("itens");
+        assertThat(truncated).hasSize(101);
+        assertThat(truncated.getLast()).isEqualTo("[... +50 item(s) omitido(s)]");
+
+        Object cursor = sanitized.get("profundo");
+        for (int i = 0; i < 10; i++) {
+            cursor = ((Map<String, Object>) cursor).get("level");
+        }
+        assertThat(cursor).isEqualTo("[MAX_DEPTH_OMITTED]");
+    }
 }

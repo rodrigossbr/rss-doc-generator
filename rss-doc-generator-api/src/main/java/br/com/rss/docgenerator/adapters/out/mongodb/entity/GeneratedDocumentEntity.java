@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -20,6 +21,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "generated_documents")
+@CompoundIndex(name = "idx_code_createdAt", def = "{'code': 1, 'createdAt': -1}")
+@CompoundIndex(name = "idx_templateId_createdAt", def = "{'templateId': 1, 'createdAt': -1}")
 public class GeneratedDocumentEntity {
 
     @Id
@@ -40,6 +43,7 @@ public class GeneratedDocumentEntity {
     private String storageFileId;
     private Map<String, Object> inputData;
 
+    @Indexed
     @CreatedDate
     private Instant createdAt;
 }

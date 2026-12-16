@@ -16,8 +16,9 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("RSS Document Generator API")
                         .version("1.0.0")
-                        .description("Microsserviço para upload de templates (DOCX, XLSX, HTML, XML, CSV e TXT) "
-                                + "e geração de documentos DOCX, XLSX, PDF (via DOCX + Gotenberg), HTML, XML, CSV e TXT.")
+                        .description("Microsserviço para upload de templates (DOCX, ODT, XLSX, ODS, HTML, XML, "
+                                + "JSON, CSV e TXT) e geração de documentos em formato nativo, PDF, PDF/A-2b (PDFA) "
+                                + "e PDF/UA (ISO 14289) via Gotenberg, com charset e quebra de linha configuráveis.")
                         .contact(new Contact()
                                 .name("Rodrigo S. Santos")
                                 .email("rodrigoss.br@gmail.com"))

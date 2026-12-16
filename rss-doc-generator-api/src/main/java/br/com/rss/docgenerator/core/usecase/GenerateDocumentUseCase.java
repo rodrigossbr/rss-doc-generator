@@ -18,16 +18,22 @@ import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.validator.OutputFormatValidator.OutputFormatValidationContext;
 import br.com.rss.docgenerator.core.validator.Validator;
+import io.micrometer.core.instrument.DistributionSummary;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
 public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
+
+    private static final String METRIC_DURATION = "doc.generation.duration";
+    private static final String METRIC_BYTES = "doc.generation.bytes";
 
     private final TemplatePersistenceOutputPort templatePersistencePort;
     private final GeneratedDocumentPersistenceOutputPort generatedDocumentPersistencePort;
@@ -38,6 +44,54 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
     private final PdfConverterOutputPort pdfConverterPort;
     private final Validator<GenerateDocumentCommand> commandValidator;
     private final Validator<OutputFormatValidationContext> outputFormatValidator;
+    private final MeterRegistry meterRegistry;
+
+    @Autowired
+    public GenerateDocumentUseCase(
+            TemplatePersistenceOutputPort templatePersistencePort,
+            GeneratedDocumentPersistenceOutputPort generatedDocumentPersistencePort,
+            WordTemplateEngineOutputPort wordEnginePort,
+            ExcelTemplateEngineOutputPort excelEnginePort,
+            OpenDocumentTemplateEngineOutputPort openDocumentEnginePort,
+            TextTemplateEngineOutputPort textEnginePort,
+            PdfConverterOutputPort pdfConverterPort,
+            Validator<GenerateDocumentCommand> commandValidator,
+            Validator<OutputFormatValidationContext> outputFormatValidator,
+            MeterRegistry meterRegistry) {
+        this.templatePersistencePort = templatePersistencePort;
+        this.generatedDocumentPersistencePort = generatedDocumentPersistencePort;
+        this.wordEnginePort = wordEnginePort;
+        this.excelEnginePort = excelEnginePort;
+        this.openDocumentEnginePort = openDocumentEnginePort;
+        this.textEnginePort = textEnginePort;
+        this.pdfConverterPort = pdfConverterPort;
+        this.commandValidator = commandValidator;
+        this.outputFormatValidator = outputFormatValidator;
+        this.meterRegistry = meterRegistry != null ? meterRegistry : new SimpleMeterRegistry();
+    }
+
+    GenerateDocumentUseCase(
+            TemplatePersistenceOutputPort templatePersistencePort,
+            GeneratedDocumentPersistenceOutputPort generatedDocumentPersistencePort,
+            WordTemplateEngineOutputPort wordEnginePort,
+            ExcelTemplateEngineOutputPort excelEnginePort,
+            OpenDocumentTemplateEngineOutputPort openDocumentEnginePort,
+            TextTemplateEngineOutputPort textEnginePort,
+            PdfConverterOutputPort pdfConverterPort,
+            Validator<GenerateDocumentCommand> commandValidator,
+            Validator<OutputFormatValidationContext> outputFormatValidator) {
+        this(
+                templatePersistencePort,
+                generatedDocumentPersistencePort,
+                wordEnginePort,
+                excelEnginePort,
+                openDocumentEnginePort,
+                textEnginePort,
+                pdfConverterPort,
+                commandValidator,
+                outputFormatValidator,
+                new SimpleMeterRegistry());
+    }
 
     @Override
     public GeneratedDocument execute(GenerateDocumentCommand command) {
@@ -50,46 +104,66 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
 
         outputFormatValidator.validate(new OutputFormatValidationContext(template.getType(), targetFormat));
 
-        byte[] templateContent = templatePersistencePort.loadFileContent(template.getStorageFileId());
-        Map<String, Object> data = command.data() != null ? command.data() : Collections.emptyMap();
+        Timer.Sample timerSample = Timer.start(meterRegistry);
+        String outcome = "error";
+        try {
+            byte[] templateContent = templatePersistencePort.loadFileContent(template.getStorageFileId());
+            Map<String, Object> data = command.data() != null ? command.data() : Collections.emptyMap();
 
-        String baseFileName = resolveBaseFileName(command.outputFileName(), template.getCode());
-        TextEncoding encoding = command.charset() != null ? command.charset() : TextEncoding.UTF_8;
-        LineEnding lineEnding = command.lineEnding();
-        PdfConversionOptions pdfOptions = new PdfConversionOptions(
-                targetFormat == OutputFormat.PDFA,
-                command.pdfUa());
+            String baseFileName = resolveBaseFileName(command.outputFileName(), template.getCode());
+            TextEncoding encoding = command.charset() != null ? command.charset() : TextEncoding.UTF_8;
+            LineEnding lineEnding = command.lineEnding();
+            PdfConversionOptions pdfOptions = new PdfConversionOptions(
+                    targetFormat == OutputFormat.PDFA,
+                    command.pdfUa());
 
-        byte[] generatedBytes = renderDocument(
-                template, targetFormat, templateContent, data, baseFileName, pdfOptions, encoding, lineEnding);
+            byte[] generatedBytes = renderDocument(
+                    template, targetFormat, templateContent, data, baseFileName, pdfOptions, encoding, lineEnding);
 
-        String finalFileName = baseFileName + "." + targetFormat.getExtension();
-        String effectiveMediaType = targetFormat.mediaTypeWithCharset(encoding);
-        String storedDocumentId = null;
+            String finalFileName = baseFileName + "." + targetFormat.getExtension();
+            String effectiveMediaType = targetFormat.mediaTypeWithCharset(encoding);
+            String storedDocumentId = null;
 
-        if (command.storeCopy()) {
-            GeneratedDocumentRecord record = GeneratedDocumentRecord.builder()
-                    .templateId(template.getId())
-                    .code(template.getCode())
-                    .templateName(template.getName())
-                    .templateType(template.getType())
-                    .outputFormat(targetFormat)
-                    .fileName(finalFileName)
-                    .contentType(effectiveMediaType)
-                    .size(generatedBytes.length)
-                    .inputData(data)
-                    .build();
+            if (command.storeCopy()) {
+                GeneratedDocumentRecord record = GeneratedDocumentRecord.builder()
+                        .templateId(template.getId())
+                        .code(template.getCode())
+                        .templateName(template.getName())
+                        .templateType(template.getType())
+                        .outputFormat(targetFormat)
+                        .fileName(finalFileName)
+                        .contentType(effectiveMediaType)
+                        .size(generatedBytes.length)
+                        .inputData(data)
+                        .build();
 
-            GeneratedDocumentRecord saved = generatedDocumentPersistencePort.save(record, generatedBytes);
-            storedDocumentId = saved.getId();
+                GeneratedDocumentRecord saved = generatedDocumentPersistencePort.save(record, generatedBytes);
+                storedDocumentId = saved.getId();
+            }
+
+            DistributionSummary.builder(METRIC_BYTES)
+                    .description("Tamanho em bytes dos documentos gerados")
+                    .baseUnit("bytes")
+                    .tag("templateType", template.getType().name())
+                    .tag("outputFormat", targetFormat.name())
+                    .register(meterRegistry)
+                    .record(generatedBytes.length);
+
+            outcome = "success";
+            return GeneratedDocument.fromBytes(
+                    storedDocumentId,
+                    finalFileName,
+                    effectiveMediaType,
+                    targetFormat,
+                    generatedBytes);
+        } finally {
+            timerSample.stop(Timer.builder(METRIC_DURATION)
+                    .description("Tempo de geração de documentos")
+                    .tag("templateType", template.getType().name())
+                    .tag("outputFormat", targetFormat.name())
+                    .tag("outcome", outcome)
+                    .register(meterRegistry));
         }
-
-        return GeneratedDocument.fromBytes(
-                storedDocumentId,
-                finalFileName,
-                effectiveMediaType,
-                targetFormat,
-                generatedBytes);
     }
 
     private DocumentTemplate resolveTemplate(GenerateDocumentCommand command) {

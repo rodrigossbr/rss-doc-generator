@@ -15,6 +15,14 @@ gotenberg:
   url: ${GOTENBERG_URL:http://localhost:3000}
   connect-timeout: ${GOTENBERG_CONNECT_TIMEOUT:2s}
   read-timeout: ${GOTENBERG_READ_TIMEOUT:15s}
+  max-retries: 0
+  retry-delay: 0ms
+
+app:
+  rate-limit:
+    enabled: false
+  retention:
+    generated-documents-days: 0
 
 springdoc:
   swagger-ui:

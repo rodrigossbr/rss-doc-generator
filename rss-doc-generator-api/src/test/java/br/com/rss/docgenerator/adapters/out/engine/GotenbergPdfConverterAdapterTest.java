@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import br.com.rss.docgenerator.core.domain.PdfConversionOptions;
-import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
+import br.com.rss.docgenerator.core.exception.ExternalServiceException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -27,7 +30,7 @@ class GotenbergPdfConverterAdapterTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl("http://gotenberg.local:3000");
         server = MockRestServiceServer.bindTo(builder).build();
-        adapter = new GotenbergPdfConverterAdapter(builder.build());
+        adapter = new GotenbergPdfConverterAdapter(builder.build(), 2, Duration.ZERO);
     }
 
     @Test
@@ -36,9 +39,9 @@ class GotenbergPdfConverterAdapterTest {
 
         server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"files\"; filename=\"oficio.odt\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("PDF/A-2b")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"pdfua\"")))
+                .andExpect(content().string(Matchers.containsString("name=\"files\"; filename=\"oficio.odt\"")))
+                .andExpect(content().string(Matchers.containsString("PDF/A-2b")))
+                .andExpect(content().string(Matchers.containsString("name=\"pdfua\"")))
                 .andRespond(withSuccess(expectedPdf, MediaType.APPLICATION_PDF));
 
         byte[] result = adapter.convertOfficeToPdf(
@@ -56,8 +59,8 @@ class GotenbergPdfConverterAdapterTest {
 
         server.expect(requestTo("http://gotenberg.local:3000/forms/chromium/convert/html"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("filename=\"index.html\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("PDF/A-2b")))
+                .andExpect(content().string(Matchers.containsString("filename=\"index.html\"")))
+                .andExpect(content().string(Matchers.containsString("PDF/A-2b")))
                 .andRespond(withSuccess(expectedPdf, MediaType.APPLICATION_PDF));
 
         byte[] result = adapter.convertHtmlToPdf(
@@ -69,17 +72,54 @@ class GotenbergPdfConverterAdapterTest {
     }
 
     @Test
-    void shouldThrowDocumentGenerationExceptionOnGotenbergError() {
+    void shouldRetryTransientServerErrorAndSucceedOnSecondAttempt() {
+        byte[] expectedPdf = "%PDF-RECOVERED".getBytes(StandardCharsets.UTF_8);
+
         server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
                 .andExpect(method(HttpMethod.POST))
+                .andRespond(withServerError());
+        server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(expectedPdf, MediaType.APPLICATION_PDF));
+
+        byte[] result = adapter.convertOfficeToPdf(
+                "docx".getBytes(StandardCharsets.UTF_8),
+                "doc.docx",
+                PdfConversionOptions.standard());
+
+        assertThat(result).isEqualTo(expectedPdf);
+        server.verify();
+    }
+
+    @Test
+    void shouldThrowExternalServiceExceptionAfterExhaustingRetries() {
+        server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withServerError());
+        server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withServerError());
+        server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
                 .andRespond(withServerError());
 
         assertThatThrownBy(() -> adapter.convertOfficeToPdf(
                 "docx".getBytes(StandardCharsets.UTF_8),
                 "doc.docx",
                 PdfConversionOptions.standard()))
-                .isInstanceOf(DocumentGenerationException.class)
+                .isInstanceOf(ExternalServiceException.class)
                 .hasMessageContaining("Gotenberg");
+
+        server.verify();
+    }
+
+    @Test
+    void shouldNotRetryOn4xxClientError() {
+        server.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withBadRequest());
+
+        assertThatThrownBy(() -> adapter.convertOfficeToPdf(
+                "docx".getBytes(StandardCharsets.UTF_8),
+                "doc.docx",
+                PdfConversionOptions.standard()))
+                .isInstanceOf(ExternalServiceException.class);
 
         server.verify();
     }

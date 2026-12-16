@@ -43,7 +43,7 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
 
     private byte[] generateSampleDocx() {
         try (XWPFDocument document = new XWPFDocument();
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             XWPFParagraph title = document.createParagraph();
             XWPFRun titleRun = title.createRun();
@@ -108,7 +108,7 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
 
     private byte[] generateSampleXlsx() {
         try (XSSFWorkbook workbook = new XSSFWorkbook();
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             Sheet sheet = workbook.createSheet("Relatorio");
 
@@ -184,7 +184,9 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
     private byte[] buildOpenDocumentZip(String mimeType, String contentXml) {
         String manifestXml = """
                 <?xml version="1.0" encoding="UTF-8"?>
-                <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
+                <manifest:manifest
+                    xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+                    manifest:version="1.3">
                   <manifest:file-entry manifest:full-path="/" manifest:media-type="%s"/>
                   <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
                   <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
@@ -199,7 +201,7 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                 """;
 
         try (ByteArrayOutputStream out = new ByteArrayOutputStream();
-             ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
+                ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
 
             byte[] mimeBytes = mimeType.getBytes(StandardCharsets.US_ASCII);
             CRC32 crc = new CRC32();

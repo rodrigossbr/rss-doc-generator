@@ -11,7 +11,7 @@ import lombok.Setter;
 @Schema(description = "Filtros opcionais para listagem paginada de templates.")
 public class TemplateFilterRequest {
 
-    @Schema(description = "Filtra templates pelo tipo (DOCX, XLSX, HTML, XML, CSV ou TXT).",
+    @Schema(description = "Filtra templates pelo tipo (DOCX, ODT, XLSX, ODS, HTML, XML, JSON, CSV ou TXT).",
             example = "DOCX")
     private TemplateType type;
 

@@ -15,8 +15,13 @@ import org.springframework.web.client.RestClientException;
 
 class GotenbergHealthIndicatorTest {
 
-    private final GotenbergProperties properties =
-            new GotenbergProperties("http://localhost:3000", Duration.ofSeconds(5), Duration.ofSeconds(60));
+    private final GotenbergProperties properties = new GotenbergProperties(
+            "http://localhost:3000",
+            Duration.ofSeconds(5),
+            Duration.ofSeconds(60),
+            Duration.ofSeconds(3),
+            2,
+            Duration.ofMillis(500));
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})

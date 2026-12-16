@@ -13,10 +13,13 @@ import com.mongodb.client.gridfs.model.GridFSFile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -79,6 +82,10 @@ public class MongoGeneratedDocumentPersistenceAdapter implements GeneratedDocume
 
     @Override
     public InputStream openFileStream(String storageFileId) {
+        if (storageFileId == null || !ObjectId.isValid(storageFileId)) {
+            throw new GeneratedDocumentNotFoundException(
+                    "Arquivo do documento gerado não encontrado no storage (ID inválido: " + storageFileId + ").");
+        }
         GridFSFile gridFsFile = gridFsTemplate.findOne(
                 Query.query(Criteria.where("_id").is(new ObjectId(storageFileId)))
         );
@@ -99,6 +106,24 @@ public class MongoGeneratedDocumentPersistenceAdapter implements GeneratedDocume
     public void deleteById(String id, String storageFileId) {
         repository.deleteById(id);
         deleteGridFsFile(storageFileId);
+    }
+
+    @Override
+    public long deleteExpiredBefore(Instant cutoff, int batchSize) {
+        int effectiveBatch = Math.max(1, batchSize);
+        long totalDeleted = 0;
+        List<GeneratedDocumentEntity> batch;
+
+        do {
+            batch = repository.findByCreatedAtBefore(cutoff, PageRequest.of(0, effectiveBatch));
+            for (GeneratedDocumentEntity entity : batch) {
+                deleteGridFsFile(entity.getStorageFileId());
+                repository.deleteById(entity.getId());
+                totalDeleted++;
+            }
+        } while (batch.size() == effectiveBatch);
+
+        return totalDeleted;
     }
 
     private void deleteGridFsFile(String storageFileId) {

@@ -7,7 +7,8 @@ COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
 RUN ./mvnw dependency:go-offline
 
-# Copia o código fonte e gera o JAR
+# Copia a configuração de qualidade, o código fonte e gera o JAR
+COPY config ./config
 COPY src ./src
 RUN ./mvnw clean package -DskipTests
 
@@ -22,11 +23,12 @@ USER rssuser
 # Copia apenas o JAR gerado no estágio anterior
 COPY --from=build /app/target/*.jar app.jar
 
+ENV SPRING_PROFILES_ACTIVE=prod
+
 # Configurações de JVM para Cloud/Containers
 ENTRYPOINT ["java", \
             "-XX:+UseZGC", \
             "-XX:MaxRAMPercentage=75.0", \
-            "-Dspring.profiles.active=prod", \
             "-jar", "app.jar"]
 
 EXPOSE 8080

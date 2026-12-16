@@ -1,5 +1,6 @@
 package br.com.rss.docgenerator.config.properties;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
@@ -20,6 +21,18 @@ public record GotenbergProperties(
 
         @DefaultValue("60s")
         @NotNull(message = "A propriedade 'gotenberg.read-timeout' é obrigatória.")
-        Duration readTimeout
+        Duration readTimeout,
+
+        @DefaultValue("3s")
+        @NotNull(message = "A propriedade 'gotenberg.health-timeout' é obrigatória.")
+        Duration healthTimeout,
+
+        @DefaultValue("2")
+        @Min(value = 0, message = "A propriedade 'gotenberg.max-retries' não pode ser negativa.")
+        int maxRetries,
+
+        @DefaultValue("500ms")
+        @NotNull(message = "A propriedade 'gotenberg.retry-delay' é obrigatória.")
+        Duration retryDelay
 ) {
 }
