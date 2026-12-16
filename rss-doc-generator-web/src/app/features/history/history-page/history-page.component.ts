@@ -73,9 +73,11 @@ export class HistoryPageComponent {
     stream: ({ params }) => this.documentApi.listHistory(params),
   });
 
-  protected readonly documents = computed(() => this.historyResource.value()?.content ?? []);
-  protected readonly totalElements = computed(
-    () => this.historyResource.value()?.page.totalElements ?? 0,
+  protected readonly documents = computed(() =>
+    this.historyResource.hasValue() ? this.historyResource.value().content : [],
+  );
+  protected readonly totalElements = computed(() =>
+    this.historyResource.hasValue() ? this.historyResource.value().page.totalElements : 0,
   );
 
   private readonly documentApi = inject(DocumentApiService);

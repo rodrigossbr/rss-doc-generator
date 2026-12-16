@@ -2,8 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ProblemDetail } from '@core/models';
 
 export class ErrorUtil {
-  private constructor() {}
-
   public static async extractErrorMessage(err: unknown, fallback: string): Promise<string> {
     if (!(err instanceof HttpErrorResponse)) {
       return err instanceof Error ? err.message : fallback;

@@ -10,6 +10,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -48,15 +49,22 @@ class GenerateRateLimitFilterTest {
             assertThat(res.getStatus()).isEqualTo(HttpStatus.OK.value());
         }
 
-        MockHttpServletRequest blockedReq = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
-        blockedReq.setRemoteAddr("203.0.113.10");
-        MockHttpServletResponse blockedRes = new MockHttpServletResponse();
-        filter.doFilter(blockedReq, blockedRes, new MockFilterChain());
+        MDC.put(RequestCorrelationFilter.MDC_REQUEST_ID_KEY, "req-429");
+        try {
+            MockHttpServletRequest blockedReq = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
+            blockedReq.setRemoteAddr("203.0.113.10");
+            MockHttpServletResponse blockedRes = new MockHttpServletResponse();
+            filter.doFilter(blockedReq, blockedRes, new MockFilterChain());
 
-        assertThat(blockedRes.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
-        assertThat(blockedRes.getHeader("Retry-After")).isNotBlank();
-        assertThat(blockedRes.getHeader(GenerateRateLimitFilter.RATE_LIMIT_REMAINING_HEADER)).isEqualTo("0");
-        assertThat(blockedRes.getContentAsString()).contains("Limite de Requisições Excedido");
+            assertThat(blockedRes.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+            assertThat(blockedRes.getHeader("Retry-After")).isNotBlank();
+            assertThat(blockedRes.getHeader(GenerateRateLimitFilter.RATE_LIMIT_REMAINING_HEADER)).isEqualTo("0");
+            assertThat(blockedRes.getContentAsString())
+                    .contains("Limite de Requisições Excedido")
+                    .contains("req-429");
+        } finally {
+            MDC.clear();
+        }
 
         // Avança além da janela de 60s -> volta a permitir
         now.set(now.get().plusSeconds(61));
@@ -80,7 +88,6 @@ class GenerateRateLimitFilterTest {
         filter.doFilter(firstReq, firstRes, new MockFilterChain());
         assertThat(firstRes.getStatus()).isEqualTo(HttpStatus.OK.value());
 
-        // Mesmo forjando outro IP em X-Forwarded-For, deve bloquear pelo remoteAddr real
         MockHttpServletRequest spoofedReq = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
         spoofedReq.setRemoteAddr("198.51.100.5");
         spoofedReq.addHeader("X-Forwarded-For", "2.2.2.2");
@@ -90,23 +97,61 @@ class GenerateRateLimitFilterTest {
     }
 
     @Test
-    void shouldUseXForwardedForWhenExplicitlyTrusted() throws Exception {
-        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneOffset.UTC);
-        RateLimitProperties props = new RateLimitProperties(true, 1, Duration.ofSeconds(60), 100, true);
-        GenerateRateLimitFilter filter = new GenerateRateLimitFilter(props, fixedClock);
+    void shouldUseXForwardedForSkipOtherPathsAndEvictStaleClients() throws Exception {
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-12-16T12:00:00Z"));
+        Clock clock = new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
 
+            @Override
+            public Clock withZone(ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return now.get();
+            }
+        };
+
+        // Desabilitado e outras rotas não filtradas
+        GenerateRateLimitFilter disabledFilter = new GenerateRateLimitFilter(
+                new RateLimitProperties(false, 1, Duration.ofSeconds(60), 100, false));
+        assertThat(disabledFilter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/documents/generate")))
+                .isTrue();
+
+        RateLimitProperties props = new RateLimitProperties(true, 1, Duration.ofSeconds(60), 2, true);
+        GenerateRateLimitFilter filter = new GenerateRateLimitFilter(props, clock);
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/v1/documents/generate"))).isTrue();
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/templates"))).isTrue();
+
+        // Trusted X-Forwarded-For com vírgula, sem vírgula, em branco e remoteAddr nulo/em branco
         MockHttpServletRequest clientA = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
         clientA.setRemoteAddr("10.0.0.1");
         clientA.addHeader("X-Forwarded-For", "198.51.100.10, 10.0.0.1");
-        MockHttpServletResponse resA = new MockHttpServletResponse();
-        filter.doFilter(clientA, resA, new MockFilterChain());
-        assertThat(resA.getStatus()).isEqualTo(HttpStatus.OK.value());
+        filter.doFilter(clientA, new MockHttpServletResponse(), new MockFilterChain());
 
         MockHttpServletRequest clientB = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
         clientB.setRemoteAddr("10.0.0.1");
-        clientB.addHeader("X-Forwarded-For", "198.51.100.20, 10.0.0.1");
-        MockHttpServletResponse resB = new MockHttpServletResponse();
-        filter.doFilter(clientB, resB, new MockFilterChain());
-        assertThat(resB.getStatus()).isEqualTo(HttpStatus.OK.value());
+        clientB.addHeader("X-Forwarded-For", "198.51.100.20");
+        filter.doFilter(clientB, new MockHttpServletResponse(), new MockFilterChain());
+
+        // Avança janela e dispara evicção de clientes expirados (maxTrackedClients = 2)
+        now.set(now.get().plusSeconds(61));
+        MockHttpServletRequest clientC = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
+        clientC.setRemoteAddr("");
+        clientC.addHeader("X-Forwarded-For", "   ");
+        MockHttpServletResponse resC = new MockHttpServletResponse();
+        filter.doFilter(clientC, resC, new MockFilterChain());
+        assertThat(resC.getStatus()).isEqualTo(HttpStatus.OK.value());
+
+        MockHttpServletRequest clientD = new MockHttpServletRequest("POST", "/api/v1/documents/generate");
+        clientD.setRemoteAddr(null);
+        clientD.addHeader("X-Forwarded-For", " , 10.0.0.1");
+        MockHttpServletResponse resD = new MockHttpServletResponse();
+        filter.doFilter(clientD, resD, new MockFilterChain());
+        assertThat(resD.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
     }
 }

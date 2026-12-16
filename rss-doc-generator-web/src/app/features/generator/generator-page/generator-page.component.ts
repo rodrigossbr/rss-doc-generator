@@ -68,7 +68,9 @@ export class GeneratorPageComponent {
     stream: () => this.templateApi.list({ page: 0, size: 100 }),
   });
 
-  protected readonly templates = computed(() => this.templatesResource.value()?.content ?? []);
+  protected readonly templates = computed(() =>
+    this.templatesResource.hasValue() ? this.templatesResource.value().content : [],
+  );
 
   protected readonly templateOptions = computed<SelectOption<string>[]>(() =>
     this.templates().map((tpl) => ({
@@ -129,7 +131,10 @@ export class GeneratorPageComponent {
     if (!tpl) {
       return [];
     }
-    const info = this.supportedTypesResource.value().find((s) => s.type === tpl.type);
+    const supported = this.supportedTypesResource.hasValue()
+      ? this.supportedTypesResource.value()
+      : [];
+    const info = supported.find((s) => s.type === tpl.type);
     if (info) {
       return info.supportedOutputFormats;
     }
@@ -198,8 +203,8 @@ export class GeneratorPageComponent {
     });
 
     effect(() => {
-      const example = this.examplePayloadResource.value();
-      if (example) {
+      if (this.examplePayloadResource.hasValue()) {
+        const example = this.examplePayloadResource.value();
         this.generatorModel.update((prev) => ({
           ...prev,
           jsonData: JSON.stringify(example.data, null, 2),

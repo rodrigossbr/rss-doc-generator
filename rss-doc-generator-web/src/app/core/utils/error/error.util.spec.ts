@@ -34,4 +34,33 @@ describe('ErrorUtil', () => {
     const message = await ErrorUtil.extractErrorMessage(err, 'Falha inesperada');
     expect(message).toBe('Falha inesperada');
   });
+
+  it('should handle Error instances, non-Error values, invalid JSON Blob, and ProblemDetail title', async () => {
+    expect(await ErrorUtil.extractErrorMessage(new Error('Falha local'), 'Fallback')).toBe(
+      'Falha local',
+    );
+    expect(await ErrorUtil.extractErrorMessage('string-error', 'Fallback')).toBe('Fallback');
+
+    const badBlob = new Blob(['not-json'], { type: 'text/plain' });
+    expect(
+      await ErrorUtil.extractErrorMessage(
+        new HttpErrorResponse({ status: 400, error: badBlob }),
+        'Fallback Blob',
+      ),
+    ).toBe('Fallback Blob');
+
+    expect(
+      await ErrorUtil.extractErrorMessage(
+        new HttpErrorResponse({ status: 422, error: { title: 'Erro de negócio', errors: [] } }),
+        'Fallback',
+      ),
+    ).toBe('Erro de negócio');
+
+    expect(
+      await ErrorUtil.extractErrorMessage(
+        new HttpErrorResponse({ status: 422, error: {} }),
+        'Fallback vazio',
+      ),
+    ).toBe('Fallback vazio');
+  });
 });

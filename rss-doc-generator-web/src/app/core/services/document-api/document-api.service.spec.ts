@@ -146,4 +146,28 @@ describe('DocumentApiService', () => {
 
     await expect(promise).resolves.toBeUndefined();
   });
+
+  it('should handle default fallback filename and templateId history filter', async () => {
+    const blob = new Blob(['bin']);
+    const genPromise = firstValueFrom(service.generate({ templateId: 'tpl-1', data: {} }));
+    httpMock.expectOne(`${baseUrl}/generate`).flush(blob);
+    expect((await genPromise).fileName).toBe('documento.bin');
+
+    const mockPage: PagedModel<GeneratedDocumentResponse> = {
+      content: [],
+      page: { size: 20, number: 0, totalElements: 0, totalPages: 0 },
+    };
+
+    const byTplPromise = firstValueFrom(service.listHistory({ templateId: ' tpl-1 ' }));
+    httpMock
+      .expectOne((r) => r.url === baseUrl && r.params.get('templateId') === 'tpl-1')
+      .flush(mockPage);
+    await byTplPromise;
+
+    const defaultPromise = firstValueFrom(service.listHistory());
+    httpMock
+      .expectOne((r) => r.url === baseUrl && !r.params.has('code') && !r.params.has('templateId'))
+      .flush(mockPage);
+    await defaultPromise;
+  });
 });

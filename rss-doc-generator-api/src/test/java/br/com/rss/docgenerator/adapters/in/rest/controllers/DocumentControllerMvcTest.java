@@ -2,7 +2,9 @@ package br.com.rss.docgenerator.adapters.in.rest.controllers;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,6 +16,7 @@ import br.com.rss.docgenerator.adapters.in.rest.handlers.GlobalExceptionHandler;
 import br.com.rss.docgenerator.adapters.in.rest.mappers.GeneratedDocumentRestMapper;
 import br.com.rss.docgenerator.config.web.RequestCorrelationFilter;
 import br.com.rss.docgenerator.core.domain.GeneratedDocument;
+import br.com.rss.docgenerator.core.domain.GeneratedDocumentRecord;
 import br.com.rss.docgenerator.core.domain.SupportedDocumentType;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
@@ -24,13 +27,17 @@ import br.com.rss.docgenerator.core.ports.in.DeleteGeneratedDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GenerateDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetGeneratedDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetSupportedDocumentTypesInputPort;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -71,12 +78,12 @@ class DocumentControllerMvcTest {
     }
 
     @Test
-    void shouldStreamGeneratedPdfWithHeadersAndCorrelationId() throws Exception {
+    void shouldStreamGeneratedPdfWithAndWithoutStoredIdAndUnknownSize() throws Exception {
         byte[] pdfBytes = "%PDF-1.7-SAMPLE".getBytes(StandardCharsets.UTF_8);
-        GeneratedDocument generated = GeneratedDocument.fromBytes(
+        GeneratedDocument stored = GeneratedDocument.fromBytes(
                 "gen-doc-42", "portaria.pdf", "application/pdf", OutputFormat.PDFA, pdfBytes);
 
-        when(generateDocumentUseCase.execute(any())).thenReturn(generated);
+        when(generateDocumentUseCase.execute(any())).thenReturn(stored);
 
         mockMvc.perform(post("/api/v1/documents/generate")
                         .header(RequestCorrelationFilter.REQUEST_ID_HEADER, "req-gov-001")
@@ -97,10 +104,63 @@ class DocumentControllerMvcTest {
                         org.hamcrest.Matchers.containsString("portaria.pdf")))
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(content().bytes(pdfBytes));
+
+        GeneratedDocument transientDoc = new GeneratedDocument(
+                null, "temp.txt", "text/plain; charset=UTF-8", OutputFormat.TXT, -1,
+                new ByteArrayInputStream("ok".getBytes(StandardCharsets.UTF_8)));
+        when(generateDocumentUseCase.execute(any())).thenReturn(transientDoc);
+
+        mockMvc.perform(post("/api/v1/documents/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\": \"aviso\", \"data\": {}}"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(DocumentController.GENERATED_DOCUMENT_ID_HEADER))
+                .andExpect(header().doesNotExist(HttpHeaders.CONTENT_LENGTH));
     }
 
     @Test
-    void shouldReturn400WithProblemDetailAndRequestIdOnValidationError() throws Exception {
+    void shouldListFindByIdDownloadAndDeleteStoredDocuments() throws Exception {
+        GeneratedDocumentRecord record = GeneratedDocumentRecord.builder()
+                .id("gen-1")
+                .templateId("tpl-1")
+                .code("portaria")
+                .templateName("Portaria")
+                .templateType(TemplateType.DOCX)
+                .outputFormat(OutputFormat.PDFA)
+                .fileName("portaria.pdf")
+                .contentType("application/pdf")
+                .size(8)
+                .inputData(Map.of("numero", "001"))
+                .createdAt(Instant.parse("2026-12-16T10:00:00Z"))
+                .build();
+
+        when(getGeneratedDocumentUseCase.findAll(any(), any(), any())).thenReturn(new PageImpl<>(List.of(record)));
+        when(getGeneratedDocumentUseCase.findById("gen-1")).thenReturn(record);
+        when(getGeneratedDocumentUseCase.downloadById("gen-1")).thenReturn(
+                GeneratedDocument.fromBytes("gen-1", "portaria.pdf", "application/pdf",
+                        OutputFormat.PDFA, "%PDF-1.7".getBytes(StandardCharsets.UTF_8)));
+
+        mockMvc.perform(get("/api/v1/documents").param("code", "portaria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value("gen-1"))
+                .andExpect(jsonPath("$.content[0].outputFormat").value("PDFA"));
+
+        mockMvc.perform(get("/api/v1/documents/gen-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fileName").value("portaria.pdf"));
+
+        mockMvc.perform(get("/api/v1/documents/gen-1/download"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(DocumentController.GENERATED_DOCUMENT_ID_HEADER, "gen-1"))
+                .andExpect(content().bytes("%PDF-1.7".getBytes(StandardCharsets.UTF_8)));
+
+        mockMvc.perform(delete("/api/v1/documents/gen-1"))
+                .andExpect(status().isNoContent());
+        verify(deleteGeneratedDocumentUseCase).execute("gen-1");
+    }
+
+    @Test
+    void shouldReturn400WithProblemDetailAndRequestIdOnValidationAndMalformedJson() throws Exception {
         mockMvc.perform(post("/api/v1/documents/generate")
                         .header(RequestCorrelationFilter.REQUEST_ID_HEADER, "req-val-400")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -108,6 +168,12 @@ class DocumentControllerMvcTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Erro de Validação"))
                 .andExpect(jsonPath("$.requestId").value("req-val-400"));
+
+        mockMvc.perform(post("/api/v1/documents/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{invalid json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Requisição Malformada"));
     }
 
     @Test

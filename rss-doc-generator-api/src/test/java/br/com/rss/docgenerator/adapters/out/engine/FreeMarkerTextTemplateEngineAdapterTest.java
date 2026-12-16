@@ -209,4 +209,29 @@ class FreeMarkerTextTemplateEngineAdapterTest {
                 Map.of()))
                 .isInstanceOf(DocumentGenerationException.class);
     }
+
+    @Test
+    void shouldCoverUnsupportedTypeNullDataNestedVarsAndInvalidXmlSource() {
+        assertThat(adapter.render(TemplateType.TXT, "fixo".getBytes(StandardCharsets.UTF_8), null))
+                .isEqualTo("fixo".getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> adapter.render(TemplateType.DOCX, "x".getBytes(StandardCharsets.UTF_8), Map.of()))
+                .isInstanceOf(DocumentGenerationException.class);
+
+        assertThatThrownBy(() -> adapter.extractVariablesFromXmlSource("<#if aberto>", TemplateType.ODT))
+                .isInstanceOf(InvalidTemplateFileException.class);
+
+        String complex = """
+                <#assign localVar = "ok">
+                <#assign localObj = {"a": 1}>
+                ${empresa.nome} ${localObj.a}
+                <#if flag && true>${localVar}</#if>
+                <#list grupos as g>${g} ${g.codigo}</#list>
+                <#list mapa as chave, valor>${chave}=${valor.item}</#list>
+                """;
+        List<TemplateVariable> vars = adapter.extractVariables(
+                TemplateType.TXT, complex.getBytes(StandardCharsets.UTF_8));
+        assertThat(vars).extracting(TemplateVariable::name)
+                .contains("empresa.nome", "flag", "grupos", "mapa");
+    }
 }

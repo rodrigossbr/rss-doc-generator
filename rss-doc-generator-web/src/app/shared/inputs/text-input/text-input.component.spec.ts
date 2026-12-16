@@ -29,5 +29,14 @@ describe('TextInputComponent', () => {
 
     expect(fixture.componentInstance.value()).toBe('Contrato');
     expect(touchSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('prefixIcon', 'badge');
+    fixture.componentRef.setInput('hint', 'Informe um nome');
+    fixture.componentRef.setInput('invalid', true);
+    fixture.componentRef.setInput('touched', true);
+    fixture.componentRef.setInput('errors', [{ kind: 'required', message: 'Nome obrigatório.' }]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Nome obrigatório.');
   });
 });

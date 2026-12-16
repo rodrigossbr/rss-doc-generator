@@ -100,5 +100,17 @@ class GetTemplateUseCaseTest {
 
         assertThat(result.getContent()).hasSize(1);
         verify(persistencePort).findAll(TemplateType.DOCX, "contrato", pageable);
+
+        when(persistencePort.findAll(null, null, pageable)).thenReturn(expected);
+        useCase.findAll(null, "   ", pageable);
+        useCase.findAll(null, null, pageable);
+
+        when(persistencePort.findById("missing")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> useCase.findById("missing"))
+                .isInstanceOf(TemplateNotFoundException.class);
+
+        when(persistencePort.findByCode("")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> useCase.findByCode(null))
+                .isInstanceOf(TemplateNotFoundException.class);
     }
 }

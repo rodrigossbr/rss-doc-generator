@@ -88,13 +88,16 @@ export class TemplatesPageComponent {
     stream: () => this.documentApi.getSupportedTypes(),
   });
 
-  protected readonly typeOptions = computed<SelectOption<TemplateType | null>[]>(() => [
-    { value: null, label: 'Todos' },
-    ...this.supportedTypesResource.value().map((docType) => ({
-      value: docType.type,
-      label: `${docType.type} (.${docType.extension})`,
-    })),
-  ]);
+  protected readonly typeOptions = computed<SelectOption<TemplateType | null>[]>(() => {
+    const types = this.supportedTypesResource.hasValue() ? this.supportedTypesResource.value() : [];
+    return [
+      { value: null, label: 'Todos' },
+      ...types.map((docType) => ({
+        value: docType.type,
+        label: `${docType.type} (.${docType.extension})`,
+      })),
+    ];
+  });
 
   protected readonly templatesResource = rxResource({
     params: () => ({
@@ -106,9 +109,11 @@ export class TemplatesPageComponent {
     stream: ({ params }) => this.templateApi.list(params),
   });
 
-  protected readonly templates = computed(() => this.templatesResource.value()?.content ?? []);
-  protected readonly totalElements = computed(
-    () => this.templatesResource.value()?.page.totalElements ?? 0,
+  protected readonly templates = computed(() =>
+    this.templatesResource.hasValue() ? this.templatesResource.value().content : [],
+  );
+  protected readonly totalElements = computed(() =>
+    this.templatesResource.hasValue() ? this.templatesResource.value().page.totalElements : 0,
   );
 
   private readonly templateApi = inject(TemplateApiService);
@@ -139,8 +144,11 @@ export class TemplatesPageComponent {
   }
 
   protected openDialog(template?: TemplateResponse): void {
+    const supportedTypes = this.supportedTypesResource.hasValue()
+      ? this.supportedTypesResource.value()
+      : [];
     const ref = this.dialog.open(TemplateDialogComponent, {
-      data: { template, supportedTypes: this.supportedTypesResource.value() },
+      data: { template, supportedTypes },
       disableClose: true,
     });
 

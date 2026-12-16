@@ -375,4 +375,64 @@ class GenerateDocumentUseCaseTest {
                 pdfConverterPort,
                 generatedDocumentPersistencePort);
     }
+
+    @Test
+    void shouldCoverNativeDocxOdsBranchesNullDataSanitizedFilenameAndNotFoundErrors() throws Exception {
+        // Constructor without MeterRegistry
+        GenerateDocumentUseCase defaultMetricsUseCase = new GenerateDocumentUseCase(
+                persistencePort,
+                generatedDocumentPersistencePort,
+                wordEnginePort,
+                excelEnginePort,
+                openDocumentEnginePort,
+                textEnginePort,
+                pdfConverterPort,
+                new GenerateDocumentCommandValidator(),
+                new OutputFormatValidator());
+
+        DocumentTemplate docxTpl = DocumentTemplate.builder()
+                .id("tpl-d")
+                .code("doc")
+                .type(TemplateType.DOCX)
+                .storageFileId("f-d")
+                .build();
+        when(persistencePort.findById("tpl-d")).thenReturn(Optional.of(docxTpl));
+        when(persistencePort.loadFileContent("f-d")).thenReturn("raw".getBytes());
+        when(wordEnginePort.render(any(), any())).thenReturn("docx-out".getBytes());
+
+        GeneratedDocument nativeDocx = defaultMetricsUseCase.execute(new GenerateDocumentCommand(
+                "tpl-d", null, OutputFormat.DOCX, "   ", null, false));
+        assertThat(nativeDocx.fileName()).isEqualTo("doc.docx");
+
+        // ODS native + ODS -> PDF
+        DocumentTemplate odsTpl = DocumentTemplate.builder()
+                .id("tpl-ods")
+                .code("planilha-ods")
+                .type(TemplateType.ODS)
+                .storageFileId("f-ods")
+                .build();
+        when(persistencePort.findByCode("planilha-ods")).thenReturn(Optional.of(odsTpl));
+        when(persistencePort.loadFileContent("f-ods")).thenReturn("raw-ods".getBytes());
+        when(openDocumentEnginePort.render(eq(TemplateType.ODS), any(), any())).thenReturn("ods-out".getBytes());
+        when(pdfConverterPort.convertOfficeToPdf(any(), eq("documento.ods"), any())).thenReturn("%PDF".getBytes());
+
+        GeneratedDocument nativeOds = useCase.execute(new GenerateDocumentCommand(
+                null, "planilha-ods", OutputFormat.ODS, "!!!", null, false));
+        assertThat(nativeOds.fileName()).isEqualTo("_.ods");
+
+        GeneratedDocument odsPdf = useCase.execute(new GenerateDocumentCommand(
+                null, "planilha-ods", OutputFormat.PDF, ".ods", null, false));
+        assertThat(odsPdf.fileName()).isEqualTo("documento.pdf");
+
+        // Template not found by ID and by Code
+        when(persistencePort.findById("missing-id")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> useCase.execute(new GenerateDocumentCommand(
+                "missing-id", null, null, null, Map.of(), false)))
+                .isInstanceOf(br.com.rss.docgenerator.core.exception.TemplateNotFoundException.class);
+
+        when(persistencePort.findByCode("missing-code")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> useCase.execute(new GenerateDocumentCommand(
+                null, "missing-code", null, null, Map.of(), false)))
+                .isInstanceOf(br.com.rss.docgenerator.core.exception.TemplateNotFoundException.class);
+    }
 }

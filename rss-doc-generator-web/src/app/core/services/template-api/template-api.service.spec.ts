@@ -153,4 +153,94 @@ describe('TemplateApiService', () => {
 
     await expect(promise).resolves.toBeUndefined();
   });
+
+  it('should list with defaults, getById, getByCode, update, downloadOriginal, and getExamplePayloadByCode', async () => {
+    const mockPage: PagedModel<TemplateResponse> = {
+      content: [mockTemplate],
+      page: { size: 20, number: 0, totalElements: 1, totalPages: 1 },
+    };
+
+    const defaultListPromise = firstValueFrom(service.list());
+    const defaultListReq = httpMock.expectOne((r) => r.url === baseUrl && !r.params.has('type'));
+    defaultListReq.flush(mockPage);
+    expect((await defaultListPromise).content).toHaveLength(1);
+
+    const byIdPromise = firstValueFrom(service.getById('tpl-1'));
+    httpMock.expectOne(`${baseUrl}/tpl-1`).flush(mockTemplate);
+    expect((await byIdPromise).id).toBe('tpl-1');
+
+    const byCodePromise = firstValueFrom(service.getByCode('contrato-padrao'));
+    httpMock.expectOne(`${baseUrl}/code/contrato-padrao`).flush(mockTemplate);
+    expect((await byCodePromise).code).toBe('contrato-padrao');
+
+    // Upload sem code e sem description
+    const file = new File(['abc'], 'a.docx');
+    const minUploadPromise = firstValueFrom(service.upload({ file, name: 'Min' }));
+    const minUploadReq = httpMock.expectOne(baseUrl);
+    const minBody = minUploadReq.request.body as FormData;
+    expect(minBody.has('code')).toBe(false);
+    expect(minBody.has('description')).toBe(false);
+    minUploadReq.flush(mockTemplate);
+    await minUploadPromise;
+
+    // Update completo e update somente nome
+    const fullUpdatePromise = firstValueFrom(
+      service.update('tpl-1', { file, name: 'Novo', code: 'novo', description: 'Desc' }),
+    );
+    const fullUpdateReq = httpMock.expectOne(`${baseUrl}/tpl-1`);
+    expect(fullUpdateReq.request.method).toBe('PUT');
+    expect((fullUpdateReq.request.body as FormData).get('file')).toBe(file);
+    fullUpdateReq.flush(mockTemplate);
+    await fullUpdatePromise;
+
+    const minUpdatePromise = firstValueFrom(service.update('tpl-1', { name: 'Só nome' }));
+    const minUpdateReq = httpMock.expectOne(`${baseUrl}/tpl-1`);
+    expect((minUpdateReq.request.body as FormData).has('file')).toBe(false);
+    minUpdateReq.flush(mockTemplate);
+    await minUpdatePromise;
+
+    // downloadOriginal
+    const origBlob = new Blob(['orig']);
+    const origPromise = firstValueFrom(service.downloadOriginal('tpl-1', 'orig.docx'));
+    const origReq = httpMock.expectOne(`${baseUrl}/tpl-1/download`);
+    origReq.flush(origBlob);
+    expect((await origPromise).fileName).toBe('orig.docx');
+
+    // getExamplePayloadById sem outputFormat e getExamplePayloadByCode com e sem outputFormat
+    const mockPayload: TemplateExamplePayload = {
+      templateId: 'tpl-1',
+      code: 'contrato-padrao',
+      outputFormat: 'DOCX',
+      fileName: 'contrato-padrao',
+      storeCopy: false,
+      data: {},
+    };
+    const exIdPromise = firstValueFrom(service.getExamplePayloadById('tpl-1'));
+    httpMock
+      .expectOne(
+        (r) => r.url === `${baseUrl}/tpl-1/example-payload` && !r.params.has('outputFormat'),
+      )
+      .flush(mockPayload);
+    await exIdPromise;
+
+    const exCodeWithFmt = firstValueFrom(service.getExamplePayloadByCode('contrato-padrao', 'PDF'));
+    httpMock
+      .expectOne(
+        (r) =>
+          r.url === `${baseUrl}/code/contrato-padrao/example-payload` &&
+          r.params.get('outputFormat') === 'PDF',
+      )
+      .flush(mockPayload);
+    await exCodeWithFmt;
+
+    const exCodeNoFmt = firstValueFrom(service.getExamplePayloadByCode('contrato-padrao'));
+    httpMock
+      .expectOne(
+        (r) =>
+          r.url === `${baseUrl}/code/contrato-padrao/example-payload` &&
+          !r.params.has('outputFormat'),
+      )
+      .flush(mockPayload);
+    await exCodeNoFmt;
+  });
 });

@@ -67,5 +67,9 @@ class OutputFormatValidatorTest {
         assertThatThrownBy(() -> validator.validate(
                 new OutputFormatValidationContext(TemplateType.XML, OutputFormat.HTML)))
                 .isInstanceOf(IncompatibleOutputFormatException.class);
+
+        assertThatCode(() -> validator.validate(
+                new OutputFormatValidationContext(TemplateType.XML, null)))
+                .doesNotThrowAnyException();
     }
 }

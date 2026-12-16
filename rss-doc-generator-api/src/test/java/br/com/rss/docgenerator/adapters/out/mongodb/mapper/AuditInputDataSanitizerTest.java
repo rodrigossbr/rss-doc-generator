@@ -74,4 +74,23 @@ class AuditInputDataSanitizerTest {
         }
         assertThat(cursor).isEqualTo("[MAX_DEPTH_OMITTED]");
     }
+
+    @Test
+    void shouldHandleNullEmptyMapsNullValuesAndBlankKeys() {
+        assertThat(sanitizer.sanitize(null)).isEmpty();
+        assertThat(sanitizer.sanitize(Map.of())).isEmpty();
+
+        Map<String, Object> edge = new java.util.LinkedHashMap<>();
+        edge.put(null, "v1");
+        edge.put("   ", null);
+        edge.put("base64", "   ");
+        edge.put("imgLike", "data:image/png;no-base64");
+        edge.put("flag", true);
+
+        Map<String, Object> result = sanitizer.sanitize(edge);
+        assertThat(result).containsKey("_");
+        assertThat(result.get("base64")).isEqualTo("   ");
+        assertThat(result.get("imgLike")).isEqualTo("data:image/png;no-base64");
+        assertThat(result.get("flag")).isEqualTo(true);
+    }
 }

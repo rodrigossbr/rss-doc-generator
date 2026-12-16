@@ -78,6 +78,14 @@ class GetGeneratedDocumentUseCaseTest {
         assertThat(results.getContent()).hasSize(1);
         assertThat(results.getTotalElements()).isEqualTo(1);
         verify(persistencePort).findByCode("contrato", pageable);
+
+        when(persistencePort.findByTemplateId("tpl-1", pageable)).thenReturn(page);
+        useCase.findAll(" tpl-1 ", null, pageable);
+        verify(persistencePort).findByTemplateId("tpl-1", pageable);
+
+        when(persistencePort.findAll(pageable)).thenReturn(page);
+        useCase.findAll("   ", "   ", pageable);
+        useCase.findAll(null, null, pageable);
     }
 
     @Test

@@ -161,4 +161,19 @@ class UploadTemplateUseCaseTest {
                 "planilha-mensal", "Planilha Mensal", null, "planilha.xlsx", null, VALID_ZIP_BYTES)))
                 .isInstanceOf(TemplateAlreadyExistsException.class);
     }
+
+    @Test
+    void shouldUploadXlsxTemplateAndExtractVariablesViaExcelEngine() {
+        when(persistencePort.existsByCode("planilha")).thenReturn(false);
+        when(excelEnginePort.extractVariables(VALID_ZIP_BYTES)).thenReturn(List.of());
+        when(persistencePort.save(any(DocumentTemplate.class), eq(VALID_ZIP_BYTES)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        DocumentTemplate saved = useCase.execute(new UploadTemplateCommand(
+                "   ", "Planilha", null, "planilha.xlsx", null, VALID_ZIP_BYTES));
+
+        assertThat(saved.getType()).isEqualTo(TemplateType.XLSX);
+        assertThat(saved.getCode()).isEqualTo("planilha");
+        verify(excelEnginePort).extractVariables(VALID_ZIP_BYTES);
+    }
 }

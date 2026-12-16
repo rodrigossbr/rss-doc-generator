@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { SupportedDocumentType, TemplateResponse } from '@core/models';
 import { TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -85,38 +85,29 @@ export class TemplateDialogComponent {
   }
 
   protected async submitForm(): Promise<void> {
+    const templateToEdit = this.data.template;
     const file = this.selectedFile();
-    if (!this.isEdit && !file) {
-      this.templateForm().markAsTouched();
+
+    if (!templateToEdit) {
+      if (!file) {
+        this.templateForm().markAsTouched();
+        return;
+      }
+      await this.executeSave((payload) => this.templateApi.upload({ ...payload, file }));
       return;
     }
 
-    await submit(this.templateForm, async () => {
-      const { name, code, description } = this.templateModel();
+    await this.executeSave((payload) =>
+      this.templateApi.update(templateToEdit.id, { ...payload, file }),
+    );
+  }
 
+  private async executeSave(
+    requestFactory: (payload: TemplateFormModel) => Observable<TemplateResponse>,
+  ): Promise<void> {
+    await submit(this.templateForm, async () => {
       try {
-        let result: TemplateResponse;
-        if (this.isEdit && this.data.template) {
-          result = await firstValueFrom(
-            this.templateApi.update(this.data.template.id, {
-              file,
-              name,
-              code,
-              description,
-            }),
-          );
-        } else if (file) {
-          result = await firstValueFrom(
-            this.templateApi.upload({
-              file,
-              name,
-              code,
-              description,
-            }),
-          );
-        } else {
-          return;
-        }
+        const result = await firstValueFrom(requestFactory(this.templateModel()));
         this.dialogRef.close(result);
       } catch (err) {
         const message = await ErrorUtil.extractErrorMessage(err, 'Erro ao salvar template.');

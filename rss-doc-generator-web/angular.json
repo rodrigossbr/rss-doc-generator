@@ -151,6 +151,33 @@
             "buildTarget": "rss-doc-generator-web:build:test",
             "include": [
               "src/**/*.spec.ts"
+            ],
+            "coverage": true,
+            "coverageReporters": [
+              "html",
+              "lcovonly",
+              "text-summary"
+            ],
+            "coverageExclude": [
+              "src/main.ts",
+              "src/environments/**",
+              "src/**/index.ts",
+              "src/**/*.model.ts"
+            ],
+            "reporters": [
+              "default",
+              [
+                "html",
+                {
+                  "outputFile": "reports/vitest/index.html"
+                }
+              ],
+              [
+                "junit",
+                {
+                  "outputFile": "reports/junit.xml"
+                }
+              ]
             ]
           }
         },

@@ -13,7 +13,7 @@
       <mat-progress-bar mode="indeterminate" />
     }
 
-    @if (!examplesResource.isLoading() && examplesResource.value().length === 0) {
+    @if (!examplesResource.isLoading() && examples().length === 0) {
       <app-empty-state
         icon="menu_book"
         title="Não foi possível carregar os exemplos"
@@ -27,9 +27,9 @@
           (clicked)="reloadExamples()"
         />
       </app-empty-state>
-    } @else if (examplesResource.value().length > 0) {
+    } @else if (examples().length > 0) {
       <mat-tab-group animationDuration="180ms">
-        @for (guide of examplesResource.value(); track guide.type) {
+        @for (guide of examples(); track guide.type) {
           <mat-tab [label]="guide.type">
             <div class="tab-body">
               <div class="guide-header">

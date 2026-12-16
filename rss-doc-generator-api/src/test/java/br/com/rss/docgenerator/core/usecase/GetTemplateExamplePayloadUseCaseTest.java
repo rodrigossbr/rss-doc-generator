@@ -105,5 +105,48 @@ class GetTemplateExamplePayloadUseCaseTest {
 
         assertThatThrownBy(() -> useCase.findById("missing", null))
                 .isInstanceOf(TemplateNotFoundException.class);
+
+        when(persistencePort.findByCode("")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> useCase.findByCode(null, null))
+                .isInstanceOf(TemplateNotFoundException.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldCoverTablesEmptySectionsListsWithFieldsAndNullOrEmptyVariables() {
+        DocumentTemplate complex = DocumentTemplate.builder()
+                .id("tpl-complex")
+                .code("complexo")
+                .type(TemplateType.DOCX)
+                .variables(List.of(
+                        new TemplateVariable("tabelaSimples", VariableKind.TABLE, true, List.of()),
+                        new TemplateVariable("tabelaComCampos", VariableKind.TABLE, true, List.of(
+                                TemplateVariable.simple("item", VariableKind.TEXT))),
+                        new TemplateVariable("listaComCampos", VariableKind.LIST, true, List.of(
+                                TemplateVariable.simple("codigo", VariableKind.TEXT))),
+                        new TemplateVariable("blocoFlag", VariableKind.SECTION, false, List.of()),
+                        TemplateVariable.simple("   ", VariableKind.TEXT),
+                        TemplateVariable.simple(null, VariableKind.TEXT),
+                        TemplateVariable.simple("colisao", VariableKind.TEXT),
+                        TemplateVariable.simple("colisao.sub", VariableKind.TEXT)
+                ))
+                .build();
+
+        when(persistencePort.findById("tpl-complex")).thenReturn(Optional.of(complex));
+        TemplateExamplePayload payload = useCase.findById("tpl-complex", null);
+        assertThat(payload.outputFormat()).isEqualTo(OutputFormat.DOCX);
+        assertThat(payload.data().get("blocoFlag")).isEqualTo(true);
+        assertThat((List<Map<String, Object>>) payload.data().get("tabelaSimples")).hasSize(1);
+        assertThat((List<Map<String, Object>>) payload.data().get("tabelaComCampos")).hasSize(1);
+        assertThat((List<Map<String, Object>>) payload.data().get("listaComCampos")).hasSize(1);
+
+        DocumentTemplate emptyVars = DocumentTemplate.builder()
+                .id("tpl-empty")
+                .code("vazio")
+                .type(TemplateType.TXT)
+                .variables(null)
+                .build();
+        when(persistencePort.findById("tpl-empty")).thenReturn(Optional.of(emptyVars));
+        assertThat(useCase.findById("tpl-empty", null).data()).isEmpty();
     }
 }

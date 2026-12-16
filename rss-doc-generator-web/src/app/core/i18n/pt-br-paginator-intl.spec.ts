@@ -13,7 +13,9 @@ describe('PtBrMatPaginatorIntl', () => {
 
   it('should format range label properly', () => {
     expect(intl.getRangeLabel(0, 10, 0)).toBe('0 de 0');
+    expect(intl.getRangeLabel(0, 0, 10)).toBe('0 de 10');
     expect(intl.getRangeLabel(0, 10, 25)).toBe('1 – 10 de 25');
     expect(intl.getRangeLabel(2, 10, 25)).toBe('21 – 25 de 25');
+    expect(intl.getRangeLabel(5, 10, 25)).toBe('51 – 60 de 25');
   });
 });

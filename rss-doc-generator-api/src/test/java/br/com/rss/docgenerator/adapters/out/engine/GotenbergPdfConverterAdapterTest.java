@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import br.com.rss.docgenerator.config.properties.GotenbergProperties;
 import br.com.rss.docgenerator.core.domain.PdfConversionOptions;
 import br.com.rss.docgenerator.core.exception.ExternalServiceException;
 import java.nio.charset.StandardCharsets;
@@ -122,5 +123,58 @@ class GotenbergPdfConverterAdapterTest {
                 .isInstanceOf(ExternalServiceException.class);
 
         server.verify();
+    }
+
+    @Test
+    void shouldHandleDefaultFileNameNullOptionsEmptyPdfAndRetryDelay() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://gotenberg.local:3000");
+        MockRestServiceServer localServer = MockRestServiceServer.bindTo(builder).build();
+        GotenbergProperties props = new GotenbergProperties(
+                "http://gotenberg.local:3000",
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(5),
+                Duration.ofSeconds(1),
+                1,
+                Duration.ofMillis(1));
+        GotenbergPdfConverterAdapter delayedAdapter = new GotenbergPdfConverterAdapter(builder.build(), props);
+
+        localServer.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andExpect(content().string(Matchers.containsString("filename=\"document.docx\"")))
+                .andRespond(withServerError());
+        localServer.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withSuccess(new byte[0], MediaType.APPLICATION_PDF));
+
+        assertThatThrownBy(() -> delayedAdapter.convertOfficeToPdf(
+                "docx".getBytes(StandardCharsets.UTF_8),
+                "   ",
+                null))
+                .isInstanceOf(ExternalServiceException.class)
+                .hasMessageContaining("PDF vazio");
+
+        localServer.verify();
+        localServer.reset();
+        localServer.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withSuccess("%PDF".getBytes(StandardCharsets.UTF_8), MediaType.APPLICATION_PDF));
+        assertThat(delayedAdapter.convertOfficeToPdf("docx".getBytes(StandardCharsets.UTF_8), null, null))
+                .isEqualTo("%PDF".getBytes(StandardCharsets.UTF_8));
+
+        localServer.verify();
+
+        // Testa InterruptedException durante sleepBeforeRetry
+        localServer.reset();
+        localServer.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withServerError());
+        localServer.expect(requestTo("http://gotenberg.local:3000/forms/libreoffice/convert"))
+                .andRespond(withSuccess("%PDF".getBytes(StandardCharsets.UTF_8), MediaType.APPLICATION_PDF));
+
+        Thread.currentThread().interrupt();
+        try {
+            assertThat(delayedAdapter.convertOfficeToPdf("docx".getBytes(StandardCharsets.UTF_8), "a.docx", null))
+                    .isEqualTo("%PDF".getBytes(StandardCharsets.UTF_8));
+            assertThat(Thread.interrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+        localServer.verify();
     }
 }

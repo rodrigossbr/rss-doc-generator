@@ -76,4 +76,30 @@ class TemplateFileValidatorTest {
                 new TemplateFileValidationContext("modelo.pdf", VALID_ZIP_BYTES)))
                 .isInstanceOf(InvalidTemplateFileException.class);
     }
+
+    @Test
+    void shouldRejectNullContentMissingExtensionShortZipAndInvalidUtf8Text() {
+        assertThatThrownBy(() -> validator.validate(new TemplateFileValidationContext("a.txt", null)))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(new TemplateFileValidationContext(null, VALID_ZIP_BYTES)))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(new TemplateFileValidationContext("semextensao", VALID_ZIP_BYTES)))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("curto.docx", new byte[]{0x50, 0x4B})))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("bad.docx", new byte[]{0x50, 0x4B, 0x03, 0x09})))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("bad.docx", new byte[]{0x50, 0x4B, 0x09, 0x04})))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("bad.docx", new byte[]{0x50, 0x09, 0x03, 0x04})))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("bad.txt", new byte[]{(byte) 0xFF, (byte) 0xFE})))
+                .isInstanceOf(InvalidTemplateFileException.class)
+                .hasMessageContaining("UTF-8");
+    }
 }

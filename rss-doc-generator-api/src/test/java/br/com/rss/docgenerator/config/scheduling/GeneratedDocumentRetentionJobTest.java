@@ -44,5 +44,8 @@ class GeneratedDocumentRetentionJobTest {
 
         assertThat(removed).isEqualTo(14L);
         verify(persistencePort).deleteExpiredBefore(expectedCutoff, 250);
+
+        when(persistencePort.deleteExpiredBefore(expectedCutoff, 250)).thenReturn(0L);
+        assertThat(job.cleanExpiredDocuments()).isZero();
     }
 }

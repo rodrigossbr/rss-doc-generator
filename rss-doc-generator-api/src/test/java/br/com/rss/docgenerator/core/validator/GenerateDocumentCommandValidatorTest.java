@@ -31,5 +31,9 @@ class GenerateDocumentCommandValidatorTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("templateId")
                 .hasMessageContaining("code");
+
+        assertThatThrownBy(() -> validator.validate(new GenerateDocumentCommand(
+                null, " ", OutputFormat.PDF, "doc", Map.of(), false)))
+                .isInstanceOf(BusinessException.class);
     }
 }

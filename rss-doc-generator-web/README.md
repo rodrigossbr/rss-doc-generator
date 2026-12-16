@@ -88,11 +88,19 @@ npm run build:local  # Build para ambiente local
 
 Os artefatos otimizados são gerados em `dist/rss-doc-generator-web/browser`. Em `dev`, `hml` e `prod`, a URL padrão da API é `/api/v1`, ideal para servir atrás de um proxy reverso (Nginx, Traefik, API Gateway).
 
-### 4. Testes unitários
+### 4. Testes unitários & Relatórios
 
 ```bash
-npm test -- --watch=false
+npm test                   # Modo interativo (watch)
+npm run test:ci            # Executa 1x e gera relatórios HTML de cobertura, Vitest HTML, LCOV e JUnit XML
+npm run test:report        # Executa os testes e abre automaticamente o relatório de cobertura no navegador
+npm run test:report:open   # Abre imediatamente o relatório HTML de cobertura já gerado no navegador
+npm run test:report:vitest # Abre o painel interativo do Vitest (testes + cobertura) no navegador via HTTP
 ```
+
+Relatórios gerados automaticamente:
+- **Cobertura HTML (V8):** `coverage/rss-doc-generator-web/index.html` (e `lcov.info` para CI/SonarQube)
+- **Execução de Testes HTML (Vitest):** `reports/vitest/index.html` (e `reports/junit.xml`)
 
 ### 5. Lint e Formatação
 

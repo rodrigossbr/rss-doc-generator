@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -30,6 +30,10 @@ export class ExamplesPageComponent {
     defaultValue: [],
     stream: () => this.templateApi.getExamples(),
   });
+
+  protected readonly examples = computed(() =>
+    this.examplesResource.hasValue() ? this.examplesResource.value() : [],
+  );
 
   private readonly templateApi = inject(TemplateApiService);
   private readonly snackBar = inject(MatSnackBar);

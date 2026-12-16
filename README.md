@@ -56,7 +56,7 @@ rss-doc-generator/
 | **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
 | **Motores de Documento** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b e PDF/UA) | Gotenberg 8 |
 | **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
-| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), Checkstyle estrito (API) • Vitest, ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 95 testes API + 46 testes Web |
+| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15 (99% linhas / 100% classes), Checkstyle estrito (API) • Vitest, ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 125 testes API + 46 testes Web |
 | **Banco & Infraestrutura** | MongoDB + GridFS, Docker Multi-stage, Docker Compose, Nginx 1.27 (SPA + proxy `/api/`) | MongoDB 8 / Nginx 1.27 |
 
 ---
@@ -161,18 +161,24 @@ Os dois projetos compartilham os mesmos 5 perfis de ambiente:
 ### Backend (`rss-doc-generator-api`)
 ```bash
 cd rss-doc-generator-api
-./mvnw test               # Executa todos os testes (unitários + integração)
+./mvnw test               # Executa testes + gera relatórios HTML (Surefire e JaCoCo)
+./mvnw test -Popen-reports # Executa testes e abre os relatórios HTML no navegador padrão
 ./mvnw package -DskipTests
 ```
+- **Relatório HTML de Testes:** `rss-doc-generator-api/target/reports/surefire-report.html`
+- **Relatório HTML de Cobertura (JaCoCo):** `rss-doc-generator-api/target/site/jacoco/index.html`
 
 ### Frontend (`rss-doc-generator-web`)
 ```bash
 cd rss-doc-generator-web
 npm run lint              # ESLint 10 (TS + HTML + Acessibilidade) + Stylelint 18 (SCSS)
 npm run format:check      # Verifica formatação Prettier
-npm test -- --watch=false # Executa todos os testes unitários no Vitest
+npm run test:ci           # Executa testes no Vitest + gera relatórios HTML (Cobertura V8 + Vitest + JUnit)
+npm run test:report       # Executa testes e abre o relatório HTML de cobertura no navegador padrão
 npm run build             # Build de produção (ou build:dev / build:hml / build:local)
 ```
+- **Relatório HTML de Cobertura (V8):** `rss-doc-generator-web/coverage/rss-doc-generator-web/index.html`
+- **Relatório HTML de Testes (Vitest):** `rss-doc-generator-web/reports/vitest/index.html` *(preview via `npm run test:report:vitest`)*
 
 ---
 

@@ -102,6 +102,19 @@ Regras de formato:
 
 > Com o perfil `local` e o Docker ativo, o `spring-boot-docker-compose` sobe automaticamente **MongoDB** e **Gotenberg** (`infra/docker-compose.yml`). Em produção (`prod`), o Docker Compose fica desabilitado automaticamente.
 
+### Relatórios de Testes & Cobertura
+
+Ao executar `./mvnw test` (ou `.\mvnw.cmd test` no Windows), os relatórios são gerados automaticamente:
+
+- **Relatório HTML de Testes Unitários (Surefire):** `target/reports/surefire-report.html`
+- **Relatório HTML de Cobertura de Código (JaCoCo):** `target/site/jacoco/index.html` (também gera `jacoco.xml` e `jacoco.csv` para CI/SonarQube)
+
+Para gerar os relatórios e **abri-los automaticamente no navegador padrão** (Windows, Linux e macOS):
+
+```bash
+./mvnw test -Popen-reports
+```
+
 ### URLs Úteis
 
 - **Swagger UI:** `http://localhost:8080/swagger-ui.html`

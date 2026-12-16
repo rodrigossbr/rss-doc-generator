@@ -133,4 +133,36 @@ class UpdateTemplateUseCaseTest {
                 "tpl-1", "contrato-b", "Contrato A", null, null, null)))
                 .isInstanceOf(TemplateAlreadyExistsException.class);
     }
+
+    @Test
+    void shouldUpdateDocxXlsxOdtFilesRenameToUniqueCodeAndThrowWhenNotFound() {
+        byte[] validZip = new byte[]{0x50, 0x4B, 0x03, 0x04, 0x14, 0x00};
+        DocumentTemplate existing = DocumentTemplate.builder()
+                .id("tpl-1")
+                .code("antigo")
+                .name("Antigo")
+                .type(TemplateType.DOCX)
+                .build();
+
+        when(persistencePort.findById("tpl-1")).thenReturn(Optional.of(existing));
+        when(persistencePort.existsByCode("novo-codigo")).thenReturn(false);
+        when(persistencePort.update(any(DocumentTemplate.class), any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(wordEnginePort.extractVariables(validZip)).thenReturn(List.of());
+        when(excelEnginePort.extractVariables(validZip)).thenReturn(List.of());
+        when(openDocumentEnginePort.extractVariables(TemplateType.ODT, validZip)).thenReturn(List.of());
+
+        DocumentTemplate updatedDocx = useCase.execute(new UpdateTemplateCommand(
+                "tpl-1", "novo-codigo", "Novo", "Desc", "a.docx", validZip));
+        assertThat(updatedDocx.getCode()).isEqualTo("novo-codigo");
+
+        useCase.execute(new UpdateTemplateCommand("tpl-1", "   ", "Xlsx", null, "a.xlsx", validZip));
+        useCase.execute(new UpdateTemplateCommand("tpl-1", null, "Odt", null, "a.odt", validZip));
+        useCase.execute(new UpdateTemplateCommand("tpl-1", null, "EmptyBytes", null, null, new byte[0]));
+
+        when(persistencePort.findById("missing")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> useCase.execute(new UpdateTemplateCommand(
+                "missing", null, "Nome", null, null, null)))
+                .isInstanceOf(br.com.rss.docgenerator.core.exception.TemplateNotFoundException.class);
+    }
 }

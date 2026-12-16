@@ -20,6 +20,8 @@ class TemplateCodeNormalizerTest {
 
     @Test
     void shouldRejectBlankOrSymbolOnlyCode() {
+        assertThatThrownBy(() -> TemplateCodeNormalizer.normalize(null))
+                .isInstanceOf(InvalidTemplateFileException.class);
         assertThatThrownBy(() -> TemplateCodeNormalizer.normalize("   "))
                 .isInstanceOf(InvalidTemplateFileException.class);
         assertThatThrownBy(() -> TemplateCodeNormalizer.normalize("!!!@@@###"))

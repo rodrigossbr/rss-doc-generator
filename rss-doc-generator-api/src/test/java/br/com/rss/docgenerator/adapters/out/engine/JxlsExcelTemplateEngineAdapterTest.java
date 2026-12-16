@@ -1,9 +1,12 @@
 package br.com.rss.docgenerator.adapters.out.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.VariableKind;
+import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
+import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
@@ -101,6 +104,40 @@ class JxlsExcelTemplateEngineAdapterTest {
             assertThat(sheet.getRow(2).getCell(0).getStringCellValue()).isEqualTo("Item B");
             assertThat(sheet.getRow(2).getCell(1).getNumericCellValue()).isEqualTo(250.0);
         }
+    }
+
+    @Test
+    void shouldExtractMultisheetNestedPathFormulaAndRejectCorruptedXlsx() throws Exception {
+        byte[] templateBytes;
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Multi");
+            Row r0 = sheet.createRow(0);
+            Cell c0 = r0.createCell(0);
+            c0.setCellValue("${empresa.nome} ${empty flag}");
+            addComment(workbook, sheet, c0,
+                    "jx:area(lastCell=\"B2\") jx:each(items=\"grupos\" var=\"g\" multisheet=\"abas\" lastCell=\"B2\")");
+            Cell c1 = r0.createCell(1);
+            c1.setCellValue(123);
+
+            Row r1 = sheet.createRow(1);
+            Cell fCell = r1.createCell(0);
+            fCell.setCellFormula("SUM(B1:B1)");
+            Cell gCell = r1.createCell(1);
+            gCell.setCellValue("${g} ${g.titulo}");
+
+            workbook.write(out);
+            templateBytes = out.toByteArray();
+        }
+
+        List<TemplateVariable> vars = adapter.extractVariables(templateBytes);
+        assertThat(vars).extracting(TemplateVariable::name)
+                .contains("empresa.nome", "flag", "grupos", "abas");
+
+        assertThatThrownBy(() -> adapter.extractVariables("not-xlsx".getBytes()))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> adapter.render("not-xlsx".getBytes(), null))
+                .isInstanceOf(DocumentGenerationException.class);
     }
 
     private void addComment(XSSFWorkbook workbook, Sheet sheet, Cell cell, String text) {

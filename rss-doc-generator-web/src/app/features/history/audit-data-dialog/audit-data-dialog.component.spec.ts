@@ -40,5 +40,9 @@ describe('AuditDataDialogComponent', () => {
     expect(text).toContain('contrato.pdf');
     expect(text).toContain('contrato-padrao');
     expect(text).toContain('Ana Silva');
+
+    const closeBtn = (fixture.nativeElement as HTMLElement).querySelector('button');
+    closeBtn?.click();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
   });
 });

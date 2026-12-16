@@ -226,6 +226,93 @@ class PoiTlWordTemplateEngineAdapterTest {
                 Map.of("logo", Map.of("base64", logoBase64, "width", "abc", "height", 40))))
                 .isInstanceOf(DocumentGenerationException.class)
                 .hasMessageContaining("inválida");
+
+        assertThatThrownBy(() -> adapter.render(
+                templateBytes,
+                Map.of("logo", Map.of("base64", logoBase64, "widthCm", "not-a-double", "heightCm", 2.0))))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("inválida");
+
+        assertThatThrownBy(() -> adapter.render(
+                templateBytes,
+                Map.of("logo", Map.of("base64", "%%%invalid-base64%%%"))))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("Base64 inválido");
+
+        // Imagem excedendo 10 MB decodificados
+        String oversizedBase64 = Base64.getEncoder().encodeToString(new byte[10 * 1024 * 1024 + 1]);
+        assertThatThrownBy(() -> adapter.render(
+                templateBytes,
+                Map.of("logo", Map.of("base64", oversizedBase64))))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("tamanho máximo");
+
+        // Dimensão inteira como String válida + bytes que não são imagem conhecida (fallback detectPictureType)
+        String randomBase64 = Base64.getEncoder().encodeToString("plain-bytes-not-png".getBytes());
+        byte[] okWithStringWidth = adapter.render(
+                templateBytes,
+                Map.of("logo", Map.of("base64", randomBase64, "width", "80", "height", "40"), "num", 123));
+        assertThat(okWithStringWidth).isNotEmpty();
+    }
+
+    @Test
+    void shouldCoverBulletListsCmDimensionsPictureTypesMergeVariablesAndCorruptedDocx() throws Exception {
+        byte[] templateBytes;
+        try (XWPFDocument doc = new XWPFDocument();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.createParagraph().createRun().setText("Cliente: {{cliente}} {{cliente}}");
+            doc.createParagraph().createRun().setText("Empresa: {{empresa.nome}}");
+            doc.createParagraph().createRun().setText("Tópicos: {{*topicos}}");
+            doc.createParagraph().createRun().setText("Tabela: {{#tabela}}");
+            doc.createParagraph().createRun().setText("Logo1: {{@logo1}} Logo2: {{@logo2}} Logo3: {{@logo3}}");
+            doc.createParagraph().createRun().setText("Logo4: {{@logo4}} Logo5: {{@logo5}} Logo6: {{@logo6}}");
+            doc.createParagraph().createRun().setText("Logo7: {{@logo7}} Logo8: {{@logo8}}");
+            doc.createParagraph().createRun().setText("{{?sec}}{{a}}{{/sec}} {{?sec}}{{b}}{{/sec}}");
+
+            XWPFTable table = doc.createTable(2, 2);
+            table.getRow(0).getCell(0).setText("{{fotos}} [@miniatura]");
+            table.getRow(1).getCell(0).setText("sem tag");
+
+            doc.write(out);
+            templateBytes = out.toByteArray();
+        }
+
+        List<TemplateVariable> vars = adapter.extractVariables(templateBytes);
+        assertThat(vars).extracting(TemplateVariable::name)
+                .contains("cliente", "topicos", "tabela", "sec", "fotos");
+
+        String png = createSamplePngBase64(Color.BLUE);
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("cliente", null);
+        data.put("empresa", Map.of("nome", "RSS"));
+        List<Object> bullets = new java.util.ArrayList<>();
+        bullets.add("Item 1");
+        bullets.add(null);
+        data.put("topicos", bullets);
+        data.put("logo1", Map.of("base64", png, "widthCm", "2.5", "heightCm", 1.5, "alt", "Logo Alt"));
+        data.put("logo2", png);
+        data.put("logo3", Map.of("base64", "   "));
+        data.put("logo4", "data:image/jpeg;base64," + png);
+        data.put("logo5", "data:image/gif;base64," + png);
+        data.put("logo6", "data:image/bmp;base64," + png);
+        data.put("logo7", "data:image/tiff;base64," + png);
+        data.put("logo8", "data:image/webp;base64," + png);
+        data.put("extraSvg", "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString("<svg/>".getBytes()));
+        data.put("sec", List.of(Map.of("a", "1", "b", "2")));
+        data.put("fotos", "not-a-list");
+
+        byte[] rendered = adapter.render(templateBytes, data);
+        assertThat(rendered).isNotEmpty();
+
+        // Render com mapa nulo
+        assertThat(adapter.render(templateBytes, null)).isNotEmpty();
+
+        // Corrompido
+        byte[] corrupted = "not-a-docx".getBytes();
+        assertThatThrownBy(() -> adapter.extractVariables(corrupted))
+                .isInstanceOf(br.com.rss.docgenerator.core.exception.InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> adapter.render(corrupted, Map.of()))
+                .isInstanceOf(DocumentGenerationException.class);
     }
 
     private String createSamplePngBase64(Color color) throws Exception {

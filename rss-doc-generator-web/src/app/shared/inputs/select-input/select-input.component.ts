@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { SelectOption } from '../models/select-option.model';
 import { SignalErrorStateMatcher } from '../models/signal-error-state-matcher';
 
@@ -29,6 +37,16 @@ export class SelectInputComponent<T = string | null> implements FormValueControl
   public readonly subscriptSizing = input<SubscriptSizing>('fixed');
 
   protected readonly errorStateMatcher = new SignalErrorStateMatcher(this.invalid, this.touched);
+
+  private readonly matSelect = viewChild.required(MatSelect);
+
+  constructor() {
+    effect(() => {
+      this.invalid();
+      this.touched();
+      this.matSelect().updateErrorState();
+    });
+  }
 
   protected onSelectionChange(selected: T): void {
     this.value.set(selected);

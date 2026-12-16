@@ -29,5 +29,13 @@ describe('TextareaInputComponent', () => {
 
     expect(fixture.componentInstance.value()).toBe('Texto de descrição');
     expect(touchSpy).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('hint', 'Máximo 500 caracteres');
+    fixture.componentRef.setInput('invalid', true);
+    fixture.componentRef.setInput('touched', true);
+    fixture.componentRef.setInput('errors', [{ kind: 'maxLength', message: 'Texto muito longo.' }]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Texto muito longo.');
   });
 });

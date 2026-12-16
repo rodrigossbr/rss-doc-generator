@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatInput, MatInputModule } from '@angular/material/input';
 import { SignalErrorStateMatcher } from '../models/signal-error-state-matcher';
 
 @Component({
@@ -31,6 +39,16 @@ export class TextareaInputComponent implements FormValueControl<string> {
   public readonly subscriptSizing = input<SubscriptSizing>('fixed');
 
   protected readonly errorStateMatcher = new SignalErrorStateMatcher(this.invalid, this.touched);
+
+  private readonly matInput = viewChild.required(MatInput);
+
+  constructor() {
+    effect(() => {
+      this.invalid();
+      this.touched();
+      this.matInput().updateErrorState();
+    });
+  }
 
   protected onInput(event: Event): void {
     const target = event.target as HTMLTextAreaElement;

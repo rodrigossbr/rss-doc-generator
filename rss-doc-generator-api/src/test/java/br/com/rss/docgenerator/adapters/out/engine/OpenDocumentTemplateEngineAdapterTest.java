@@ -121,4 +121,46 @@ class OpenDocumentTemplateEngineAdapterTest {
                 .isInstanceOf(InvalidTemplateFileException.class)
                 .hasMessageContaining("limite de segurança");
     }
+
+    @Test
+    void shouldHandleMissingContentXmlOnRenderDirectoryEntriesAndNoMimetype() throws Exception {
+        // Sem content.xml no render()
+        byte[] emptyZip = new byte[]{0x50, 0x4B, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        assertThatThrownBy(() -> adapter.render(TemplateType.ODT, emptyZip, Map.of()))
+                .isInstanceOf(br.com.rss.docgenerator.core.exception.DocumentGenerationException.class)
+                .hasMessageContaining("content.xml");
+
+        // ZIP válido com diretório e content.xml mas sem mimetype nem styles.xml
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            zos.putNextEntry(new ZipEntry("META-INF/"));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("content.xml"));
+            zos.write("<root>${nome}</root>".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        assertThat(adapter.extractVariables(TemplateType.ODT, baos.toByteArray())).hasSize(1);
+        assertThat(adapter.render(TemplateType.ODT, baos.toByteArray(), Map.of("nome", "Ana"))).isNotEmpty();
+
+        // ZIP com entrada gigante (> 20 MB descomprimidos) -> proteção Zip Bomb por tamanho
+        ByteArrayOutputStream bombOut = new ByteArrayOutputStream();
+        byte[] chunk = new byte[1024 * 1024];
+        try (ZipOutputStream zos = new ZipOutputStream(bombOut)) {
+            zos.putNextEntry(new ZipEntry("content.xml"));
+            for (int i = 0; i < 21; i++) {
+                zos.write(chunk);
+            }
+            zos.closeEntry();
+        }
+        assertThatThrownBy(() -> adapter.extractVariables(TemplateType.ODT, bombOut.toByteArray()))
+                .isInstanceOf(InvalidTemplateFileException.class)
+                .hasMessageContaining("Zip Bomb");
+
+        // ZIP corrompido (cortado no meio da entrada comprimida) -> dispara EOFException/ZipException
+        byte[] validBytes = sampleGenerator.generateSampleFile(TemplateType.ODT);
+        byte[] truncatedZip = java.util.Arrays.copyOf(validBytes, validBytes.length / 2);
+        assertThatThrownBy(() -> adapter.extractVariables(TemplateType.ODT, truncatedZip))
+                .isInstanceOf(InvalidTemplateFileException.class)
+                .hasMessageContaining("OpenDocument");
+    }
 }

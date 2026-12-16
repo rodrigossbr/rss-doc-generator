@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { ActionButtonComponent } from './action-button.component';
 
@@ -22,6 +23,11 @@ describe('ActionButtonComponent', () => {
     expect(button?.textContent).toContain('Excluir');
     expect(button?.textContent).toContain('delete');
     expect(button?.classList.contains('btn-warn')).toBe(true);
+
+    fixture.componentRef.setInput('appearance', 'outlined');
+    fixture.componentRef.setInput('icon', '');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('mat-icon')).toBeNull();
   });
 
   it('should emit clicked when enabled and suppress when disabled or loading', () => {
@@ -44,7 +50,9 @@ describe('ActionButtonComponent', () => {
     fixture.componentRef.setInput('loading', true);
     fixture.detectChanges();
     expect(button?.disabled).toBe(true);
-    button?.click();
+    fixture.debugElement
+      .query(By.css('button'))
+      .triggerEventHandler('click', new MouseEvent('click'));
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 });

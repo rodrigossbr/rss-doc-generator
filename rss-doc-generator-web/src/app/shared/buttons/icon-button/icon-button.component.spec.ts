@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
 import { IconButtonComponent } from './icon-button.component';
 
@@ -35,7 +36,9 @@ describe('IconButtonComponent', () => {
 
     fixture.componentRef.setInput('disabled', true);
     fixture.detectChanges();
-    button?.click();
+    fixture.debugElement
+      .query(By.css('button'))
+      .triggerEventHandler('click', new MouseEvent('click'));
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 });

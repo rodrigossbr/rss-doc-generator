@@ -48,4 +48,26 @@ describe('ConfirmDialogComponent', () => {
     buttons[1].click();
     expect(closeSpy).toHaveBeenCalledWith(true);
   });
+
+  it('should fallback to default labels and primary color when optional fields are omitted', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ConfirmDialogComponent],
+      providers: [
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: { title: 'Confirmar ação', message: 'Deseja prosseguir?' } as ConfirmDialogData,
+        },
+        { provide: MatDialogRef, useValue: { close: closeSpy } },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ConfirmDialogComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Cancelar');
+    expect(text).toContain('Confirmar');
+  });
 });
