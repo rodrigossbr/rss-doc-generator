@@ -1,0 +1,25 @@
+<mat-form-field appearance="outline" class="full-width" [subscriptSizing]="subscriptSizing()">
+  <mat-label>{{ label() }}</mat-label>
+  @if (prefixIcon(); as icon) {
+    <mat-icon matPrefix>{{ icon }}</mat-icon>
+  }
+  <input
+    matInput
+    [type]="type()"
+    [value]="value()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [readonly]="readonly()"
+    [required]="required()"
+    [attr.maxlength]="maxLength() ?? null"
+    [errorStateMatcher]="errorStateMatcher"
+    (input)="onInput($event)"
+    (blur)="onBlur()"
+  />
+  @if (hint()) {
+    <mat-hint>{{ hint() }}</mat-hint>
+  }
+  @for (error of errors(); track error.kind) {
+    <mat-error>{{ error.message }}</mat-error>
+  }
+</mat-form-field>

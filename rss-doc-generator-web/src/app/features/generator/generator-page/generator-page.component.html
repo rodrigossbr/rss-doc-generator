@@ -1,0 +1,157 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1>Gerar Documento</h1>
+      <p>Escolha um template cadastrado, preencha o JSON de dados e baixe o documento gerado.</p>
+    </div>
+  </header>
+
+  <div class="generator-grid">
+    <form class="surface-card form-card" novalidate (submit)="onFormSubmit($event)">
+      <div class="controls-row">
+        <app-select-input
+          class="grow"
+          label="Template"
+          [options]="templateOptions()"
+          [formField]="generatorForm.templateId"
+        />
+
+        <app-select-input
+          class="format-field"
+          label="Formato de saída"
+          [options]="formatOptions()"
+          [formField]="generatorForm.outputFormat"
+        />
+      </div>
+
+      <div class="controls-row">
+        <app-text-input
+          class="grow"
+          label="Nome do arquivo de saída (opcional)"
+          placeholder="Ex.: contrato-cliente"
+          [formField]="generatorForm.fileName"
+        />
+
+        <div class="toggle-box">
+          <app-toggle-input
+            label="Armazenar cópia no histórico"
+            [formField]="generatorForm.storeCopy"
+          />
+        </div>
+      </div>
+
+      <mat-divider class="divider" />
+
+      <div class="editor-header">
+        <div>
+          <h3>Dados do template (JSON)</h3>
+          <span class="editor-sub">Mapa enviado no campo <code>data</code> da API.</span>
+        </div>
+        <div class="editor-actions">
+          <input
+            #imgInput
+            type="file"
+            accept="image/*"
+            hidden
+            (change)="onPickImageForBase64($event)"
+          />
+          <app-action-button
+            text="Imagem → Base64"
+            icon="image"
+            appearance="outlined"
+            color="neutral"
+            tooltip="Converte uma imagem local em Data URI Base64 e copia para a área de transferência"
+            (clicked)="imgInput.click()"
+          />
+          <app-action-button
+            text="Carregar exemplo"
+            icon="auto_fix_high"
+            appearance="outlined"
+            color="neutral"
+            tooltip="Preenche o editor com o JSON de exemplo do template"
+            [loading]="examplePayloadResource.isLoading()"
+            [disabled]="!selectedTemplate()"
+            (clicked)="reloadExamplePayload()"
+          />
+          <app-action-button
+            text="Formatar"
+            icon="code"
+            appearance="outlined"
+            color="neutral"
+            tooltip="Identa e valida o JSON atual"
+            (clicked)="formatJson()"
+          />
+        </div>
+      </div>
+
+      <textarea
+        class="json-editor mono"
+        rows="16"
+        [formField]="generatorForm.jsonData"
+        spellcheck="false"
+        placeholder='{ "cliente": "João da Silva" }'
+      ></textarea>
+
+      @for (error of generatorForm.jsonData().errors(); track error.kind) {
+        <div class="json-error">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ error.message }}</span>
+        </div>
+      }
+
+      <div class="submit-row">
+        <app-action-button
+          [text]="generatorForm().submitting() ? 'Gerando documento...' : 'Gerar e Baixar'"
+          icon="bolt"
+          color="primary"
+          [loading]="generatorForm().submitting()"
+          [disabled]="generatorForm().invalid()"
+          (clicked)="generate()"
+        />
+      </div>
+    </form>
+
+    <aside class="surface-card sidebar-card">
+      <h3>Variáveis do template</h3>
+
+      @if (selectedTemplate(); as tpl) {
+        <div class="tpl-summary">
+          <app-type-badge [type]="tpl.type" />
+          <span class="mono">{{ tpl.code }}</span>
+        </div>
+
+        @if (tpl.variables.length === 0) {
+          <p class="muted">Nenhuma variável detectada neste template.</p>
+        } @else {
+          <div class="var-cards">
+            @for (v of tpl.variables; track v.name) {
+              <div class="var-item">
+                <div class="var-item-head">
+                  <mat-icon class="var-icon">{{ iconForKind(v.kind) }}</mat-icon>
+                  <span class="mono var-name">{{ v.name }}</span>
+                  <span class="var-kind">{{ v.kind }}</span>
+                </div>
+                @if (v.repeatable) {
+                  <span class="var-tag">Lista / Repetível</span>
+                }
+                @if (v.fields.length > 0) {
+                  <div class="var-fields">
+                    @for (f of v.fields; track f.name) {
+                      <span class="field-chip mono"
+                        >{{ f.name }} <small>({{ f.kind }})</small></span
+                      >
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <p class="muted">
+          Selecione um template para ver as variáveis esperadas e os formatos compatíveis.
+        </p>
+      }
+    </aside>
+  </div>
+</div>

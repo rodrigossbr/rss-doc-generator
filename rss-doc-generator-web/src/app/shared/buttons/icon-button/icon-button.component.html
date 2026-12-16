@@ -1,0 +1,12 @@
+<button
+  matIconButton
+  [type]="type()"
+  [disabled]="disabled()"
+  [class]="buttonClass()"
+  [attr.aria-label]="resolvedAriaLabel()"
+  [matTooltip]="tooltip()"
+  [matTooltipDisabled]="!tooltip()"
+  (click)="handleClick($event)"
+>
+  <mat-icon>{{ icon() }}</mat-icon>
+</button>

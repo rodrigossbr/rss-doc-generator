@@ -1,0 +1,18 @@
+<button
+  [matButton]="appearance()"
+  [type]="type()"
+  [disabled]="isDisabled()"
+  [class]="buttonClass()"
+  [matTooltip]="tooltip()"
+  [matTooltipDisabled]="!tooltip()"
+  (click)="handleClick($event)"
+>
+  @if (loading()) {
+    <mat-spinner diameter="18" />
+  } @else if (icon(); as iconName) {
+    <mat-icon>{{ iconName }}</mat-icon>
+  }
+  @if (text()) {
+    <span>{{ text() }}</span>
+  }
+</button>

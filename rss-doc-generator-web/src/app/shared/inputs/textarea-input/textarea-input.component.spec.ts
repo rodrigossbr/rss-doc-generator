@@ -1,0 +1,33 @@
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { TextareaInputComponent } from './textarea-input.component';
+
+describe('TextareaInputComponent', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TextareaInputComponent],
+    }).compileComponents();
+  });
+
+  it('should render label, update value on input, and emit touch on blur', () => {
+    const fixture = TestBed.createComponent(TextareaInputComponent);
+    const touchSpy = vi.fn();
+    fixture.componentInstance.touch.subscribe(touchSpy);
+    fixture.componentRef.setInput('label', 'Descrição');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Descrição');
+
+    const textarea = host.querySelector('textarea');
+    expect(textarea).toBeTruthy();
+    if (textarea) {
+      textarea.value = 'Texto de descrição';
+      textarea.dispatchEvent(new Event('input'));
+      textarea.dispatchEvent(new Event('blur'));
+    }
+
+    expect(fixture.componentInstance.value()).toBe('Texto de descrição');
+    expect(touchSpy).toHaveBeenCalledTimes(1);
+  });
+});

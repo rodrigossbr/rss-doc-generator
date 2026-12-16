@@ -1,0 +1,33 @@
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { TextInputComponent } from './text-input.component';
+
+describe('TextInputComponent', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TextInputComponent],
+    }).compileComponents();
+  });
+
+  it('should render label, sync value on input, and emit touch on blur', () => {
+    const fixture = TestBed.createComponent(TextInputComponent);
+    const touchSpy = vi.fn();
+    fixture.componentInstance.touch.subscribe(touchSpy);
+    fixture.componentRef.setInput('label', 'Nome do template');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Nome do template');
+
+    const input = host.querySelector('input');
+    expect(input).toBeTruthy();
+    if (input) {
+      input.value = 'Contrato';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+    }
+
+    expect(fixture.componentInstance.value()).toBe('Contrato');
+    expect(touchSpy).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,0 +1,37 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: inline-flex;
+}
+
+.icon-btn-primary {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: #2563eb,
+    )
+  );
+}
+
+.icon-btn-accent {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: #0284c7,
+    )
+  );
+}
+
+.icon-btn-warn {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: #dc2626,
+    )
+  );
+}
+
+.icon-btn-neutral {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: #475569,
+    )
+  );
+}

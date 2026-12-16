@@ -1,0 +1,47 @@
+.filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.filter-field {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+.doc-cell {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  gap: 2px;
+}
+
+.id-sub {
+  font-size: 0.72rem;
+  color: var(--app-text-muted);
+}
+
+.code-sub {
+  font-size: 0.78rem;
+  color: #2563eb;
+}
+
+.actions-col {
+  text-align: right;
+  white-space: nowrap;
+}

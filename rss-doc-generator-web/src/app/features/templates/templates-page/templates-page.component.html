@@ -1,0 +1,154 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1>Templates</h1>
+      <p>
+        Gerencie modelos Word, Excel, HTML, XML, CSV e TXT com extração automática de variáveis.
+      </p>
+    </div>
+    <app-action-button
+      text="Novo Template"
+      icon="add"
+      color="primary"
+      tooltip="Carregar um novo template"
+      (clicked)="openDialog()"
+    />
+  </header>
+
+  <section class="surface-card filters-bar">
+    <app-search-input
+      class="search-field"
+      label="Buscar por nome ou código"
+      placeholder="Ex.: contrato"
+      [formField]="filterForm.search"
+      (submitted)="applyFilters()"
+    />
+
+    <app-select-input
+      class="type-field"
+      label="Tipo"
+      subscriptSizing="dynamic"
+      [options]="typeOptions()"
+      [formField]="filterForm.type"
+    />
+
+    <app-action-button
+      text="Filtrar"
+      icon="filter_list"
+      appearance="outlined"
+      color="neutral"
+      (clicked)="applyFilters()"
+    />
+  </section>
+
+  <section class="surface-card table-card">
+    @if (templatesResource.isLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (!templatesResource.isLoading() && templates().length === 0) {
+      <app-empty-state
+        icon="description"
+        title="Nenhum template encontrado"
+        description="Faça upload do seu primeiro arquivo (.docx, .xlsx, .html, .xml, .csv ou .txt) ou ajuste os filtros."
+      />
+    } @else {
+      <div class="table-wrapper">
+        <table mat-table [dataSource]="templates()">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Template</th>
+            <td mat-cell *matCellDef="let item">
+              <div class="template-cell">
+                <strong>{{ item.name }}</strong>
+                <span class="mono code-sub">{{ item.code }}</span>
+                @if (item.description) {
+                  <span class="desc-sub">{{ item.description }}</span>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef>Tipo</th>
+            <td mat-cell *matCellDef="let item">
+              <app-type-badge [type]="item.type" />
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="variables">
+            <th mat-header-cell *matHeaderCellDef>Variáveis extraídas</th>
+            <td mat-cell *matCellDef="let item">
+              <div class="vars-list">
+                @for (v of item.variables.slice(0, 4); track v.name) {
+                  <span class="var-pill" [matTooltip]="describeVariable(v)">
+                    {{ v.name }}
+                    <small>{{ v.kind }}</small>
+                  </span>
+                }
+                @if (item.variables.length > 4) {
+                  <span class="var-pill more">+{{ item.variables.length - 4 }}</span>
+                }
+                @if (item.variables.length === 0) {
+                  <span class="muted">Sem variáveis</span>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="size">
+            <th mat-header-cell *matHeaderCellDef>Arquivo</th>
+            <td mat-cell *matCellDef="let item">
+              <div class="file-meta">
+                <span>{{ item.originalFileName }}</span>
+                <small>{{ formatSize(item.size) }}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="updatedAt">
+            <th mat-header-cell *matHeaderCellDef>Atualizado em</th>
+            <td mat-cell *matCellDef="let item">
+              {{ item.updatedAt || item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef class="actions-col">Ações</th>
+            <td mat-cell *matCellDef="let item" class="actions-col">
+              <app-icon-button
+                icon="bolt"
+                color="primary"
+                tooltip="Gerar documento"
+                (clicked)="goToGenerate(item)"
+              />
+              <app-icon-button
+                icon="download"
+                tooltip="Baixar template original"
+                (clicked)="downloadOriginal(item)"
+              />
+              <app-icon-button icon="edit" tooltip="Editar template" (clicked)="openDialog(item)" />
+              <app-icon-button
+                icon="delete_outline"
+                color="warn"
+                tooltip="Excluir template"
+                (clicked)="deleteTemplate(item)"
+              />
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        (page)="onPageChange($event)"
+      />
+    }
+  </section>
+</div>

@@ -1,0 +1,47 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: inline-flex;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-warn {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #dc2626,
+      filled-label-text-color: #fff,
+      outlined-label-text-color: #dc2626,
+      outlined-outline-color: #fca5a5,
+      text-label-text-color: #dc2626,
+    )
+  );
+}
+
+.btn-accent {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #0284c7,
+      filled-label-text-color: #fff,
+      outlined-label-text-color: #0284c7,
+      outlined-outline-color: #7dd3fc,
+      text-label-text-color: #0284c7,
+    )
+  );
+}
+
+.btn-neutral {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #334155,
+      filled-label-text-color: #fff,
+      outlined-label-text-color: #1e293b,
+      outlined-outline-color: #cbd5e1,
+      text-label-text-color: #475569,
+    )
+  );
+}

@@ -1,0 +1,10 @@
+<h2 mat-dialog-title>Dados de auditoria — {{ data.fileName }}</h2>
+<mat-dialog-content>
+  <p class="subtitle">
+    Template: <strong class="mono">{{ data.code }}</strong> ({{ data.outputFormat }})
+  </p>
+  <pre class="code-box mono">{{ data.inputData | json }}</pre>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <app-action-button text="Fechar" color="primary" (clicked)="dialogRef.close()" />
+</mat-dialog-actions>

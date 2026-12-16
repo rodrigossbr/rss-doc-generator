@@ -1,0 +1,114 @@
+.examples-card {
+  overflow: hidden;
+}
+
+.tab-body {
+  padding: 24px;
+}
+
+.guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.guide-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.engine-chip {
+  font-size: 0.82rem;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.guide-summary {
+  margin: 0;
+  color: #334155;
+  max-width: 720px;
+  line-height: 1.5;
+}
+
+h3 {
+  margin: 0 0 12px;
+  font-size: 0.98rem;
+  color: #0f172a;
+}
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.rule-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.rule-syntax {
+  font-size: 0.82rem;
+  color: #1d4ed8;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rule-desc {
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.code-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  &.single {
+    grid-template-columns: 1fr;
+  }
+
+  @media (width <= 960px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+
+  h4 {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #1e293b;
+  }
+}
+
+.code-block {
+  margin: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  max-height: 420px;
+  overflow: auto;
+}

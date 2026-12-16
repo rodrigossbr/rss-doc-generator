@@ -1,32 +1,63 @@
 <div align="center">
   <h1>RSS Document Generator</h1>
-  <p><strong>Plataforma multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, PDF, XLSX, HTML, XML, CSV e TXT)</strong></p>
+  <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, PDF, XLSX, HTML, XML, CSV e TXT)</strong></p>
 
-  [![Java Version](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+  [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+  [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
+  [![Angular Material](https://img.shields.io/badge/Angular%20Material-22.3.3%20(M3)-3F51B5?style=flat-square&logo=angular)](https://material.angular.dev/)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
   [![MongoDB](https://img.shields.io/badge/MongoDB-GridFS-47A248?style=flat-square&logo=mongodb)](https://www.mongodb.com/)
-  [![Gotenberg](https://img.shields.io/badge/Gotenberg-8-blue?style=flat-square&logo=docker)](https://gotenberg.dev/)
+  [![Gotenberg](https://img.shields.io/badge/Gotenberg-8-2496ED?style=flat-square&logo=docker)](https://gotenberg.dev/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 </div>
 
 ---
 
-O **RSS Document Generator** é um monorepo dedicado à geração dinâmica de documentos a partir de templates carregados pelos usuários, com análise automática de variáveis, suporte a imagens em Base64, listagens que geram páginas dinâmicas, streaming binário e histórico opcional de gerações.
+O **RSS Document Generator** é um monorepo full-stack projetado para cadastro de templates corporativos com **extração automática de variáveis**, geração dinâmica em **streaming binário**, suporte a **imagens em Base64**, **listagens que geram páginas dinâmicas**, **histórico opcional auditável** no MongoDB GridFS e **interface web moderna** em Angular 22 + Angular Material (Material Design 3).
 
 ---
 
-## Estrutura do Repositório
+## Visão Geral da Arquitetura
 
-| Módulo | Descrição | Stack | Status | Documentação |
-| :--- | :--- | :--- | :--- | :--- |
-| [`rss-doc-generator-api`](./rss-doc-generator-api) | API REST para upload/gestão de templates, extração de variáveis, geração de documentos em streaming e histórico no MongoDB/GridFS | Java 26, Spring Boot 4.0.4, POI-TL, JXLS, FreeMarker, Gotenberg, MongoDB | Disponível | [README da API](./rss-doc-generator-api/README.md) |
-| `rss-doc-generator-web` *(em breve)* | Interface web para upload de templates, visualização de exemplos e preenchimento dinâmico de formulários | A definir | Planejado | — |
+```mermaid
+flowchart LR
+    User["Navegador"] --> Web["rss-doc-generator-web\nAngular 22 + Material 3\n(Nginx :4200)"]
+    Web -- "/api/v1/*" --> Api["rss-doc-generator-api\nSpring Boot 4 + Java 26\n(Hexagonal :8080)"]
+    Api --> Mongo[("MongoDB 8 + GridFS\nTemplates e Histórico")]
+    Api -- "DOCX -> PDF" --> Gotenberg["Gotenberg 8\n(LibreOffice :3000)"]
+```
+
+---
+
+## Estrutura do Monorepo
+
+| Módulo | Responsabilidade | Principais Recursos | Documentação |
+| :--- | :--- | :--- | :--- |
+| [`rss-doc-generator-api`](./rss-doc-generator-api) | API REST (18 endpoints) | Arquitetura Hexagonal, extração de variáveis, POI-TL, JXLS, FreeMarker, conversão PDF via Gotenberg, GridFS streaming, paginação Spring, OpenAPI/Swagger | [README da API](./rss-doc-generator-api/README.md) |
+| [`rss-doc-generator-web`](./rss-doc-generator-web) | Interface Web SPA | Standalone + Zoneless + Signals + Signal Forms (`FormValueControl`), `rxResource`, `linkedSignal`, componentes encapsulados em `shared/`, Material 3 | [README do Web](./rss-doc-generator-web/README.md) |
+| [`docker-compose.yml`](./docker-compose.yml) | Orquestração Full-Stack | Sobe `mongodb`, `gotenberg`, `rss-doc-generator-api` e `rss-doc-generator-web` com healthchecks e volume persistente | — |
 
 ```text
 rss-doc-generator/
 ├── README.md
-└── rss-doc-generator-api/      # Backend Spring Boot (Arquitetura Hexagonal)
+├── LICENSE
+├── docker-compose.yml          # Stack completa (MongoDB + Gotenberg + API + Web)
+├── rss-doc-generator-api/      # Backend Spring Boot 4 / Java 26 (Arquitetura Hexagonal)
+└── rss-doc-generator-web/      # Frontend Angular 22.3.3 / Angular Material (M3)
 ```
+
+---
+
+## Stack & Tecnologias
+
+| Camada | Tecnologias | Versões |
+| :--- | :--- | :--- |
+| **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
+| **Motores de Documento** | POI-TL (Word `.docx`), JXLS (Excel `.xlsx`), FreeMarker (`.html`, `.xml`, `.csv`, `.txt`), Gotenberg (DOCX → PDF) | Gotenberg 8 |
+| **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
+| **Qualidade & Testes** | JUnit 5, Mockito, Testcontainers (API) • Vitest, ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 58 testes API + 43 testes Web |
+| **Banco & Infraestrutura** | MongoDB + GridFS, Docker Multi-stage, Docker Compose, Nginx 1.27 (SPA + proxy `/api/`) | MongoDB 8 / Nginx 1.27 |
 
 ---
 
@@ -43,13 +74,42 @@ rss-doc-generator/
 
 ---
 
-## Primeiros Passos (API)
+## Como Executar
 
-### Pré-requisitos
+### Opção 1 — Stack Completa com Docker Compose (Recomendado para testar tudo)
+
+Requer apenas **Docker** e **Docker Compose**:
+
+```bash
+docker compose up --build
+```
+
+Para rodar em segundo plano:
+
+```bash
+docker compose up -d --build
+```
+
+Para parar os containers (ou remover também o volume do MongoDB com `-v`):
+
+```bash
+docker compose down
+# ou limpando os dados do MongoDB:
+docker compose down -v
+```
+
+> **Variáveis opcionais:** você pode customizar portas e credenciais via variáveis de ambiente (`WEB_PORT`, `API_PORT`, `MONGO_PORT`, `GOTENBERG_PORT`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_DB`, `SWAGGER_ENABLED`, `WEB_BUILD_CONFIG`). Por padrão, o frontend fica em `http://localhost:4200` e a API em `http://localhost:8080`.
+
+---
+
+### Opção 2 — Execução Local para Desenvolvimento
+
+#### Pré-requisitos
 - **Java JDK 26**
-- **Docker & Docker Compose** (para subida automática de MongoDB e Gotenberg no perfil `local`)
+- **Node.js `^22.22.3` ou `^24.15.0`+** e **npm 10+**
+- **Docker & Docker Compose** (para MongoDB e Gotenberg)
 
-### Executando localmente
+#### 1. Subindo a API (`rss-doc-generator-api`)
 
 ```bash
 cd rss-doc-generator-api
@@ -63,30 +123,73 @@ cd rss-doc-generator-api
 .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
 ```
 
-Com o perfil `local`, o `spring-boot-docker-compose` sobe automaticamente o **MongoDB** e o **Gotenberg** definidos em [`rss-doc-generator-api/infra/docker-compose.yml`](./rss-doc-generator-api/infra/docker-compose.yml).
+> Com o perfil `local`, o `spring-boot-docker-compose` sobe automaticamente o **MongoDB** e o **Gotenberg**. Se preferir subir apenas a infraestrutura manualmente pela raiz, rode `docker compose up -d mongodb gotenberg`.
 
-### Executando os testes
+#### 2. Subindo o Frontend (`rss-doc-generator-web`)
+
+Em outro terminal:
 
 ```bash
-cd rss-doc-generator-api
-./mvnw test
+cd rss-doc-generator-web
+npm install
+npm start
 ```
 
-### URLs úteis (ambiente local)
-- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
-- **OpenAPI Docs:** `http://localhost:8080/v3/api-docs`
-- **Health Check (MongoDB + Gotenberg):** `http://localhost:8080/actuator/health`
+---
+
+## Ambientes Configurados
+
+Os dois projetos compartilham os mesmos 5 perfis de ambiente:
+
+| Ambiente | API (`SPRING_PROFILES_ACTIVE`) | Web (`--configuration=...`) | Uso |
+| :--- | :--- | :--- | :--- |
+| **`local`** | `application-local.yaml` | `environment.local.ts` | Desenvolvimento na máquina local (`localhost:8080` / `localhost:4200`) |
+| **`dev`** | `application-dev.yaml` | `environment.dev.ts` | Ambiente compartilhado de desenvolvimento (`/api/v1`) |
+| **`hml`** | `application-hml.yaml` | `environment.hml.ts` | Ambiente de homologação (`/api/v1`) |
+| **`test`** | `application-test.yaml` | `environment.test.ts` | Execução de testes automatizados (JUnit / Vitest) |
+| **`prod`** | `application-prod.yaml` | `environment.prod.ts` | Produção otimizada (Swagger desabilitado por padrão) |
+
+---
+
+## Comandos Úteis de Qualidade & Testes
+
+### Backend (`rss-doc-generator-api`)
+```bash
+cd rss-doc-generator-api
+./mvnw test               # Executa todos os testes (unitários + integração)
+./mvnw package -DskipTests
+```
+
+### Frontend (`rss-doc-generator-web`)
+```bash
+cd rss-doc-generator-web
+npm run lint              # ESLint 10 (TS + HTML + Acessibilidade) + Stylelint 18 (SCSS)
+npm run format:check      # Verifica formatação Prettier
+npm test -- --watch=false # Executa todos os testes unitários no Vitest
+npm run build             # Build de produção (ou build:dev / build:hml / build:local)
+```
+
+---
+
+## URLs Úteis
+
+| Serviço | URL |
+| :--- | :--- |
+| **Aplicação Web (Angular)** | `http://localhost:4200` |
+| **API Base** | `http://localhost:8080/api/v1` |
+| **Swagger UI** | `http://localhost:8080/swagger-ui.html` |
+| **OpenAPI Docs (JSON)** | `http://localhost:8080/v3/api-docs` |
+| **Actuator Health (MongoDB + Gotenberg)** | `http://localhost:8080/actuator/health` |
 
 ---
 
 ## Documentação Detalhada
 
-Para detalhes sobre todos os **18 endpoints**, payloads de exemplo, perfis (`local`, `dev`, `hml`, `test`, `prod`), arquitetura hexagonal e regras de templates, consulte:
-
-- [Documentação completa de `rss-doc-generator-api`](./rss-doc-generator-api/README.md)
+- [Documentação completa de `rss-doc-generator-api`](./rss-doc-generator-api/README.md) — detalhamento dos **18 endpoints**, payloads de exemplo, arquitetura hexagonal e regras de templates.
+- [Documentação completa de `rss-doc-generator-web`](./rss-doc-generator-web/README.md) — telas, componentes encapsulados (`shared/buttons`, `shared/inputs`), Signal Forms, lint e testes.
 
 ---
 
 ## Autor & Licença
 
-Desenvolvido por **Rodrigo S. Santos** ([rodrigossbr](https://github.com/rodrigossbr)) — distribuído sob a licença **MIT**.
+Desenvolvido por **Rodrigo S. Santos** ([rodrigossbr](https://github.com/rodrigossbr)) — distribuído sob a licença **MIT** ([LICENSE](./LICENSE)).

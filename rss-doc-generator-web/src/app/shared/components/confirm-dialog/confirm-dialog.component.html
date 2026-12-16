@@ -1,0 +1,24 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon [class]="'title-icon ' + confirmColor">{{
+    confirmColor === 'warn' ? 'warning_amber' : 'help_outline'
+  }}</mat-icon>
+  <span>{{ data.title }}</span>
+</h2>
+
+<mat-dialog-content class="dialog-message">
+  <p>{{ data.message }}</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <app-action-button
+    [text]="data.cancelLabel ?? 'Cancelar'"
+    appearance="text"
+    color="neutral"
+    (clicked)="cancel()"
+  />
+  <app-action-button
+    [text]="data.confirmLabel ?? 'Confirmar'"
+    [color]="confirmColor"
+    (clicked)="confirm()"
+  />
+</mat-dialog-actions>

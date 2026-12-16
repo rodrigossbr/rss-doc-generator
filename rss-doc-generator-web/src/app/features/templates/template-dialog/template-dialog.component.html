@@ -1,0 +1,91 @@
+<h2 mat-dialog-title>
+  {{ isEdit ? 'Editar Template' : 'Novo Template' }}
+</h2>
+
+@if (templateForm().submitting()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<mat-dialog-content class="dialog-content">
+  <form class="dialog-form" novalidate (submit)="onFormSubmit($event)">
+    <app-text-input
+      label="Nome do template"
+      placeholder="Ex.: Contrato Padrão"
+      [formField]="templateForm.name"
+    />
+
+    <app-text-input
+      label="Código único (opcional)"
+      placeholder="Ex.: contrato-padrao"
+      hint="Letras, números, ponto, hífen ou underscore. Gerado automaticamente se vazio."
+      [formField]="templateForm.code"
+    />
+
+    <app-textarea-input
+      label="Descrição (opcional)"
+      placeholder="Descreva a finalidade deste template..."
+      [rows]="2"
+      [formField]="templateForm.description"
+    />
+
+    <div class="file-picker">
+      <input
+        #fileInput
+        type="file"
+        hidden
+        [accept]="acceptedExtensions()"
+        (change)="onFileSelected($event)"
+      />
+      <app-action-button
+        [text]="
+          selectedFile()
+            ? 'Trocar arquivo'
+            : isEdit
+              ? 'Substituir arquivo (opcional)'
+              : 'Selecionar arquivo *'
+        "
+        icon="upload_file"
+        appearance="outlined"
+        color="primary"
+        (clicked)="fileInput.click()"
+      />
+
+      @if (selectedFile(); as file) {
+        <div class="file-info">
+          <mat-icon>attach_file</mat-icon>
+          <span>{{ file.name }}</span>
+          <span class="file-size">({{ formatSize(file.size) }})</span>
+        </div>
+      } @else if (isEdit && data.template) {
+        <div class="file-info muted">
+          <mat-icon>description</mat-icon>
+          <span
+            >Atual: {{ data.template.originalFileName }} ({{
+              formatSize(data.template.size)
+            }})</span
+          >
+        </div>
+      } @else {
+        <div class="file-hint">Formatos aceitos: {{ acceptedExtensions() }}</div>
+      }
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <app-action-button
+    text="Cancelar"
+    appearance="text"
+    color="neutral"
+    [disabled]="templateForm().submitting()"
+    (clicked)="dialogRef.close()"
+  />
+  <app-action-button
+    [text]="isEdit ? 'Salvar alterações' : 'Carregar template'"
+    [icon]="isEdit ? 'save' : 'cloud_upload'"
+    color="primary"
+    [loading]="templateForm().submitting()"
+    [disabled]="templateForm().invalid() || (!isEdit && !selectedFile())"
+    (clicked)="submitForm()"
+  />
+</mat-dialog-actions>

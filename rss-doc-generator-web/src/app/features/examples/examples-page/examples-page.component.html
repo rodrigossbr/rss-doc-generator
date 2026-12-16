@@ -1,0 +1,101 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1>Exemplos &amp; Sintaxe de Templates</h1>
+      <p>
+        Consulte a sintaxe aceita em cada formato e baixe arquivos prontos para testar o upload.
+      </p>
+    </div>
+  </header>
+
+  <section class="surface-card examples-card">
+    @if (examplesResource.isLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (!examplesResource.isLoading() && examplesResource.value().length === 0) {
+      <app-empty-state
+        icon="menu_book"
+        title="Não foi possível carregar os exemplos"
+        description="Verifique se a API está acessível e tente novamente."
+      >
+        <app-action-button
+          text="Tentar novamente"
+          icon="refresh"
+          appearance="outlined"
+          color="neutral"
+          (clicked)="reloadExamples()"
+        />
+      </app-empty-state>
+    } @else if (examplesResource.value().length > 0) {
+      <mat-tab-group animationDuration="180ms">
+        @for (guide of examplesResource.value(); track guide.type) {
+          <mat-tab [label]="guide.type">
+            <div class="tab-body">
+              <div class="guide-header">
+                <div>
+                  <div class="guide-title">
+                    <app-type-badge [type]="guide.type" />
+                    <span class="engine-chip">Motor: {{ guide.engine }}</span>
+                  </div>
+                  <p class="guide-summary">{{ guide.summary }}</p>
+                </div>
+                <app-action-button
+                  [text]="'Baixar ' + guide.fileName"
+                  icon="download"
+                  color="primary"
+                  tooltip="Baixar arquivo de exemplo pronto para upload"
+                  (clicked)="downloadSample(guide)"
+                />
+              </div>
+
+              <h3>Regras de sintaxe</h3>
+              <div class="rules-grid">
+                @for (rule of guide.syntaxRules; track rule.syntax) {
+                  <div class="rule-item">
+                    <code class="mono rule-syntax">{{ rule.syntax }}</code>
+                    <span class="rule-desc">{{ rule.description }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="code-columns" [class.single]="!guide.sampleContent">
+                @if (guide.sampleContent) {
+                  <div class="code-panel">
+                    <div class="panel-head">
+                      <h4>Conteúdo do template ({{ guide.fileName }})</h4>
+                      <app-action-button
+                        text="Copiar"
+                        icon="content_copy"
+                        appearance="text"
+                        color="primary"
+                        tooltip="Copiar conteúdo do template"
+                        (clicked)="copyText(guide.sampleContent, 'Template copiado!')"
+                      />
+                    </div>
+                    <pre class="code-block mono">{{ guide.sampleContent }}</pre>
+                  </div>
+                }
+
+                <div class="code-panel">
+                  <div class="panel-head">
+                    <h4>JSON de exemplo (<code>data</code>)</h4>
+                    <app-action-button
+                      text="Copiar JSON"
+                      icon="content_copy"
+                      appearance="text"
+                      color="primary"
+                      tooltip="Copiar JSON de exemplo"
+                      (clicked)="copyJson(guide.sampleData)"
+                    />
+                  </div>
+                  <pre class="code-block mono">{{ guide.sampleData | json }}</pre>
+                </div>
+              </div>
+            </div>
+          </mat-tab>
+        }
+      </mat-tab-group>
+    }
+  </section>
+</div>

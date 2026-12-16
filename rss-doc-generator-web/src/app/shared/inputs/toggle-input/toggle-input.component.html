@@ -1,0 +1,9 @@
+<mat-slide-toggle
+  color="primary"
+  [checked]="checked()"
+  [disabled]="disabled()"
+  (change)="onChange($event.checked)"
+  (blur)="onBlur()"
+>
+  {{ label() }}
+</mat-slide-toggle>
