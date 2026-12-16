@@ -112,6 +112,50 @@ class FreeMarkerTextTemplateEngineAdapterTest {
     }
 
     @Test
+    void shouldRenderAndValidateJsonTemplate() {
+        String template = """
+                {
+                  "protocolo": "${protocolo?json_string}",
+                  "ano": ${ano},
+                  "ativo": ${ativo},
+                  "itens": [
+                    <#list itens as item>
+                    {"nome": "${item.nome?json_string}"}<#sep>,
+                    </#list>
+                  ]
+                }
+                """;
+
+        byte[] rendered = adapter.render(
+                TemplateType.JSON,
+                template.getBytes(StandardCharsets.UTF_8),
+                Map.of(
+                        "protocolo", "GOV-\"001\"",
+                        "ano", 2026,
+                        "ativo", true,
+                        "itens", List.of(Map.of("nome", "Item A"), Map.of("nome", "Item B"))
+                ));
+
+        String json = new String(rendered, StandardCharsets.UTF_8);
+        assertThat(json).contains("\"protocolo\": \"GOV-\\\"001\\\"\"");
+        assertThat(json).contains("\"ano\": 2026");
+        assertThat(json).contains("\"ativo\": true");
+        assertThat(json).contains("\"nome\": \"Item B\"");
+    }
+
+    @Test
+    void shouldRejectInvalidJsonResultAfterRendering() {
+        String brokenJsonTemplate = "{\"campo\": ${valorSemAspas}}";
+
+        assertThatThrownBy(() -> adapter.render(
+                TemplateType.JSON,
+                brokenJsonTemplate.getBytes(StandardCharsets.UTF_8),
+                Map.of("valorSemAspas", "texto invalido")))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("JSON inválido");
+    }
+
+    @Test
     void shouldExtractVariablesIncludingListsBuiltinsAndConditionals() {
         String template = """
                 <#-- comentario com ${ignorar} -->

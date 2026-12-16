@@ -40,6 +40,35 @@
         </div>
       </div>
 
+      @if (isPdfOutput()) {
+        <div class="controls-row options-row">
+          <div class="toggle-box">
+            <app-toggle-input
+              label="Acessibilidade PDF/UA (ISO 14289)"
+              [formField]="generatorForm.pdfUa"
+            />
+          </div>
+        </div>
+      }
+
+      @if (isTextOutput()) {
+        <div class="controls-row options-row">
+          <app-select-input
+            class="grow"
+            label="Codificação (charset)"
+            [options]="charsetOptions"
+            [formField]="generatorForm.charset"
+          />
+
+          <app-select-input
+            class="grow"
+            label="Quebra de linha"
+            [options]="lineEndingOptions"
+            [formField]="generatorForm.lineEnding"
+          />
+        </div>
+      }
+
       <mat-divider class="divider" />
 
       <div class="editor-header">

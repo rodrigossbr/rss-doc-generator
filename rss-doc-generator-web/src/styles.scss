@@ -98,14 +98,29 @@ body {
     color: #1d4ed8;
   }
 
+  &.type-odt {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
   &.type-pdf {
     background: #fee2e2;
     color: #b91c1c;
   }
 
+  &.type-pdfa {
+    background: #fce7f3;
+    color: #9d174d;
+  }
+
   &.type-xlsx {
     background: #dcfce7;
     color: #15803d;
+  }
+
+  &.type-ods {
+    background: #d1fae5;
+    color: #047857;
   }
 
   &.type-html {
@@ -116,6 +131,11 @@ body {
   &.type-xml {
     background: #ede9fe;
     color: #6d28d9;
+  }
+
+  &.type-json {
+    background: #fef3c7;
+    color: #b45309;
   }
 
   &.type-csv {

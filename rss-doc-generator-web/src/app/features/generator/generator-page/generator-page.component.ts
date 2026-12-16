@@ -14,7 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { OutputFormat, VariableKind } from '@core/models';
+import { LineEnding, OutputFormat, TextEncoding, VariableKind } from '@core/models';
 import { DocumentApiService, TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
 import {
@@ -31,8 +31,14 @@ interface GeneratorFormModel {
   outputFormat: OutputFormat | '';
   fileName: string;
   storeCopy: boolean;
+  pdfUa: boolean;
+  charset: TextEncoding;
+  lineEnding: LineEnding;
   jsonData: string;
 }
+
+const PDF_CAPABLE_TEMPLATE_TYPES = new Set(['DOCX', 'ODT', 'XLSX', 'ODS', 'HTML']);
+const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'JSON', 'CSV', 'TXT']);
 
 @Component({
   selector: 'app-generator-page',
@@ -71,11 +77,26 @@ export class GeneratorPageComponent {
     })),
   );
 
+  protected readonly charsetOptions: SelectOption<TextEncoding>[] = [
+    { value: 'UTF_8', label: 'UTF-8 (Padrão)' },
+    { value: 'UTF_8_BOM', label: 'UTF-8 com BOM (Excel)' },
+    { value: 'ISO_8859_1', label: 'ISO-8859-1 (Latin-1)' },
+    { value: 'WINDOWS_1252', label: 'Windows-1252 (CP1252)' },
+  ];
+
+  protected readonly lineEndingOptions: SelectOption<LineEnding>[] = [
+    { value: 'LF', label: 'LF (Linux / macOS)' },
+    { value: 'CRLF', label: 'CRLF (Windows / Legado)' },
+  ];
+
   protected readonly generatorModel = signal<GeneratorFormModel>({
     templateId: '',
     outputFormat: '',
     fileName: '',
     storeCopy: false,
+    pdfUa: false,
+    charset: 'UTF_8',
+    lineEnding: 'LF',
     jsonData: '{\n  \n}',
   });
 
@@ -112,15 +133,25 @@ export class GeneratorPageComponent {
     if (info) {
       return info.supportedOutputFormats;
     }
-    return tpl.type === 'DOCX' ? ['DOCX', 'PDF'] : [tpl.type];
+    return PDF_CAPABLE_TEMPLATE_TYPES.has(tpl.type) ? [tpl.type, 'PDF', 'PDFA'] : [tpl.type];
   });
 
   protected readonly formatOptions = computed<SelectOption<OutputFormat | ''>[]>(() =>
     this.availableFormats().map((fmt) => ({
       value: fmt,
-      label: fmt,
+      label: fmt === 'PDFA' ? 'PDF/A-2b (Arquivamento)' : fmt,
     })),
   );
+
+  protected readonly isPdfOutput = computed(() => {
+    const fmt = this.generatorModel().outputFormat;
+    return fmt === 'PDF' || fmt === 'PDFA';
+  });
+
+  protected readonly isTextOutput = computed(() => {
+    const fmt = this.generatorModel().outputFormat;
+    return fmt !== '' && TEXT_OUTPUT_FORMATS.has(fmt);
+  });
 
   protected readonly examplePayloadResource = rxResource({
     params: () => {
@@ -261,6 +292,9 @@ export class GeneratorPageComponent {
             outputFormat: model.outputFormat || undefined,
             fileName: model.fileName || tpl.code,
             storeCopy: model.storeCopy,
+            pdfUa: this.isPdfOutput() ? model.pdfUa : undefined,
+            charset: this.isTextOutput() ? model.charset : undefined,
+            lineEnding: this.isTextOutput() ? model.lineEnding : undefined,
             data,
           }),
         );

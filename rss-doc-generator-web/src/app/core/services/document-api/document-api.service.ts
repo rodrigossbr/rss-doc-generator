@@ -22,7 +22,8 @@ export class DocumentApiService {
   }
 
   public generate(request: GenerateDocumentRequest): Observable<DownloadedFileResult> {
-    const ext = (request.outputFormat ?? 'bin').toLowerCase();
+    const ext =
+      request.outputFormat === 'PDFA' ? 'pdf' : (request.outputFormat ?? 'bin').toLowerCase();
     const baseName = request.fileName?.trim()
       ? request.fileName.trim()
       : request.code?.trim()

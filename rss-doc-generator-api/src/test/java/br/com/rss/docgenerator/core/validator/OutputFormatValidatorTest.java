@@ -14,13 +14,24 @@ class OutputFormatValidatorTest {
     private final Validator<OutputFormatValidationContext> validator = new OutputFormatValidator();
 
     @Test
-    void shouldAllowDocxAndPdfForDocxTemplate() {
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.DOCX, OutputFormat.DOCX)))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.DOCX, OutputFormat.PDF)))
-                .doesNotThrowAnyException();
+    void shouldAllowNativePdfAndPdfAForOfficeAndHtmlTemplates() {
+        for (TemplateType type : new TemplateType[]{
+                TemplateType.DOCX,
+                TemplateType.ODT,
+                TemplateType.XLSX,
+                TemplateType.ODS,
+                TemplateType.HTML
+        }) {
+            assertThatCode(() -> validator.validate(
+                    new OutputFormatValidationContext(type, type.defaultOutputFormat())))
+                    .doesNotThrowAnyException();
+            assertThatCode(() -> validator.validate(
+                    new OutputFormatValidationContext(type, OutputFormat.PDF)))
+                    .doesNotThrowAnyException();
+            assertThatCode(() -> validator.validate(
+                    new OutputFormatValidationContext(type, OutputFormat.PDFA)))
+                    .doesNotThrowAnyException();
+        }
     }
 
     @Test
@@ -31,32 +42,27 @@ class OutputFormatValidatorTest {
     }
 
     @Test
-    void shouldAllowNativeFormatAndRejectPdfForNonDocxTemplates() {
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.XLSX, OutputFormat.XLSX)))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.HTML, OutputFormat.HTML)))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.XML, OutputFormat.XML)))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.CSV, OutputFormat.CSV)))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.TXT, OutputFormat.TXT)))
-                .doesNotThrowAnyException();
+    void shouldAllowNativeFormatAndRejectPdfForStructuredTextTemplates() {
+        for (TemplateType type : new TemplateType[]{
+                TemplateType.XML,
+                TemplateType.JSON,
+                TemplateType.CSV,
+                TemplateType.TXT
+        }) {
+            assertThatCode(() -> validator.validate(
+                    new OutputFormatValidationContext(type, type.defaultOutputFormat())))
+                    .doesNotThrowAnyException();
 
-        assertThatThrownBy(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.XLSX, OutputFormat.PDF)))
-                .isInstanceOf(IncompatibleOutputFormatException.class)
-                .hasMessageContaining("Word (.docx)");
+            assertThatThrownBy(() -> validator.validate(
+                    new OutputFormatValidationContext(type, OutputFormat.PDF)))
+                    .isInstanceOf(IncompatibleOutputFormatException.class)
+                    .hasMessageContaining(type.name());
 
-        assertThatThrownBy(() -> validator.validate(
-                new OutputFormatValidationContext(TemplateType.HTML, OutputFormat.PDF)))
-                .isInstanceOf(IncompatibleOutputFormatException.class)
-                .hasMessageContaining("Word (.docx)");
+            assertThatThrownBy(() -> validator.validate(
+                    new OutputFormatValidationContext(type, OutputFormat.PDFA)))
+                    .isInstanceOf(IncompatibleOutputFormatException.class)
+                    .hasMessageContaining(type.name());
+        }
 
         assertThatThrownBy(() -> validator.validate(
                 new OutputFormatValidationContext(TemplateType.XML, OutputFormat.HTML)))

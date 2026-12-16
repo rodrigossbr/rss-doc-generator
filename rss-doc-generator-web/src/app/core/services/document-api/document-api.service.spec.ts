@@ -72,6 +72,31 @@ describe('DocumentApiService', () => {
     expect(result.blob).toBe(blob);
   });
 
+  it('should use .pdf fallback extension when generating PDFA with pdfUa', async () => {
+    const blob = new Blob(['pdfa-bytes'], { type: 'application/pdf' });
+
+    const promise = firstValueFrom(
+      service.generate({
+        code: 'portaria',
+        outputFormat: 'PDFA',
+        pdfUa: true,
+        data: { numero: '001/2026' },
+      }),
+    );
+
+    const req = httpMock.expectOne(`${baseUrl}/generate`);
+    expect(req.request.body).toEqual({
+      code: 'portaria',
+      outputFormat: 'PDFA',
+      pdfUa: true,
+      data: { numero: '001/2026' },
+    });
+    req.flush(blob);
+
+    const result = await promise;
+    expect(result.fileName).toBe('portaria.pdf');
+  });
+
   it('should list history with pagination and optional filters', async () => {
     const mockPage: PagedModel<GeneratedDocumentResponse> = {
       content: [],

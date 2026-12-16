@@ -15,6 +15,7 @@ import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
 import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
 import br.com.rss.docgenerator.core.ports.in.UploadTemplateInputPort.UploadTemplateCommand;
 import br.com.rss.docgenerator.core.ports.out.ExcelTemplateEngineOutputPort;
+import br.com.rss.docgenerator.core.ports.out.OpenDocumentTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
@@ -42,6 +43,9 @@ class UploadTemplateUseCaseTest {
     private ExcelTemplateEngineOutputPort excelEnginePort;
 
     @Mock
+    private OpenDocumentTemplateEngineOutputPort openDocumentEnginePort;
+
+    @Mock
     private TextTemplateEngineOutputPort textEnginePort;
 
     private UploadTemplateUseCase useCase;
@@ -52,6 +56,7 @@ class UploadTemplateUseCaseTest {
                 persistencePort,
                 wordEnginePort,
                 excelEnginePort,
+                openDocumentEnginePort,
                 textEnginePort,
                 new TemplateFileValidator());
     }
@@ -109,12 +114,35 @@ class UploadTemplateUseCaseTest {
     }
 
     @Test
+    void shouldUploadOdtTemplateAndExtractVariablesViaOpenDocumentEngine() {
+        List<TemplateVariable> extracted = List.of(TemplateVariable.simple("orgao", VariableKind.TEXT));
+
+        when(persistencePort.existsByCode("oficio-odt")).thenReturn(false);
+        when(openDocumentEnginePort.extractVariables(TemplateType.ODT, VALID_ZIP_BYTES)).thenReturn(extracted);
+        when(persistencePort.save(any(DocumentTemplate.class), eq(VALID_ZIP_BYTES)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DocumentTemplate saved = useCase.execute(new UploadTemplateCommand(
+                "oficio-odt",
+                "Ofício ODT",
+                null,
+                "oficio.odt",
+                null,
+                VALID_ZIP_BYTES));
+
+        assertThat(saved.getType()).isEqualTo(TemplateType.ODT);
+        assertThat(saved.getVariables()).isEqualTo(extracted);
+        verify(openDocumentEnginePort).extractVariables(TemplateType.ODT, VALID_ZIP_BYTES);
+    }
+
+    @Test
     void shouldRejectUnsupportedExtension() {
         assertThatThrownBy(() -> useCase.execute(new UploadTemplateCommand(
                 "doc-pdf", "Template PDF", null, "modelo.pdf", "application/pdf", VALID_ZIP_BYTES)))
                 .isInstanceOf(InvalidTemplateFileException.class)
                 .hasMessageContaining(".docx")
-                .hasMessageContaining(".xlsx");
+                .hasMessageContaining(".odt")
+                .hasMessageContaining(".json");
     }
 
     @Test
@@ -122,7 +150,7 @@ class UploadTemplateUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new UploadTemplateCommand(
                 "doc-fake", "Fake Docx", null, "fake.docx", null, "plain text".getBytes())))
                 .isInstanceOf(InvalidTemplateFileException.class)
-                .hasMessageContaining("Office Open XML");
+                .hasMessageContaining("DOCX (.docx)");
     }
 
     @Test

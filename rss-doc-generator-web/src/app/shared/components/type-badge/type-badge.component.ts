@@ -11,4 +11,8 @@ export class TypeBadgeComponent {
   public readonly type = input.required<OutputFormat | TemplateType>();
 
   protected readonly badgeClass = computed(() => `type-badge type-${this.type().toLowerCase()}`);
+
+  protected readonly displayLabel = computed(() =>
+    this.type() === 'PDFA' ? 'PDF/A' : this.type(),
+  );
 }

@@ -7,11 +7,17 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TemplateFileValidator implements Validator<TemplateFileValidationContext> {
+
+    private static final String SUPPORTED_EXTENSIONS = Arrays.stream(TemplateType.values())
+            .map(type -> "." + type.getExtension())
+            .collect(Collectors.joining(", "));
 
     @Override
     public void validate(TemplateFileValidationContext target) {
@@ -21,8 +27,8 @@ public class TemplateFileValidator implements Validator<TemplateFileValidationCo
 
         TemplateType type = resolveAndValidateExtension(target.originalFileName());
 
-        if (type.isOfficeOpenXml()) {
-            validateZipArchive(target.content());
+        if (type.isZipArchive()) {
+            validateZipArchive(target.content(), type);
         } else {
             validateTextContent(target.content(), type);
         }
@@ -31,16 +37,16 @@ public class TemplateFileValidator implements Validator<TemplateFileValidationCo
     private TemplateType resolveAndValidateExtension(String fileName) {
         if (fileName == null || !fileName.contains(".")) {
             throw new InvalidTemplateFileException(
-                    "Nome de arquivo inválido. Extensões suportadas: .docx, .xlsx, .html, .xml, .csv e .txt.");
+                    "Nome de arquivo inválido. Extensões suportadas: " + SUPPORTED_EXTENSIONS + ".");
         }
         String ext = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         return TemplateType.fromExtension(ext)
                 .orElseThrow(() -> new InvalidTemplateFileException(
                         "Formato não suportado (." + ext
-                                + "). Extensões suportadas: .docx, .xlsx, .html, .xml, .csv e .txt."));
+                                + "). Extensões suportadas: " + SUPPORTED_EXTENSIONS + "."));
     }
 
-    private void validateZipArchive(byte[] content) {
+    private void validateZipArchive(byte[] content, TemplateType type) {
         boolean isZipArchive = content.length >= 4
                 && content[0] == 0x50
                 && content[1] == 0x4B
@@ -48,7 +54,7 @@ public class TemplateFileValidator implements Validator<TemplateFileValidationCo
                 && content[3] == 0x04;
         if (!isZipArchive) {
             throw new InvalidTemplateFileException(
-                    "O arquivo enviado não é um documento Office Open XML (.docx/.xlsx) válido.");
+                    "O arquivo enviado não é um documento " + type.name() + " (." + type.getExtension() + ") válido.");
         }
     }
 

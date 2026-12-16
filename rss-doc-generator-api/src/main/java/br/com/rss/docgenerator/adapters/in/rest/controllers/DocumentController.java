@@ -39,7 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/documents")
 @RequiredArgsConstructor
 @Tag(name = "Documents",
-        description = "Geração síncrona (streaming) e histórico de documentos DOCX, XLSX, PDF, HTML, XML, CSV e TXT")
+        description = "Geração síncrona (streaming) e histórico de documentos DOCX, ODT, XLSX, ODS, PDF, PDF/A, HTML, XML, JSON, CSV e TXT")
 public class DocumentController {
 
     public static final String GENERATED_DOCUMENT_ID_HEADER = "X-Generated-Document-Id";
@@ -63,9 +63,10 @@ public class DocumentController {
 
     @PostMapping("/generate")
     @Operation(summary = "Gerar documento a partir de um template",
-            description = "Preenche um template (.docx, .xlsx, .html, .xml, .csv ou .txt) já cadastrado e retorna o "
-                    + "arquivo em streaming binário. Para saída PDF, o template deve ser obrigatoriamente Word (.docx). "
-                    + "Se 'storeCopy' for true, armazena uma cópia no MongoDB/GridFS e retorna o ID no header "
+            description = "Preenche um template (.docx, .odt, .xlsx, .ods, .html, .xml, .json, .csv ou .txt) já cadastrado e retorna o "
+                    + "arquivo em streaming binário. Saída PDF e PDF/A-2b (PDFA) com acessibilidade opcional (pdfUa=true) são suportadas "
+                    + "para templates DOCX, ODT, XLSX, ODS e HTML. Formatos textuais aceitam charset (UTF_8, UTF_8_BOM, ISO_8859_1, WINDOWS_1252) "
+                    + "e lineEnding (LF, CRLF). Se 'storeCopy' for true, armazena uma cópia no MongoDB/GridFS e retorna o ID no header "
                     + "'X-Generated-Document-Id'.")
     public ResponseEntity<Resource> generate(@Valid @RequestBody GenerateDocumentRequest request) {
         GeneratedDocument document = generateDocumentUseCase.execute(mapper.toCommand(request));

@@ -16,6 +16,7 @@ import br.com.rss.docgenerator.core.domain.enums.VariableKind;
 import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
 import br.com.rss.docgenerator.core.ports.in.UpdateTemplateInputPort.UpdateTemplateCommand;
 import br.com.rss.docgenerator.core.ports.out.ExcelTemplateEngineOutputPort;
+import br.com.rss.docgenerator.core.ports.out.OpenDocumentTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
@@ -42,6 +43,9 @@ class UpdateTemplateUseCaseTest {
     private ExcelTemplateEngineOutputPort excelEnginePort;
 
     @Mock
+    private OpenDocumentTemplateEngineOutputPort openDocumentEnginePort;
+
+    @Mock
     private TextTemplateEngineOutputPort textEnginePort;
 
     private UpdateTemplateUseCase useCase;
@@ -52,6 +56,7 @@ class UpdateTemplateUseCaseTest {
                 persistencePort,
                 wordEnginePort,
                 excelEnginePort,
+                openDocumentEnginePort,
                 textEnginePort,
                 new TemplateFileValidator());
     }

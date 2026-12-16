@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import br.com.rss.docgenerator.adapters.out.engine.FreeMarkerTextTemplateEngineAdapter;
 import br.com.rss.docgenerator.adapters.out.engine.JxlsExcelTemplateEngineAdapter;
+import br.com.rss.docgenerator.adapters.out.engine.OpenDocumentTemplateEngineAdapter;
 import br.com.rss.docgenerator.adapters.out.engine.PoiTlWordTemplateEngineAdapter;
 import br.com.rss.docgenerator.adapters.out.engine.TemplateSampleGeneratorAdapter;
 import br.com.rss.docgenerator.core.domain.TemplateExampleFile;
@@ -32,17 +33,22 @@ class GetTemplateExamplesUseCaseTest {
     private final PoiTlWordTemplateEngineAdapter wordEngine = new PoiTlWordTemplateEngineAdapter();
     private final JxlsExcelTemplateEngineAdapter excelEngine = new JxlsExcelTemplateEngineAdapter();
     private final FreeMarkerTextTemplateEngineAdapter textEngine = new FreeMarkerTextTemplateEngineAdapter();
+    private final OpenDocumentTemplateEngineAdapter openDocumentEngine =
+            new OpenDocumentTemplateEngineAdapter(textEngine);
 
     @Test
-    void shouldReturnGuidesForAllSixSupportedTemplateTypes() {
+    void shouldReturnGuidesForAllNineSupportedTemplateTypes() {
         List<TemplateExampleGuide> guides = useCase.findAll();
 
         assertThat(guides).extracting(TemplateExampleGuide::type)
                 .containsExactly(
                         TemplateType.DOCX,
+                        TemplateType.ODT,
                         TemplateType.XLSX,
+                        TemplateType.ODS,
                         TemplateType.HTML,
                         TemplateType.XML,
+                        TemplateType.JSON,
                         TemplateType.CSV,
                         TemplateType.TXT
                 );
@@ -71,7 +77,8 @@ class GetTemplateExamplesUseCaseTest {
             List<TemplateVariable> extracted = switch (type) {
                 case DOCX -> wordEngine.extractVariables(file.content());
                 case XLSX -> excelEngine.extractVariables(file.content());
-                case HTML, XML, CSV, TXT -> textEngine.extractVariables(type, file.content());
+                case ODT, ODS -> openDocumentEngine.extractVariables(type, file.content());
+                case HTML, XML, JSON, CSV, TXT -> textEngine.extractVariables(type, file.content());
             };
             assertThat(extracted)
                     .as("Variáveis extraídas para o exemplo %s", type)
@@ -87,7 +94,8 @@ class GetTemplateExamplesUseCaseTest {
                     yield wordEngine.render(file.content(), docxData);
                 }
                 case XLSX -> excelEngine.render(file.content(), guide.sampleData());
-                case HTML, XML, CSV, TXT -> textEngine.render(type, file.content(), guide.sampleData());
+                case ODT, ODS -> openDocumentEngine.render(type, file.content(), guide.sampleData());
+                case HTML, XML, JSON, CSV, TXT -> textEngine.render(type, file.content(), guide.sampleData());
             };
             assertThat(rendered)
                     .as("Documento renderizado para o exemplo %s", type)

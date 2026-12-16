@@ -1,6 +1,6 @@
 <div align="center">
   <h1>RSS Document Generator</h1>
-  <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, PDF, XLSX, HTML, XML, CSV e TXT)</strong></p>
+  <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, JSON, CSV e TXT)</strong></p>
 
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
@@ -25,7 +25,7 @@ flowchart LR
     User["Navegador"] --> Web["rss-doc-generator-web\nAngular 22 + Material 3\n(Nginx :4200)"]
     Web -- "/api/v1/*" --> Api["rss-doc-generator-api\nSpring Boot 4 + Java 26\n(Hexagonal :8080)"]
     Api --> Mongo[("MongoDB 8 + GridFS\nTemplates e Histórico")]
-    Api -- "DOCX -> PDF" --> Gotenberg["Gotenberg 8\n(LibreOffice :3000)"]
+    Api -- "Office / HTML -> PDF / PDF/A" --> Gotenberg["Gotenberg 8\n(LibreOffice + Chromium :3000)"]
 ```
 
 ---
@@ -54,23 +54,28 @@ rss-doc-generator/
 | Camada | Tecnologias | Versões |
 | :--- | :--- | :--- |
 | **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
-| **Motores de Documento** | POI-TL (Word `.docx`), JXLS (Excel `.xlsx`), FreeMarker (`.html`, `.xml`, `.csv`, `.txt`), Gotenberg (DOCX → PDF) | Gotenberg 8 |
+| **Motores de Documento** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b e PDF/UA) | Gotenberg 8 |
 | **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
-| **Qualidade & Testes** | JUnit 5, Mockito, Testcontainers (API) • Vitest, ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 58 testes API + 43 testes Web |
+| **Qualidade & Testes** | JUnit 5, Mockito, Testcontainers (API) • Vitest, ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 71 testes API + 46 testes Web |
 | **Banco & Infraestrutura** | MongoDB + GridFS, Docker Multi-stage, Docker Compose, Nginx 1.27 (SPA + proxy `/api/`) | MongoDB 8 / Nginx 1.27 |
 
 ---
 
 ## Formatos Suportados
 
+> **Pronto para governo e arquivamento legal:** suporte nativo a **PDF/A-2b (ISO 19005-2)**, acessibilidade **PDF/UA (ISO 14289)**, padrões abertos **ODT/ODS (ISO/IEC 26300 / e-PING)**, **JSON** validado para portais de Dados Abertos e **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + quebra de linha (`LF`, `CRLF`)** configuráveis para integração com sistemas legados e Excel.
+
 | Template (Entrada) | Motor | Saída Suportada | Destaques |
 | :--- | :--- | :--- | :--- |
-| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF` *(via Gotenberg)* | Texto, imagens em Base64 (`{{@logo}}`), tabelas dinâmicas e blocos multi-página (`{{?paginas}}...{{/paginas}}`) |
-| **Excel (`.xlsx`)** | JXLS | `XLSX` | Preserva estilos/fórmulas, listas `jx:each` e múltiplas abas `multisheet` |
-| **HTML (`.html`)** | FreeMarker | `HTML` | Ideal para e-mails, com auto-escape automático contra XSS |
-| **XML (`.xml`)** | FreeMarker | `XML` | Ideal para integrações entre serviços, com auto-escape XML válido |
-| **CSV (`.csv`)** | FreeMarker | `CSV` | Exportação tabular em texto puro sem escape HTML/XML |
-| **TXT (`.txt`)** | FreeMarker | `TXT` | Relatórios simples, mensagens e arquivos posicionais |
+| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Texto, imagens em Base64 (`{{@logo}}`), tabelas dinâmicas e blocos multi-página (`{{?paginas}}...{{/paginas}}`) |
+| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | Padrão aberto ISO/IEC 26300 (LibreOffice Writer / e-PING) com auto-escape XML |
+| **Excel (`.xlsx`)** | JXLS | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Preserva estilos/fórmulas, listas `jx:each`, múltiplas abas `multisheet` e exportação PDF via LibreOffice |
+| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | Planilha aberta ISO/IEC 26300 (LibreOffice Calc / e-PING) com repetição de linhas |
+| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | E-mails (auto-escape XSS) e geração de PDFs/certidões fiéis a CSS/Flex/Grid via Chromium |
+| **XML (`.xml`)** | FreeMarker | `XML` | Integrações entre serviços (NF-e, eSocial, SOAP), com auto-escape XML válido e charset/CRLF configurável |
+| **JSON (`.json`)** | FreeMarker + Jackson 3 | `JSON` | Portais de Dados Abertos e integrações REST, com validação sintática JSON automática na saída |
+| **CSV (`.csv`)** | FreeMarker | `CSV` | Exportação tabular com suporte a `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252` e `CRLF` |
+| **TXT (`.txt`)** | FreeMarker | `TXT` | Relatórios simples, mensagens e arquivos posicionais (CNAB/SPED) com encoding e `CRLF` configuráveis |
 
 ---
 

@@ -1,6 +1,6 @@
 # RSS Document Generator API (`rss-doc-generator-api`)
 
-Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**, **Excel (`.xlsx`)**, **HTML (`.html`)**, **XML (`.xml`)**, **CSV (`.csv`)** e **TXT (`.txt`)** e geração síncrona de documentos em **DOCX**, **XLSX**, **PDF** (sempre gerado a partir de um template `.docx`), **HTML**, **XML**, **CSV** e **TXT**, construído com Arquitetura Hexagonal (Ports & Adapters).
+Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**, **OpenDocument Text (`.odt`)**, **Excel (`.xlsx`)**, **OpenDocument Calc (`.ods`)**, **HTML (`.html`)**, **XML (`.xml`)**, **JSON (`.json`)**, **CSV (`.csv`)** e **TXT (`.txt`)** e geração síncrona de documentos em **DOCX**, **ODT**, **XLSX**, **ODS**, **PDF**, **PDF/A-2b (`PDFA`)** *(com opção `pdfUa` ISO 14289)*, **HTML**, **XML**, **JSON**, **CSV** e **TXT** *(com `charset` e `lineEnding` configuráveis)*, construído com Arquitetura Hexagonal (Ports & Adapters).
 
 ## Stack
 
@@ -10,8 +10,9 @@ Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**,
 | **Framework** | Spring Boot | `4.0.4` | Web, Validation, Actuator, Cache, Data MongoDB e Docker Compose |
 | **Word (`.docx`)** | POI-TL | `1.12.2` | Preenchimento de templates Word (texto, Base64, tabelas e páginas dinâmicas) |
 | **Excel (`.xlsx`)** | JXLS | `3.2.0` | Preenchimento de templates Excel preservando estilos, fórmulas e listas `jx:each` |
-| **HTML / XML / CSV / TXT** | Apache FreeMarker | `2.3.34` | Templates textuais com auto-escape (HTML/XML) e proteção contra SSTI |
-| **Conversão PDF** | Gotenberg (LibreOffice) | `8` | Conversão `.docx` → `.pdf` via HTTP com timeouts e health check |
+| **OpenDocument (`.odt` / `.ods`)** | OpenDocument XML + FreeMarker | `ISO 26300` | Templates nativos LibreOffice Writer/Calc (padrão e-PING) com `mimetype` conforme OASIS |
+| **HTML / XML / JSON / CSV / TXT** | Apache FreeMarker + Jackson 3 | `2.3.34` | Templates textuais com auto-escape (HTML/XML), validação JSON, proteção SSTI e `charset`/`CRLF` configurável |
+| **Conversão PDF / PDF/A / PDF/UA** | Gotenberg (LibreOffice + Chromium) | `8` | Conversão `.docx`/`.odt`/`.xlsx`/`.ods` (LibreOffice) e `.html` (Chromium) → PDF, `PDF/A-2b` e `PDF/UA` |
 | **Banco & Storage** | MongoDB + GridFS | `latest` | Metadados (`document_templates`, `generated_documents`) e streaming de binários |
 | **Documentação** | Springdoc OpenAPI 3 | `3.3.0` | Swagger UI (`/swagger-ui.html`) e especificação `/v3/api-docs` |
 | **Produtividade & Qualidade** | Lombok & Checkstyle | `3.6.0` | Redução de boilerplate e padronização (`config/checkstyle/checkstyle.xml`) |
@@ -20,13 +21,13 @@ Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**,
 
 ### 1. Upload de Template (`POST /api/v1/templates`)
 `multipart/form-data`:
-- `file` (obrigatório): arquivo `.docx`, `.xlsx`, `.html`, `.xml`, `.csv` ou `.txt`
+- `file` (obrigatório): arquivo `.docx`, `.odt`, `.xlsx`, `.ods`, `.html`, `.xml`, `.json`, `.csv` ou `.txt`
 - `name` (obrigatório): nome amigável do template
 - `code` (opcional): código único (se omitido, gerado a partir de `name`)
 - `description` (opcional): descrição do template
 
 Outros endpoints de gerenciamento:
-- `GET /api/v1/templates/examples` — lista guias de sintaxe, exemplos e links de download para criar templates (DOCX, XLSX, HTML, XML, CSV e TXT)
+- `GET /api/v1/templates/examples` — lista guias de sintaxe, exemplos e links de download para criar templates (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV` e `TXT`)
 - `GET /api/v1/templates/examples/{type}` — retorna o guia e exemplo de um tipo específico
 - `GET /api/v1/templates/examples/{type}/download` — baixa um arquivo de template real de exemplo pronto para upload
 - `GET /api/v1/templates` — lista paginada (`PagedModel`) de templates com filtros opcionais (`?type=DOCX&search=contrato&page=0&size=20&sort=createdAt,desc`)
@@ -44,9 +45,10 @@ Outros endpoints de gerenciamento:
 ```json
 {
   "code": "contrato-padrao",
-  "outputFormat": "PDF",
+  "outputFormat": "PDFA",
   "fileName": "contrato-joao",
   "storeCopy": true,
+  "pdfUa": true,
   "data": {
     "cliente": "João da Silva",
     "logo": "data:image/png;base64,iVBORw0KGgo...",
@@ -62,6 +64,11 @@ Outros endpoints de gerenciamento:
   }
 }
 ```
+
+Opções avançadas de geração no JSON:
+- `pdfUa` (`boolean`, opcional): habilita tags de acessibilidade **PDF/UA (ISO 14289)** quando `outputFormat` for `PDF` ou `PDFA`.
+- `charset` (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`, opcional): codificação da saída para formatos textuais (`HTML`, `XML`, `JSON`, `CSV`, `TXT`).
+- `lineEnding` (`LF`, `CRLF`, opcional): normalização de quebra de linha para formatos textuais (ideal para Excel e sistemas legados CNAB/SPED).
 
 Quando `"storeCopy": true`, uma cópia do arquivo gerado é gravada no MongoDB (`generated_documents` + GridFS) e o ID gerado retorna no header `X-Generated-Document-Id`.
 
@@ -80,12 +87,12 @@ Endpoints de cópias armazenadas e metadados:
   - **Word (linhas de tabela)**: coloque `{{itens}}` na linha superior e `[campo]` na linha de modelo da tabela.
   - **Excel**: use `jx:each(items="itens" var="item" lastCell="...")` (ou `multisheet` para múltiplas abas).
 
-- **Templates textuais (HTML, XML, CSV e TXT — FreeMarker)**: suportam `${variavel}`, `<#list itens as item>...</#list>` e `<#if condicao>...</#if>`, com auto-escape automático em HTML e XML.
+- **Templates textuais e OpenDocument (`ODT`, `ODS`, `HTML`, `XML`, `JSON`, `CSV` e `TXT` — FreeMarker)**: suportam `${variavel}`, `<#list itens as item>...</#list>` e `<#if condicao>...</#if>`, com auto-escape automático em HTML/XML/ODT/ODS e validação sintática Jackson 3 em JSON.
 
 Regras de formato:
-- Template **`.docx`** → gera **DOCX** ou **PDF** (preenche com POI-TL e converte para PDF via Gotenberg).
-- Template **`.xlsx`** → gera **XLSX** (preenche com JXLS).
-- Templates **`.html`**, **`.xml`**, **`.csv`** e **`.txt`** → geram o mesmo formato de saída (via FreeMarker). Solicitar PDF a partir de qualquer formato que não seja `.docx` retorna `422 Unprocessable Entity`.
+- Templates **`.docx`**, **`.odt`**, **`.xlsx`** e **`.ods`** → geram o formato nativo, **`PDF`** ou **`PDFA` (PDF/A-2b)** via Gotenberg LibreOffice (com suporte opcional a `pdfUa`).
+- Template **`.html`** → gera **`HTML`**, **`PDF`** ou **`PDFA` (PDF/A-2b)** via Gotenberg Chromium (com suporte opcional a `pdfUa`).
+- Templates **`.xml`**, **`.json`**, **`.csv`** e **`.txt`** → geram o mesmo formato de saída (com `charset` e `lineEnding` configuráveis). Solicitar formato incompatível retorna `422 Unprocessable Entity`.
 
 ## Executando Localmente
 

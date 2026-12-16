@@ -87,8 +87,8 @@ class GetTemplateExamplePayloadUseCaseTest {
     void shouldRejectIncompatibleRequestedOutputFormat() {
         DocumentTemplate template = DocumentTemplate.builder()
                 .id("tpl-2")
-                .code("email-aviso")
-                .type(TemplateType.HTML)
+                .code("export-csv")
+                .type(TemplateType.CSV)
                 .variables(List.of(TemplateVariable.simple("nome", VariableKind.TEXT)))
                 .build();
 
@@ -96,7 +96,7 @@ class GetTemplateExamplePayloadUseCaseTest {
 
         assertThatThrownBy(() -> useCase.findById("tpl-2", OutputFormat.PDF))
                 .isInstanceOf(IncompatibleOutputFormatException.class)
-                .hasMessageContaining("Word (.docx)");
+                .hasMessageContaining("CSV");
     }
 
     @Test

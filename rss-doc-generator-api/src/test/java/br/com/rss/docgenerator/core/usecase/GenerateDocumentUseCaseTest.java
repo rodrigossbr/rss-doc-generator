@@ -11,18 +11,23 @@ import static org.mockito.Mockito.when;
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
 import br.com.rss.docgenerator.core.domain.GeneratedDocument;
 import br.com.rss.docgenerator.core.domain.GeneratedDocumentRecord;
+import br.com.rss.docgenerator.core.domain.PdfConversionOptions;
+import br.com.rss.docgenerator.core.domain.enums.LineEnding;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
+import br.com.rss.docgenerator.core.domain.enums.TextEncoding;
 import br.com.rss.docgenerator.core.exception.IncompatibleOutputFormatException;
 import br.com.rss.docgenerator.core.ports.in.GenerateDocumentInputPort.GenerateDocumentCommand;
 import br.com.rss.docgenerator.core.ports.out.ExcelTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.GeneratedDocumentPersistenceOutputPort;
+import br.com.rss.docgenerator.core.ports.out.OpenDocumentTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.PdfConverterOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.validator.GenerateDocumentCommandValidator;
 import br.com.rss.docgenerator.core.validator.OutputFormatValidator;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +53,9 @@ class GenerateDocumentUseCaseTest {
     private ExcelTemplateEngineOutputPort excelEnginePort;
 
     @Mock
+    private OpenDocumentTemplateEngineOutputPort openDocumentEnginePort;
+
+    @Mock
     private TextTemplateEngineOutputPort textEnginePort;
 
     @Mock
@@ -62,6 +70,7 @@ class GenerateDocumentUseCaseTest {
                 generatedDocumentPersistencePort,
                 wordEnginePort,
                 excelEnginePort,
+                openDocumentEnginePort,
                 textEnginePort,
                 pdfConverterPort,
                 new GenerateDocumentCommandValidator(),
@@ -86,7 +95,9 @@ class GenerateDocumentUseCaseTest {
         when(persistencePort.findByCode("contrato")).thenReturn(Optional.of(template));
         when(persistencePort.loadFileContent("file-1")).thenReturn(rawTemplate);
         when(wordEnginePort.render(rawTemplate, data)).thenReturn(renderedDocx);
-        when(pdfConverterPort.convertDocxToPdf(renderedDocx, "contrato-final.docx")).thenReturn(renderedPdf);
+        when(pdfConverterPort.convertOfficeToPdf(
+                renderedDocx, "contrato-final.docx", PdfConversionOptions.standard()))
+                .thenReturn(renderedPdf);
 
         GeneratedDocument result = useCase.execute(new GenerateDocumentCommand(
                 null, "contrato", OutputFormat.PDF, "contrato-final", data, false));
@@ -97,7 +108,37 @@ class GenerateDocumentUseCaseTest {
         assertThat(result.contentType()).isEqualTo("application/pdf");
         assertThat(result.size()).isEqualTo(renderedPdf.length);
         assertThat(result.contentStream().readAllBytes()).isEqualTo(renderedPdf);
-        verifyNoInteractions(excelEnginePort, generatedDocumentPersistencePort);
+        verifyNoInteractions(excelEnginePort, openDocumentEnginePort, generatedDocumentPersistencePort);
+    }
+
+    @Test
+    void shouldGeneratePdfAWithPdfUaFromDocxTemplate() throws Exception {
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-1")
+                .code("portaria")
+                .type(TemplateType.DOCX)
+                .storageFileId("file-1")
+                .build();
+
+        byte[] rawTemplate = "docx-template".getBytes();
+        byte[] renderedDocx = "rendered-docx".getBytes();
+        byte[] renderedPdfA = "%PDF-1.7-PDFA".getBytes();
+        Map<String, Object> data = Map.of("numero", "001/2026");
+
+        when(persistencePort.findByCode("portaria")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-1")).thenReturn(rawTemplate);
+        when(wordEnginePort.render(rawTemplate, data)).thenReturn(renderedDocx);
+        when(pdfConverterPort.convertOfficeToPdf(
+                renderedDocx, "portaria-001.docx", new PdfConversionOptions(true, true)))
+                .thenReturn(renderedPdfA);
+
+        GeneratedDocument result = useCase.execute(new GenerateDocumentCommand(
+                null, "portaria", OutputFormat.PDFA, "portaria-001", data, false, true, null, null));
+
+        assertThat(result.format()).isEqualTo(OutputFormat.PDFA);
+        assertThat(result.fileName()).isEqualTo("portaria-001.pdf");
+        assertThat(result.contentType()).isEqualTo("application/pdf");
+        assertThat(result.contentStream().readAllBytes()).isEqualTo(renderedPdfA);
     }
 
     @Test
@@ -118,7 +159,9 @@ class GenerateDocumentUseCaseTest {
         when(persistencePort.findByCode("contrato")).thenReturn(Optional.of(template));
         when(persistencePort.loadFileContent("file-1")).thenReturn(rawTemplate);
         when(wordEnginePort.render(rawTemplate, data)).thenReturn(renderedDocx);
-        when(pdfConverterPort.convertDocxToPdf(renderedDocx, "contrato-salvo.docx")).thenReturn(renderedPdf);
+        when(pdfConverterPort.convertOfficeToPdf(
+                renderedDocx, "contrato-salvo.docx", PdfConversionOptions.standard()))
+                .thenReturn(renderedPdf);
         when(generatedDocumentPersistencePort.save(any(GeneratedDocumentRecord.class), eq(renderedPdf)))
                 .thenAnswer(invocation -> {
                     GeneratedDocumentRecord rec = invocation.getArgument(0);
@@ -144,7 +187,7 @@ class GenerateDocumentUseCaseTest {
     }
 
     @Test
-    void shouldGenerateXlsxFromExcelTemplate() throws Exception {
+    void shouldGenerateXlsxAndPdfFromExcelTemplate() throws Exception {
         DocumentTemplate template = DocumentTemplate.builder()
                 .id("tpl-2")
                 .code("planilha-vendas")
@@ -154,66 +197,171 @@ class GenerateDocumentUseCaseTest {
 
         byte[] rawTemplate = "xlsx-template".getBytes();
         byte[] renderedXlsx = "rendered-xlsx".getBytes();
+        byte[] renderedPdf = "%PDF-XLSX".getBytes();
 
         when(persistencePort.findById("tpl-2")).thenReturn(Optional.of(template));
         when(persistencePort.loadFileContent("file-2")).thenReturn(rawTemplate);
         when(excelEnginePort.render(eq(rawTemplate), any())).thenReturn(renderedXlsx);
+        when(pdfConverterPort.convertOfficeToPdf(
+                renderedXlsx, "planilha-vendas.xlsx", PdfConversionOptions.standard()))
+                .thenReturn(renderedPdf);
 
-        GeneratedDocument result = useCase.execute(new GenerateDocumentCommand(
+        GeneratedDocument xlsxResult = useCase.execute(new GenerateDocumentCommand(
                 "tpl-2", null, null, null, Map.of("mes", "Dezembro"), false));
+        assertThat(xlsxResult.format()).isEqualTo(OutputFormat.XLSX);
+        assertThat(xlsxResult.fileName()).isEqualTo("planilha-vendas.xlsx");
+        assertThat(xlsxResult.contentStream().readAllBytes()).isEqualTo(renderedXlsx);
 
-        assertThat(result.storedDocumentId()).isNull();
-        assertThat(result.format()).isEqualTo(OutputFormat.XLSX);
-        assertThat(result.fileName()).isEqualTo("planilha-vendas.xlsx");
-        assertThat(result.size()).isEqualTo(renderedXlsx.length);
-        assertThat(result.contentStream().readAllBytes()).isEqualTo(renderedXlsx);
-        verify(excelEnginePort).render(eq(rawTemplate), any());
-        verifyNoInteractions(wordEnginePort, textEnginePort, pdfConverterPort, generatedDocumentPersistencePort);
+        GeneratedDocument pdfResult = useCase.execute(new GenerateDocumentCommand(
+                "tpl-2", null, OutputFormat.PDF, null, Map.of("mes", "Dezembro"), false));
+        assertThat(pdfResult.format()).isEqualTo(OutputFormat.PDF);
+        assertThat(pdfResult.fileName()).isEqualTo("planilha-vendas.pdf");
+        assertThat(pdfResult.contentStream().readAllBytes()).isEqualTo(renderedPdf);
     }
 
     @Test
-    void shouldGenerateHtmlFromHtmlTemplate() throws Exception {
+    void shouldGenerateOdtAndPdfAFromOpenDocumentTemplate() throws Exception {
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-odt")
+                .code("oficio-odt")
+                .type(TemplateType.ODT)
+                .storageFileId("file-odt")
+                .build();
+
+        byte[] rawTemplate = "odt-template".getBytes();
+        byte[] renderedOdt = "rendered-odt".getBytes();
+        byte[] renderedPdfA = "%PDF-ODT-A".getBytes();
+
+        when(persistencePort.findByCode("oficio-odt")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-odt")).thenReturn(rawTemplate);
+        when(openDocumentEnginePort.render(eq(TemplateType.ODT), eq(rawTemplate), any()))
+                .thenReturn(renderedOdt);
+        when(pdfConverterPort.convertOfficeToPdf(
+                renderedOdt, "oficio-odt.odt", new PdfConversionOptions(true, false)))
+                .thenReturn(renderedPdfA);
+
+        GeneratedDocument odtResult = useCase.execute(new GenerateDocumentCommand(
+                null, "oficio-odt", OutputFormat.ODT, null, Map.of("orgao", "SEFAZ"), false));
+        assertThat(odtResult.format()).isEqualTo(OutputFormat.ODT);
+        assertThat(odtResult.fileName()).isEqualTo("oficio-odt.odt");
+        assertThat(odtResult.contentStream().readAllBytes()).isEqualTo(renderedOdt);
+
+        GeneratedDocument pdfaResult = useCase.execute(new GenerateDocumentCommand(
+                null, "oficio-odt", OutputFormat.PDFA, null, Map.of("orgao", "SEFAZ"), false));
+        assertThat(pdfaResult.format()).isEqualTo(OutputFormat.PDFA);
+        assertThat(pdfaResult.fileName()).isEqualTo("oficio-odt.pdf");
+        assertThat(pdfaResult.contentStream().readAllBytes()).isEqualTo(renderedPdfA);
+    }
+
+    @Test
+    void shouldGenerateHtmlAndPdfAFromHtmlTemplateViaChromium() throws Exception {
         DocumentTemplate template = DocumentTemplate.builder()
                 .id("tpl-3")
-                .code("email-welcome")
+                .code("certidao-html")
                 .type(TemplateType.HTML)
                 .storageFileId("file-3")
                 .build();
 
-        byte[] rawTemplate = "<h1>${cliente}</h1>".getBytes();
-        byte[] renderedHtml = "<h1>Rodrigo</h1>".getBytes();
+        byte[] rawTemplate = "<h1>${cliente}</h1>".getBytes(StandardCharsets.UTF_8);
+        byte[] renderedHtml = "<h1>Rodrigo</h1>".getBytes(StandardCharsets.UTF_8);
+        byte[] renderedPdfA = "%PDF-CHROMIUM".getBytes(StandardCharsets.UTF_8);
 
-        when(persistencePort.findByCode("email-welcome")).thenReturn(Optional.of(template));
+        when(persistencePort.findByCode("certidao-html")).thenReturn(Optional.of(template));
         when(persistencePort.loadFileContent("file-3")).thenReturn(rawTemplate);
         when(textEnginePort.render(eq(TemplateType.HTML), eq(rawTemplate), any())).thenReturn(renderedHtml);
+        when(pdfConverterPort.convertHtmlToPdf(renderedHtml, new PdfConversionOptions(true, true)))
+                .thenReturn(renderedPdfA);
 
-        GeneratedDocument result = useCase.execute(new GenerateDocumentCommand(
-                null, "email-welcome", null, "boas-vindas", Map.of("cliente", "Rodrigo"), false));
+        GeneratedDocument htmlResult = useCase.execute(new GenerateDocumentCommand(
+                null, "certidao-html", null, "certidao", Map.of("cliente", "Rodrigo"), false));
+        assertThat(htmlResult.format()).isEqualTo(OutputFormat.HTML);
+        assertThat(htmlResult.fileName()).isEqualTo("certidao.html");
+        assertThat(htmlResult.contentType()).isEqualTo("text/html; charset=UTF-8");
+        assertThat(htmlResult.contentStream().readAllBytes()).isEqualTo(renderedHtml);
 
-        assertThat(result.format()).isEqualTo(OutputFormat.HTML);
-        assertThat(result.fileName()).isEqualTo("boas-vindas.html");
-        assertThat(result.contentType()).isEqualTo("text/html; charset=UTF-8");
-        assertThat(result.size()).isEqualTo(renderedHtml.length);
-        assertThat(result.contentStream().readAllBytes()).isEqualTo(renderedHtml);
-        verifyNoInteractions(wordEnginePort, excelEnginePort, pdfConverterPort);
+        GeneratedDocument pdfaResult = useCase.execute(new GenerateDocumentCommand(
+                null, "certidao-html", OutputFormat.PDFA, "certidao", Map.of("cliente", "Rodrigo"),
+                false, true, null, null));
+        assertThat(pdfaResult.format()).isEqualTo(OutputFormat.PDFA);
+        assertThat(pdfaResult.fileName()).isEqualTo("certidao.pdf");
+        assertThat(pdfaResult.contentStream().readAllBytes()).isEqualTo(renderedPdfA);
     }
 
     @Test
-    void shouldRejectPdfGenerationFromExcelTemplate() {
+    void shouldApplyUtf8BomAndCrlfToCsvOutput() throws Exception {
         DocumentTemplate template = DocumentTemplate.builder()
-                .id("tpl-2")
-                .code("planilha-vendas")
-                .type(TemplateType.XLSX)
-                .storageFileId("file-2")
+                .id("tpl-csv")
+                .code("export-csv")
+                .type(TemplateType.CSV)
+                .storageFileId("file-csv")
                 .build();
 
-        when(persistencePort.findById("tpl-2")).thenReturn(Optional.of(template));
+        byte[] rawTemplate = "a;b\n${x};${y}".getBytes(StandardCharsets.UTF_8);
+        byte[] renderedUtf8 = "a;b\n1;2\n".getBytes(StandardCharsets.UTF_8);
+
+        when(persistencePort.findByCode("export-csv")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-csv")).thenReturn(rawTemplate);
+        when(textEnginePort.render(eq(TemplateType.CSV), eq(rawTemplate), any())).thenReturn(renderedUtf8);
+
+        GeneratedDocument result = useCase.execute(new GenerateDocumentCommand(
+                null, "export-csv", OutputFormat.CSV, "dados", Map.of("x", "1", "y", "2"),
+                false, false, TextEncoding.UTF_8_BOM, LineEnding.CRLF));
+
+        byte[] content = result.contentStream().readAllBytes();
+        assertThat(content[0]).isEqualTo((byte) 0xEF);
+        assertThat(content[1]).isEqualTo((byte) 0xBB);
+        assertThat(content[2]).isEqualTo((byte) 0xBF);
+        assertThat(new String(content, 3, content.length - 3, StandardCharsets.UTF_8))
+                .isEqualTo("a;b\r\n1;2\r\n");
+        assertThat(result.contentType()).isEqualTo("text/csv; charset=UTF-8");
+    }
+
+    @Test
+    void shouldApplyIso88591EncodingToTxtOutput() throws Exception {
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-txt")
+                .code("remessa-cnab")
+                .type(TemplateType.TXT)
+                .storageFileId("file-txt")
+                .build();
+
+        byte[] rawTemplate = "Órgão ${nome}".getBytes(StandardCharsets.UTF_8);
+        byte[] renderedUtf8 = "Órgão Fazenda".getBytes(StandardCharsets.UTF_8);
+
+        when(persistencePort.findByCode("remessa-cnab")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-txt")).thenReturn(rawTemplate);
+        when(textEnginePort.render(eq(TemplateType.TXT), eq(rawTemplate), any())).thenReturn(renderedUtf8);
+
+        GeneratedDocument result = useCase.execute(new GenerateDocumentCommand(
+                null, "remessa-cnab", OutputFormat.TXT, "remessa", Map.of("nome", "Fazenda"),
+                false, false, TextEncoding.ISO_8859_1, LineEnding.CRLF));
+
+        assertThat(result.contentType()).isEqualTo("text/plain; charset=ISO-8859-1");
+        assertThat(result.contentStream().readAllBytes())
+                .isEqualTo("Órgão Fazenda".getBytes(StandardCharsets.ISO_8859_1));
+    }
+
+    @Test
+    void shouldRejectPdfGenerationFromCsvTemplate() {
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-csv")
+                .code("export-csv")
+                .type(TemplateType.CSV)
+                .storageFileId("file-csv")
+                .build();
+
+        when(persistencePort.findById("tpl-csv")).thenReturn(Optional.of(template));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateDocumentCommand(
-                "tpl-2", null, OutputFormat.PDF, "saida", Map.of(), true)))
+                "tpl-csv", null, OutputFormat.PDF, "saida", Map.of(), true)))
                 .isInstanceOf(IncompatibleOutputFormatException.class)
-                .hasMessageContaining("Word (.docx)");
+                .hasMessageContaining("CSV");
 
-        verifyNoInteractions(wordEnginePort, excelEnginePort, pdfConverterPort, generatedDocumentPersistencePort);
+        verifyNoInteractions(
+                wordEnginePort,
+                excelEnginePort,
+                openDocumentEnginePort,
+                pdfConverterPort,
+                generatedDocumentPersistencePort);
     }
 }

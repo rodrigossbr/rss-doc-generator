@@ -20,7 +20,10 @@ public class GeneratedDocumentRestMapper {
                 request.outputFormat(),
                 request.fileName(),
                 request.data(),
-                Boolean.TRUE.equals(request.storeCopy())
+                Boolean.TRUE.equals(request.storeCopy()),
+                Boolean.TRUE.equals(request.pdfUa()),
+                request.charset(),
+                request.lineEnding()
         );
     }
 

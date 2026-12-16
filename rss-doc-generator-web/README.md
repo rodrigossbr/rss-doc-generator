@@ -33,13 +33,14 @@ Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints R
 ## Funcionalidades
 
 - **Templates (`/templates`)**:
-  - Listagem paginada com filtro por tipo (`DOCX`, `XLSX`, `HTML`, `XML`, `CSV`, `TXT`) e busca textual.
+  - Listagem paginada com filtro por tipo (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`) e busca textual.
   - Upload de novo template e edição de metadados/substituição de arquivo via diálogo Material.
   - Exibição automática das variáveis extraídas pela API (texto, imagem, lista/tabela, bloco condicional).
   - Download do arquivo original, atalho direto para geração e exclusão com confirmação.
 - **Gerar Documento (`/generate`)**:
   - Seleção do template (ou abertura direta por código via query param `?code=...`).
-  - Seleção dinâmica do formato de saída suportado pelo template (ex.: `DOCX` → `DOCX` ou `PDF`).
+  - Seleção dinâmica do formato de saída suportado pelo template (ex.: `DOCX`/`ODT`/`XLSX`/`ODS`/`HTML` → nativo, `PDF` ou `PDF/A-2b`).
+  - Opções contextuais via Signal Forms: toggle de **acessibilidade PDF/UA (ISO 14289)** ao gerar `PDF`/`PDF/A`, e seletores de **codificação (`charset`)** e **quebra de linha (`LF`/`CRLF`)** para formatos textuais (`HTML`, `XML`, `JSON`, `CSV`, `TXT`).
   - Carregamento automático do JSON de exemplo (`/example-payload`), validação e formatação de JSON.
   - Auxiliar integrado para converter imagens locais em Data URI Base64 direto para a área de transferência (para campos `{{@logo}}`).
   - Opção **"Salvar cópia no histórico"** (`storeCopy`) e download em streaming respeitando `Content-Disposition`.
@@ -47,7 +48,7 @@ Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints R
   - Consulta paginada das cópias geradas e salvas no MongoDB/GridFS com filtro por código do template.
   - Visualização do payload JSON usado na geração (auditoria), novo download em streaming e exclusão.
 - **Exemplos & Sintaxe (`/examples`)**:
-  - Guia interativo em abas para os 6 tipos de template suportados, exibindo regras de sintaxe, conteúdo de exemplo, payload JSON pronto para cópia e download direto do arquivo de exemplo.
+  - Guia interativo em abas para os 9 tipos de template suportados (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`), exibindo regras de sintaxe, conteúdo de exemplo, payload JSON pronto para cópia e download direto do arquivo de exemplo.
 
 ---
 

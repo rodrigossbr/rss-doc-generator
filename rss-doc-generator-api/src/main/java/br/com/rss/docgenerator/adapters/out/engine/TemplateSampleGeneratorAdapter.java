@@ -5,6 +5,10 @@ import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
 import br.com.rss.docgenerator.core.ports.out.TemplateSampleGeneratorOutputPort;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.ClientAnchor;
 import org.apache.poi.ss.usermodel.Comment;
@@ -29,7 +33,9 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
     public byte[] generateSampleFile(TemplateType type) {
         return switch (type) {
             case DOCX -> generateSampleDocx();
+            case ODT -> generateSampleOdt();
             case XLSX -> generateSampleXlsx();
+            case ODS -> generateSampleOds();
             default -> throw new DocumentGenerationException(
                     "Geração de arquivo binário não aplicável ao tipo: " + type);
         };
@@ -78,6 +84,28 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
         }
     }
 
+    private byte[] generateSampleOdt() {
+        String contentXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <office:document-content
+                    xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                    xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                    office:version="1.3">
+                  <office:body>
+                    <office:text>
+                      <text:h text:outline-level="1">Ofício nº ${numero} — ${orgao}</text:h>
+                      <text:p>Interessado: ${interessado}</text:p>
+                      <text:p>Assunto: ${assunto}</text:p>
+                      <#list itens as item>
+                      <text:p>- ${item.descricao}: ${item.valor}</text:p>
+                      </#list>
+                    </office:text>
+                  </office:body>
+                </office:document-content>
+                """;
+        return buildOpenDocumentZip(TemplateType.ODT.getMediaType(), contentXml);
+    }
+
     private byte[] generateSampleXlsx() {
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -118,6 +146,88 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
         } catch (IOException ex) {
             throw new DocumentGenerationException("Erro ao gerar arquivo de exemplo .xlsx.", ex);
         }
+    }
+
+    private byte[] generateSampleOds() {
+        String contentXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <office:document-content
+                    xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                    xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                    xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                    office:version="1.3">
+                  <office:body>
+                    <office:spreadsheet>
+                      <table:table table:name="Balancete">
+                        <table:table-row>
+                          <table:table-cell office:value-type="string"><text:p>${orgao}</text:p></table:table-cell>
+                          <table:table-cell office:value-type="string"><text:p>${exercicio}</text:p></table:table-cell>
+                        </table:table-row>
+                        <table:table-row>
+                          <table:table-cell office:value-type="string"><text:p>Rubrica</text:p></table:table-cell>
+                          <table:table-cell office:value-type="string"><text:p>Valor</text:p></table:table-cell>
+                        </table:table-row>
+                        <#list itens as item>
+                        <table:table-row>
+                          <table:table-cell office:value-type="string"><text:p>${item.rubrica}</text:p></table:table-cell>
+                          <table:table-cell office:value-type="string"><text:p>${item.valor}</text:p></table:table-cell>
+                        </table:table-row>
+                        </#list>
+                      </table:table>
+                    </office:spreadsheet>
+                  </office:body>
+                </office:document-content>
+                """;
+        return buildOpenDocumentZip(TemplateType.ODS.getMediaType(), contentXml);
+    }
+
+    private byte[] buildOpenDocumentZip(String mimeType, String contentXml) {
+        String manifestXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
+                  <manifest:file-entry manifest:full-path="/" manifest:media-type="%s"/>
+                  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+                  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
+                </manifest:manifest>
+                """.formatted(mimeType);
+
+        String stylesXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <office:document-styles
+                    xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                    office:version="1.3"/>
+                """;
+
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream();
+             ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
+
+            byte[] mimeBytes = mimeType.getBytes(StandardCharsets.US_ASCII);
+            CRC32 crc = new CRC32();
+            crc.update(mimeBytes);
+            ZipEntry mimeEntry = new ZipEntry("mimetype");
+            mimeEntry.setMethod(ZipEntry.STORED);
+            mimeEntry.setSize(mimeBytes.length);
+            mimeEntry.setCompressedSize(mimeBytes.length);
+            mimeEntry.setCrc(crc.getValue());
+            zos.putNextEntry(mimeEntry);
+            zos.write(mimeBytes);
+            zos.closeEntry();
+
+            writeZipEntry(zos, "META-INF/manifest.xml", manifestXml);
+            writeZipEntry(zos, "styles.xml", stylesXml);
+            writeZipEntry(zos, "content.xml", contentXml);
+
+            zos.finish();
+            return out.toByteArray();
+        } catch (IOException ex) {
+            throw new DocumentGenerationException("Erro ao gerar arquivo de exemplo OpenDocument.", ex);
+        }
+    }
+
+    private void writeZipEntry(ZipOutputStream zos, String name, String xml) throws IOException {
+        zos.putNextEntry(new ZipEntry(name));
+        zos.write(xml.getBytes(StandardCharsets.UTF_8));
+        zos.closeEntry();
     }
 
     private void addComment(XSSFWorkbook workbook, Sheet sheet, Cell cell, String text) {

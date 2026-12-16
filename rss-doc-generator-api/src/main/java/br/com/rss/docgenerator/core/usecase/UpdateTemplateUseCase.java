@@ -7,6 +7,7 @@ import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
 import br.com.rss.docgenerator.core.exception.TemplateNotFoundException;
 import br.com.rss.docgenerator.core.ports.in.UpdateTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.out.ExcelTemplateEngineOutputPort;
+import br.com.rss.docgenerator.core.ports.out.OpenDocumentTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.ports.out.WordTemplateEngineOutputPort;
@@ -24,6 +25,7 @@ public class UpdateTemplateUseCase implements UpdateTemplateInputPort {
     private final TemplatePersistenceOutputPort persistencePort;
     private final WordTemplateEngineOutputPort wordEnginePort;
     private final ExcelTemplateEngineOutputPort excelEnginePort;
+    private final OpenDocumentTemplateEngineOutputPort openDocumentEnginePort;
     private final TextTemplateEngineOutputPort textEnginePort;
     private final Validator<TemplateFileValidationContext> templateFileValidator;
 
@@ -84,7 +86,8 @@ public class UpdateTemplateUseCase implements UpdateTemplateInputPort {
         return switch (type) {
             case DOCX -> wordEnginePort.extractVariables(content);
             case XLSX -> excelEnginePort.extractVariables(content);
-            case HTML, XML, CSV, TXT -> textEnginePort.extractVariables(type, content);
+            case ODT, ODS -> openDocumentEnginePort.extractVariables(type, content);
+            case HTML, XML, JSON, CSV, TXT -> textEnginePort.extractVariables(type, content);
         };
     }
 }

@@ -1,6 +1,8 @@
 package br.com.rss.docgenerator.adapters.in.rest.request;
 
+import br.com.rss.docgenerator.core.domain.enums.LineEnding;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
+import br.com.rss.docgenerator.core.domain.enums.TextEncoding;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
@@ -20,9 +22,9 @@ public record GenerateDocumentRequest(
                 example = "contrato-padrao")
         String code,
 
-        @Schema(description = "Formato desejado de saída: DOCX, XLSX, PDF, HTML, XML, CSV ou TXT "
-                + "(PDF exige template DOCX). Se omitido, usa o formato nativo do template.",
-                example = "PDF")
+        @Schema(description = "Formato desejado de saída: DOCX, ODT, XLSX, ODS, PDF, PDFA (PDF/A-2b), HTML, XML, JSON, CSV ou TXT. "
+                + "PDF e PDFA são suportados para templates DOCX, ODT, XLSX, ODS e HTML. Se omitido, usa o formato nativo.",
+                example = "PDFA")
         OutputFormat outputFormat,
 
         @Size(max = 120, message = "O campo 'fileName' deve ter no máximo 120 caracteres.")
@@ -36,9 +38,34 @@ public record GenerateDocumentRequest(
                 defaultValue = "false")
         Boolean storeCopy,
 
+        @Schema(description = "Habilita acessibilidade PDF/UA (ISO 14289) quando outputFormat for PDF ou PDFA.",
+                example = "false",
+                defaultValue = "false")
+        Boolean pdfUa,
+
+        @Schema(description = "Codificação de saída para formatos textuais (CSV, TXT, HTML, XML, JSON): "
+                + "UTF_8, UTF_8_BOM (ideal para Excel abrir CSV com acentos), ISO_8859_1 ou WINDOWS_1252.",
+                example = "UTF_8_BOM")
+        TextEncoding charset,
+
+        @Schema(description = "Quebra de linha para formatos textuais (CSV, TXT, XML, JSON, HTML): LF ou CRLF "
+                + "(recomendado para arquivos posicionais CNAB/SPED e sistemas legados Windows).",
+                example = "CRLF")
+        LineEnding lineEnding,
+
         @Schema(description = "Mapa de variáveis usadas para preencher os placeholders do template.")
         Map<String, Object> data
 ) {
+
+    public GenerateDocumentRequest(
+            String templateId,
+            String code,
+            OutputFormat outputFormat,
+            String fileName,
+            Boolean storeCopy,
+            Map<String, Object> data) {
+        this(templateId, code, outputFormat, fileName, storeCopy, null, null, null, data);
+    }
 
     @JsonIgnore
     @AssertTrue(message = "Informe 'templateId' ou 'code' para gerar o documento.")

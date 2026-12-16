@@ -64,7 +64,7 @@ export class TemplateDialogComponent {
 
   protected acceptedExtensions(): string {
     if (this.data.supportedTypes.length === 0) {
-      return '.docx,.xlsx,.html,.xml,.csv,.txt';
+      return '.docx,.odt,.xlsx,.ods,.html,.xml,.json,.csv,.txt';
     }
     return this.data.supportedTypes.map((t) => `.${t.extension}`).join(',');
   }

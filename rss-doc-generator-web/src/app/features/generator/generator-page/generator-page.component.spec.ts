@@ -32,7 +32,14 @@ describe('GeneratorPageComponent', () => {
       extension: 'docx',
       mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       defaultOutputFormat: 'DOCX',
-      supportedOutputFormats: ['DOCX', 'PDF'],
+      supportedOutputFormats: ['DOCX', 'PDF', 'PDFA'],
+    },
+    {
+      type: 'CSV',
+      extension: 'csv',
+      mediaType: 'text/csv',
+      defaultOutputFormat: 'CSV',
+      supportedOutputFormats: ['CSV'],
     },
   ];
 
@@ -85,5 +92,30 @@ describe('GeneratorPageComponent', () => {
     expect(text).toContain('Gerar Documento');
     expect(text).toContain('contrato-padrao');
     expect(text).toContain('cliente');
+  });
+
+  it('should show PDF/UA option when PDFA output format is selected and encoding options for CSV', async () => {
+    const fixture = TestBed.createComponent(GeneratorPageComponent);
+    fixture.detectChanges();
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    await fixture.whenStable();
+
+    const instance = fixture.componentInstance as unknown as {
+      generatorModel: {
+        update: (fn: (prev: Record<string, unknown>) => Record<string, unknown>) => void;
+      };
+    };
+
+    instance.generatorModel.update((prev) => ({ ...prev, outputFormat: 'PDFA' }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Acessibilidade PDF/UA');
+
+    instance.generatorModel.update((prev) => ({ ...prev, outputFormat: 'CSV' }));
+    fixture.detectChanges();
+    const csvText = (fixture.nativeElement as HTMLElement).textContent;
+    expect(csvText).toContain('Codificação (charset)');
+    expect(csvText).toContain('Quebra de linha');
   });
 });

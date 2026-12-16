@@ -15,18 +15,27 @@ class TemplateFileValidatorTest {
     private final Validator<TemplateFileValidationContext> validator = new TemplateFileValidator();
 
     @Test
-    void shouldAcceptOfficeAndTextTemplates() {
+    void shouldAcceptOfficeOpenDocumentAndTextTemplates() {
         assertThatCode(() -> validator.validate(
                 new TemplateFileValidationContext("modelo.DOCX", VALID_ZIP_BYTES)))
                 .doesNotThrowAnyException();
         assertThatCode(() -> validator.validate(
+                new TemplateFileValidationContext("oficio.odt", VALID_ZIP_BYTES)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> validator.validate(
                 new TemplateFileValidationContext("planilha.xlsx", VALID_ZIP_BYTES)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> validator.validate(
+                new TemplateFileValidationContext("balanco.ods", VALID_ZIP_BYTES)))
                 .doesNotThrowAnyException();
         assertThatCode(() -> validator.validate(
                 new TemplateFileValidationContext("email.html", "<h1>${nome}</h1>".getBytes(StandardCharsets.UTF_8))))
                 .doesNotThrowAnyException();
         assertThatCode(() -> validator.validate(
                 new TemplateFileValidationContext("nota.xml", "<nfe>${id}</nfe>".getBytes(StandardCharsets.UTF_8))))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> validator.validate(
+                new TemplateFileValidationContext("api.json", "{\"id\": \"${id}\"}".getBytes(StandardCharsets.UTF_8))))
                 .doesNotThrowAnyException();
         assertThatCode(() -> validator.validate(
                 new TemplateFileValidationContext("export.csv", "a;b\n${a};${b}".getBytes(StandardCharsets.UTF_8))))
@@ -45,7 +54,12 @@ class TemplateFileValidatorTest {
         assertThatThrownBy(() -> validator.validate(
                 new TemplateFileValidationContext("modelo.docx", "not-a-zip".getBytes(StandardCharsets.UTF_8))))
                 .isInstanceOf(InvalidTemplateFileException.class)
-                .hasMessageContaining("Office Open XML");
+                .hasMessageContaining("DOCX (.docx)");
+
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("oficio.odt", "not-a-zip".getBytes(StandardCharsets.UTF_8))))
+                .isInstanceOf(InvalidTemplateFileException.class)
+                .hasMessageContaining("ODT (.odt)");
     }
 
     @Test

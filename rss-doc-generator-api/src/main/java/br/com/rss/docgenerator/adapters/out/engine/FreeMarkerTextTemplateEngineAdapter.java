@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOutputPort {
@@ -51,10 +52,15 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
     );
 
     private final Map<TemplateType, Configuration> configurations = new EnumMap<>(TemplateType.class);
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     public FreeMarkerTextTemplateEngineAdapter() {
         configurations.put(TemplateType.HTML, buildConfiguration(HTMLOutputFormat.INSTANCE));
         configurations.put(TemplateType.XML, buildConfiguration(XMLOutputFormat.INSTANCE));
+        Configuration jsonConfig = buildConfiguration(PlainTextOutputFormat.INSTANCE);
+        jsonConfig.setNumberFormat("computer");
+        jsonConfig.setBooleanFormat("c");
+        configurations.put(TemplateType.JSON, jsonConfig);
         configurations.put(TemplateType.CSV, buildConfiguration(PlainTextOutputFormat.INSTANCE));
         configurations.put(TemplateType.TXT, buildConfiguration(PlainTextOutputFormat.INSTANCE));
     }
@@ -68,7 +74,15 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
         try (StringWriter writer = new StringWriter()) {
             Template template = new Template("template." + type.getExtension(), new StringReader(source), config);
             template.process(model, writer);
-            return writer.toString().getBytes(StandardCharsets.UTF_8);
+            String rendered = writer.toString();
+
+            if (type == TemplateType.JSON) {
+                validateRenderedJson(rendered);
+            }
+
+            return rendered.getBytes(StandardCharsets.UTF_8);
+        } catch (DocumentGenerationException ex) {
+            throw ex;
         } catch (IOException | TemplateException | RuntimeException ex) {
             throw new DocumentGenerationException(
                     "Falha ao processar o template " + type.name() + " (." + type.getExtension() + ").", ex);
@@ -88,6 +102,30 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                     "Sintaxe inválida no template " + type.name() + ": " + ex.getMessage());
         }
 
+        return parseVariablesFromSource(source);
+    }
+
+    public List<TemplateVariable> extractVariablesFromXmlSource(String xmlSource, TemplateType ownerType) {
+        Configuration xmlConfig = getConfiguration(TemplateType.XML);
+        try {
+            new Template("validation." + ownerType.getExtension() + ".xml", new StringReader(xmlSource), xmlConfig);
+        } catch (IOException | RuntimeException ex) {
+            throw new InvalidTemplateFileException(
+                    "Sintaxe FreeMarker inválida no arquivo " + ownerType.name() + ": " + ex.getMessage());
+        }
+        return parseVariablesFromSource(xmlSource);
+    }
+
+    private void validateRenderedJson(String rendered) {
+        try {
+            jsonMapper.readTree(rendered);
+        } catch (RuntimeException ex) {
+            throw new DocumentGenerationException(
+                    "O template JSON produziu um documento JSON inválido: " + ex.getMessage(), ex);
+        }
+    }
+
+    private List<TemplateVariable> parseVariablesFromSource(String source) {
         String withoutComments = FTL_COMMENT_PATTERN.matcher(source).replaceAll("");
 
         Map<String, String> loopVarToCollection = new LinkedHashMap<>();
