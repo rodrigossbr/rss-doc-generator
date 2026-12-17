@@ -2,6 +2,7 @@
   <h1>RSS Document Generator — Web</h1>
   <p><strong>Interface web em Angular + Angular Material para gestão de templates, geração dinâmica de documentos, histórico e exemplos de sintaxe</strong></p>
 
+  [![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=flat-square)](#)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
   [![Angular Material](https://img.shields.io/badge/Angular%20Material-22.3.3%20(M3)-3F51B5?style=flat-square&logo=angular)](https://material.angular.dev/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
@@ -10,6 +11,9 @@
 </div>
 
 ---
+
+> [!WARNING]
+> **Projeto em desenvolvimento ativo (WIP):** esta interface web ainda está em fase de desenvolvimento e validação. Embora possua testes unitários, ainda não foi testada de ponta a ponta integrada à API em ambiente real/produção e pode sofrer alterações sem aviso prévio.
 
 Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints REST do [`rss-doc-generator-api`](../rss-doc-generator-api).
 

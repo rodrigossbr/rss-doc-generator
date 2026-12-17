@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatPaginator, PageEvent } from '@angular/material/paginator';
+import { MatDialog } from '@angular/material/dialog';
+import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
 import { PagedModel, SupportedDocumentType, TemplateResponse } from '@core/models';
@@ -87,7 +87,7 @@ describe('TemplatesPageComponent', () => {
     deleteSpy = vi.fn().mockReturnValue(of(undefined));
     dialogOpenSpy = vi.fn().mockReturnValue({
       afterClosed: () => of(undefined),
-    } as MatDialogRef<unknown>);
+    });
     snackOpenSpy = vi.fn();
 
     await TestBed.configureTestingModule({
@@ -165,8 +165,7 @@ describe('TemplatesPageComponent', () => {
     await fixture.whenStable();
 
     const paginator = fixture.debugElement.query(By.directive(MatPaginator));
-    const pageEvent: PageEvent = { pageIndex: 1, pageSize: 50, length: 60 };
-    paginator.triggerEventHandler('page', pageEvent);
+    paginator.triggerEventHandler('page', { pageIndex: 1, pageSize: 50, length: 60 });
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -193,7 +192,7 @@ describe('TemplatesPageComponent', () => {
     // Create saved
     dialogOpenSpy.mockReturnValueOnce({
       afterClosed: () => of(fullTemplate),
-    } as MatDialogRef<unknown>);
+    });
     newButton.triggerEventHandler('clicked', undefined);
     await fixture.whenStable();
 
@@ -204,7 +203,7 @@ describe('TemplatesPageComponent', () => {
     // Edit saved
     dialogOpenSpy.mockReturnValueOnce({
       afterClosed: () => of(fullTemplate),
-    } as MatDialogRef<unknown>);
+    });
     const rowIconButtons = fixture.debugElement.queryAll(By.directive(IconButtonComponent));
     rowIconButtons[2].triggerEventHandler('clicked', undefined);
     await fixture.whenStable();
@@ -258,7 +257,7 @@ describe('TemplatesPageComponent', () => {
     // Canceled
     dialogOpenSpy.mockReturnValueOnce({
       afterClosed: () => of(false),
-    } as MatDialogRef<unknown>);
+    });
     deleteButton.triggerEventHandler('clicked', undefined);
     await fixture.whenStable();
     expect(deleteSpy).not.toHaveBeenCalled();
@@ -266,7 +265,7 @@ describe('TemplatesPageComponent', () => {
     // Confirmed success
     dialogOpenSpy.mockReturnValueOnce({
       afterClosed: () => of(true),
-    } as MatDialogRef<unknown>);
+    });
     deleteButton.triggerEventHandler('clicked', undefined);
     await fixture.whenStable();
     expect(deleteSpy).toHaveBeenCalledWith('tpl-1');
@@ -277,7 +276,7 @@ describe('TemplatesPageComponent', () => {
     // Confirmed error
     dialogOpenSpy.mockReturnValueOnce({
       afterClosed: () => of(true),
-    } as MatDialogRef<unknown>);
+    });
     deleteSpy.mockReturnValueOnce(throwError(() => new Error('Erro remover')));
     deleteButton.triggerEventHandler('clicked', undefined);
     await fixture.whenStable();

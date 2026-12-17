@@ -2,6 +2,7 @@
   <h1>RSS Document Generator</h1>
   <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, JSON, CSV e TXT)</strong></p>
 
+  [![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=flat-square)](#)
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
@@ -13,6 +14,9 @@
 </div>
 
 ---
+
+> [!WARNING]
+> **Projeto em desenvolvimento ativo (WIP):** este repositório ainda está em fase de desenvolvimento e validação. Embora possua testes unitários automatizados, o fluxo completo ainda não passou por testes end-to-end em ambiente real/produção e pode sofrer alterações sem aviso prévio.
 
 O **RSS Document Generator** é um monorepo full-stack projetado para cadastro de templates corporativos com **extração automática de variáveis**, geração dinâmica em **streaming binário**, suporte a **imagens em Base64**, **listagens que geram páginas dinâmicas**, **histórico opcional auditável** no MongoDB GridFS e **interface web moderna** em Angular 22 + Angular Material (Material Design 3).
 
@@ -56,7 +60,7 @@ rss-doc-generator/
 | **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
 | **Motores de Documento** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b e PDF/UA) | Gotenberg 8 |
 | **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
-| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15 (99% linhas / 100% classes), Checkstyle estrito (API) • Vitest, ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 125 testes API + 46 testes Web |
+| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15 (99% linhas / 100% classes), Checkstyle estrito (API) • Vitest + cobertura V8 (100% linhas / 99,7% statements), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 125 testes API + 76 testes Web |
 | **Banco & Infraestrutura** | MongoDB + GridFS, Docker Multi-stage, Docker Compose, Nginx 1.27 (SPA + proxy `/api/`) | MongoDB 8 / Nginx 1.27 |
 
 ---

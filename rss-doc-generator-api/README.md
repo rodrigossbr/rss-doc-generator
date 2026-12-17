@@ -1,5 +1,8 @@
 # RSS Document Generator API (`rss-doc-generator-api`)
 
+> [!WARNING]
+> **Projeto em desenvolvimento ativo (WIP):** esta API ainda está em fase de desenvolvimento e validação. Apesar de contar com testes unitários, ainda não foi testada de ponta a ponta em ambiente real/produção e pode sofrer alterações sem aviso prévio.
+
 Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**, **OpenDocument Text (`.odt`)**, **Excel (`.xlsx`)**, **OpenDocument Calc (`.ods`)**, **HTML (`.html`)**, **XML (`.xml`)**, **JSON (`.json`)**, **CSV (`.csv`)** e **TXT (`.txt`)** e geração síncrona de documentos em **DOCX**, **ODT**, **XLSX**, **ODS**, **PDF**, **PDF/A-2b (`PDFA`)** *(com opção `pdfUa` ISO 14289)*, **HTML**, **XML**, **JSON**, **CSV** e **TXT** *(com `charset` e `lineEnding` configuráveis)*, construído com Arquitetura Hexagonal (Ports & Adapters).
 
 ## Stack

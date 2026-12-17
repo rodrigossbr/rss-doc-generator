@@ -87,7 +87,8 @@ describe('TemplateDialogComponent', () => {
     expect(host.textContent).toContain('Formatos aceitos: .docx');
 
     // Clicking file picker button invokes native input click
-    const fileInputEl = host.querySelector('input[type="file"]') as HTMLInputElement;
+    const fileInputEl = fixture.debugElement.query(By.css('input[type="file"]'))
+      .nativeElement as HTMLInputElement;
     const clickSpy = vi.spyOn(fileInputEl, 'click').mockImplementation(() => undefined);
     const pickFileBtn = fixture.debugElement.queryAll(By.directive(ActionButtonComponent))[0];
     pickFileBtn.triggerEventHandler('clicked', undefined);
@@ -100,19 +101,20 @@ describe('TemplateDialogComponent', () => {
     fixture.detectChanges();
 
     // Fill name, code, description
-    const nameInput = host.querySelector(
-      'input[placeholder="Ex.: Contrato Padrão"]',
-    ) as HTMLInputElement;
+    const nameInput = fixture.debugElement.query(
+      By.css('input[placeholder="Ex.: Contrato Padrão"]'),
+    ).nativeElement as HTMLInputElement;
     nameInput.value = 'Contrato Padrão';
     nameInput.dispatchEvent(new Event('input'));
 
-    const codeInput = host.querySelector(
-      'input[placeholder="Ex.: contrato-padrao"]',
-    ) as HTMLInputElement;
+    const codeInput = fixture.debugElement.query(
+      By.css('input[placeholder="Ex.: contrato-padrao"]'),
+    ).nativeElement as HTMLInputElement;
     codeInput.value = 'contrato-padrao';
     codeInput.dispatchEvent(new Event('input'));
 
-    const descInput = host.querySelector('textarea') as HTMLTextAreaElement;
+    const descInput = fixture.debugElement.query(By.css('textarea'))
+      .nativeElement as HTMLTextAreaElement;
     descInput.value = 'Descrição teste';
     descInput.dispatchEvent(new Event('input'));
 

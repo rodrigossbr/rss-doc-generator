@@ -258,8 +258,8 @@ describe('GeneratorPageComponent', () => {
 
   it('should convert picked image to Base64 and copy to clipboard, and handle empty or error cases', async () => {
     const { fixture, snackOpenSpy } = await setup();
-    const host = fixture.nativeElement as HTMLElement;
-    const imgInputEl = host.querySelector('input[type="file"]') as HTMLInputElement;
+    const imgInputEl = fixture.debugElement.query(By.css('input[type="file"]'))
+      .nativeElement as HTMLInputElement;
     const clickSpy = vi.spyOn(imgInputEl, 'click').mockImplementation(() => undefined);
 
     const imgBtn = fixture.debugElement.queryAll(By.directive(ActionButtonComponent))[0];
