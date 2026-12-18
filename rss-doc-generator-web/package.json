@@ -4,9 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "start:local": "ng serve --configuration=local",
-    "start:dev": "ng serve --configuration=dev",
-    "start:hml": "ng serve --configuration=hml",
+    "start:local": "ng serve --configuration=local --open",
+    "start:dev": "ng serve --configuration=dev  --open",
+    "start:hml": "ng serve --configuration=hml  --open",
     "build": "ng build",
     "build:local": "ng build --configuration=local",
     "build:dev": "ng build --configuration=dev",
@@ -37,6 +37,7 @@
     "@angular/material": "^22.3.3",
     "@angular/platform-browser": "^22.3.3",
     "@angular/router": "^22.3.3",
+    "@rssbr/state-store": "^2.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

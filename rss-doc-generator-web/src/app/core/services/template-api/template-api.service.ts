@@ -6,11 +6,9 @@ import {
   DownloadedFileResult,
   OutputFormat,
   PagedModel,
-  TemplateExampleGuide,
   TemplateExamplePayload,
   TemplateListParams,
   TemplateResponse,
-  TemplateType,
   UpdateTemplatePayload,
   UploadTemplatePayload,
 } from '@core/models';
@@ -112,21 +110,5 @@ export class TemplateApiService {
       `${this.baseUrl}/code/${encodeURIComponent(code)}/example-payload`,
       { params },
     );
-  }
-
-  public getExamples(): Observable<TemplateExampleGuide[]> {
-    return this.http.get<TemplateExampleGuide[]>(`${this.baseUrl}/examples`);
-  }
-
-  public downloadExample(
-    type: TemplateType,
-    fallbackFileName: string,
-  ): Observable<DownloadedFileResult> {
-    return this.http
-      .get(`${this.baseUrl}/examples/${encodeURIComponent(type)}/download`, {
-        observe: 'response',
-        responseType: 'blob',
-      })
-      .pipe(map((res) => FileDownloadUtil.toDownloadedFile(res, fallbackFileName)));
   }
 }

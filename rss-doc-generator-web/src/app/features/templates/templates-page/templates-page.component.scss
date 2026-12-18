@@ -36,7 +36,7 @@ table {
 
 .code-sub {
   font-size: 0.78rem;
-  color: #2563eb;
+  color: var(--app-accent);
 }
 
 .desc-sub {
@@ -61,20 +61,20 @@ table {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 6px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--app-chip-bg);
+  border: 1px solid var(--app-card-border);
   font-size: 0.76rem;
   font-family: var(--app-mono-font);
 
   small {
-    color: #64748b;
+    color: var(--app-text-muted);
     font-size: 0.65rem;
   }
 
   &.more {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border-color: #bfdbfe;
+    background: var(--app-accent-soft-bg);
+    color: var(--app-accent-strong);
+    border-color: var(--app-accent-border);
   }
 }
 

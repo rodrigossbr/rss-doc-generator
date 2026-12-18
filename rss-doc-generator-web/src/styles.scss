@@ -1,4 +1,10 @@
+@use 'sass:map';
 @use '@angular/material' as mat;
+
+@mixin m3-badge($palette) {
+  background-color: light-dark(#{map.get($palette, 90)}, #{map.get($palette, 30)});
+  color: light-dark(#{map.get($palette, 30)}, #{map.get($palette, 90)});
+}
 
 html {
   color-scheme: light;
@@ -28,10 +34,30 @@ html {
   );
 }
 
+html.dark-theme {
+  color-scheme: dark;
+}
+
 :root {
-  --app-surface-bg: #f5f7fb;
-  --app-card-border: #e2e8f0;
-  --app-text-muted: #64748b;
+  --app-surface-bg: var(--mat-sys-surface);
+  --app-card-bg: var(--mat-sys-surface-container-low);
+  --app-subtle-bg: var(--mat-sys-surface-container);
+  --app-chip-bg: var(--mat-sys-surface-container-high);
+  --app-toolbar-bg: color-mix(in srgb, var(--mat-sys-surface-container) 92%, transparent);
+  --app-card-border: var(--mat-sys-outline-variant);
+  --app-border-strong: var(--mat-sys-outline);
+  --app-text-primary: var(--mat-sys-on-surface);
+  --app-text-secondary: var(--mat-sys-on-surface-variant);
+  --app-text-muted: var(--mat-sys-outline);
+  --app-accent: var(--mat-sys-primary);
+  --app-accent-strong: var(--mat-sys-on-primary-container);
+  --app-accent-soft-bg: var(--mat-sys-primary-container);
+  --app-accent-border: var(--mat-sys-primary);
+  --app-nav-active-bg: var(--mat-sys-secondary-container);
+  --app-nav-active-text: var(--mat-sys-on-secondary-container);
+  --app-card-shadow: var(--mat-sys-level1);
+  --app-code-bg: var(--mat-sys-surface-container-highest);
+  --app-code-text: var(--mat-sys-on-surface);
   --app-mono-font: 'JetBrains Mono', ui-monospace, sfmono-regular, menlo, consolas, monospace;
 }
 
@@ -45,7 +71,10 @@ body {
   margin: 0;
   background-color: var(--app-surface-bg);
   font-family: Inter, Roboto, 'Helvetica Neue', sans-serif;
-  color: #0f172a;
+  color: var(--app-text-primary);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .page-container {
@@ -67,7 +96,7 @@ body {
     font-size: 1.65rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: #0f172a;
+    color: var(--app-text-primary);
   }
 
   p {
@@ -78,10 +107,22 @@ body {
 }
 
 .surface-card {
-  background: #fff;
+  background: var(--app-card-bg);
   border: 1px solid var(--app-card-border);
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  box-shadow: var(--app-card-shadow);
+
+  @include mat.table-overrides(
+    (
+      background-color: var(--mat-sys-surface-container-low),
+      row-item-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
+  @include mat.paginator-overrides(
+    (
+      container-background-color: var(--mat-sys-surface-container-low),
+    )
+  );
 }
 
 .type-badge {
@@ -94,58 +135,48 @@ body {
   letter-spacing: 0.03em;
 
   &.type-docx {
-    background: #dbeafe;
-    color: #1d4ed8;
+    @include m3-badge(mat.$azure-palette);
   }
 
   &.type-odt {
-    background: #e0f2fe;
-    color: #0369a1;
+    @include m3-badge(mat.$blue-palette);
   }
 
   &.type-pdf {
-    background: #fee2e2;
-    color: #b91c1c;
+    @include m3-badge(mat.$red-palette);
   }
 
   &.type-pdfa {
-    background: #fce7f3;
-    color: #9d174d;
+    @include m3-badge(mat.$rose-palette);
   }
 
   &.type-xlsx {
-    background: #dcfce7;
-    color: #15803d;
+    @include m3-badge(mat.$green-palette);
   }
 
   &.type-ods {
-    background: #d1fae5;
-    color: #047857;
+    @include m3-badge(mat.$spring-green-palette);
   }
 
   &.type-html {
-    background: #ffedd5;
-    color: #c2410c;
+    @include m3-badge(mat.$orange-palette);
   }
 
   &.type-xml {
-    background: #ede9fe;
-    color: #6d28d9;
+    @include m3-badge(mat.$violet-palette);
   }
 
   &.type-json {
-    background: #fef3c7;
-    color: #b45309;
+    @include m3-badge(mat.$yellow-palette);
   }
 
   &.type-csv {
-    background: #cffafe;
-    color: #0e7490;
+    @include m3-badge(mat.$cyan-palette);
   }
 
   &.type-txt {
-    background: #e2e8f0;
-    color: #334155;
+    background-color: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface-variant);
   }
 }
 
@@ -172,7 +203,7 @@ body {
 
   h3 {
     margin: 0 0 6px;
-    color: #1e293b;
+    color: var(--app-text-primary);
     font-size: 1.05rem;
   }
 

@@ -51,6 +51,14 @@
 
       <span class="toolbar-spacer"></span>
 
+      <app-icon-button
+        class="theme-toggle-btn"
+        [icon]="isDarkTheme() ? 'light_mode' : 'dark_mode'"
+        [tooltip]="isDarkTheme() ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
+        [ariaLabel]="isDarkTheme() ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
+        (clicked)="toggleTheme()"
+      />
+
       @if (swaggerUrl) {
         <a mat-stroked-button [href]="swaggerUrl" target="_blank" rel="noopener">
           <mat-icon>api</mat-icon>

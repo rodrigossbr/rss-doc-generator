@@ -109,14 +109,13 @@ public class MongoTemplatePersistenceAdapter implements TemplatePersistenceOutpu
     }
 
     @Override
-    @Cacheable(cacheNames = CacheConfig.TEMPLATES_BY_ID, key = "#id", unless = "#result == null || #result.isEmpty()")
+    @Cacheable(cacheNames = CacheConfig.TEMPLATES_BY_ID, key = "#id", unless = "#result == null")
     public Optional<DocumentTemplate> findById(String id) {
         return repository.findById(id).map(mapper::toDomain);
     }
 
     @Override
-    @Cacheable(cacheNames = CacheConfig.TEMPLATES_BY_CODE, key = "#code",
-            unless = "#result == null || #result.isEmpty()")
+    @Cacheable(cacheNames = CacheConfig.TEMPLATES_BY_CODE, key = "#code", unless = "#result == null")
     public Optional<DocumentTemplate> findByCode(String code) {
         return repository.findByCode(code).map(mapper::toDomain);
     }

@@ -3,12 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '@env/environment';
-import {
-  PagedModel,
-  TemplateExampleGuide,
-  TemplateExamplePayload,
-  TemplateResponse,
-} from '@core/models';
+import { PagedModel, TemplateExamplePayload, TemplateResponse } from '@core/models';
 import { TemplateApiService } from './template-api.service';
 
 describe('TemplateApiService', () => {
@@ -108,41 +103,6 @@ describe('TemplateApiService', () => {
 
     const result = await promise;
     expect(result).toEqual(mockPayload);
-  });
-
-  it('should fetch example guides and download sample file', async () => {
-    const mockGuides: TemplateExampleGuide[] = [
-      {
-        type: 'HTML',
-        engine: 'FreeMarker',
-        fileName: 'exemplo-email.html',
-        mediaType: 'text/html',
-        downloadUrl: '/api/v1/templates/examples/HTML/download',
-        summary: 'Template HTML',
-        syntaxRules: [],
-        sampleContent: '<p>${nome}</p>',
-        sampleData: { nome: 'Teste' },
-      },
-    ];
-
-    const guidesPromise = firstValueFrom(service.getExamples());
-    const guidesReq = httpMock.expectOne(`${baseUrl}/examples`);
-    expect(guidesReq.request.method).toBe('GET');
-    guidesReq.flush(mockGuides);
-    expect(await guidesPromise).toEqual(mockGuides);
-
-    const blob = new Blob(['<p>${nome}</p>'], { type: 'text/html' });
-    const downloadPromise = firstValueFrom(service.downloadExample('HTML', 'exemplo-email.html'));
-    const downloadReq = httpMock.expectOne(`${baseUrl}/examples/HTML/download`);
-    expect(downloadReq.request.method).toBe('GET');
-    expect(downloadReq.request.responseType).toBe('blob');
-    downloadReq.flush(blob, {
-      headers: { 'Content-Disposition': 'attachment; filename="exemplo-email.html"' },
-    });
-
-    const downloaded = await downloadPromise;
-    expect(downloaded.fileName).toBe('exemplo-email.html');
-    expect(downloaded.blob).toBe(blob);
   });
 
   it('should delete template by id', async () => {

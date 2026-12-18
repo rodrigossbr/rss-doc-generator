@@ -6,7 +6,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { firstValueFrom } from 'rxjs';
 import { TemplateExampleGuide } from '@core/models';
-import { TemplateApiService } from '@core/services';
+import { TemplateExampleApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
 import { ActionButtonComponent, EmptyStateComponent, TypeBadgeComponent } from '@shared';
 
@@ -28,14 +28,14 @@ import { ActionButtonComponent, EmptyStateComponent, TypeBadgeComponent } from '
 export class ExamplesPageComponent {
   protected readonly examplesResource = rxResource({
     defaultValue: [],
-    stream: () => this.templateApi.getExamples(),
+    stream: () => this.templateExampleApi.list(),
   });
 
   protected readonly examples = computed(() =>
     this.examplesResource.hasValue() ? this.examplesResource.value() : [],
   );
 
-  private readonly templateApi = inject(TemplateApiService);
+  private readonly templateExampleApi = inject(TemplateExampleApiService);
   private readonly snackBar = inject(MatSnackBar);
 
   constructor() {
@@ -58,7 +58,7 @@ export class ExamplesPageComponent {
   protected async downloadSample(guide: TemplateExampleGuide): Promise<void> {
     try {
       const file = await firstValueFrom(
-        this.templateApi.downloadExample(guide.type, guide.fileName),
+        this.templateExampleApi.download(guide.type, guide.fileName),
       );
       FileDownloadUtil.triggerBrowserDownload(file.blob, file.fileName);
     } catch (err) {

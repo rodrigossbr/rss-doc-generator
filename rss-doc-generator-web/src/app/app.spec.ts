@@ -1,6 +1,8 @@
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { IconButtonComponent } from '@shared';
 import { BehaviorSubject } from 'rxjs';
 import { App } from './app';
 
@@ -8,6 +10,8 @@ describe('App', () => {
   let breakpoint$: BehaviorSubject<BreakpointState>;
 
   beforeEach(async () => {
+    localStorage.removeItem('rss-doc-generator:theme');
+    document.documentElement.classList.remove('dark-theme');
     breakpoint$ = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
 
     await TestBed.configureTestingModule({
@@ -55,5 +59,27 @@ describe('App', () => {
     navLink?.click();
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  it('should toggle between light and dark themes via toolbar button', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const themeBtn = fixture.debugElement.query(By.directive(IconButtonComponent));
+    expect(themeBtn).toBeTruthy();
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(false);
+
+    themeBtn.triggerEventHandler('clicked', new MouseEvent('click'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
+
+    themeBtn.triggerEventHandler('clicked', new MouseEvent('click'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(false);
   });
 });

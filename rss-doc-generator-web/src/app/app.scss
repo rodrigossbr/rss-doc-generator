@@ -1,10 +1,18 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+@mixin m3-env-badge($palette) {
+  background-color: light-dark(#{map.get($palette, 90)}, #{map.get($palette, 30)});
+  color: light-dark(#{map.get($palette, 30)}, #{map.get($palette, 90)});
+}
+
 .app-shell {
   height: 100vh;
 }
 
 .app-sidenav {
   width: 260px;
-  background: #fff;
+  background: var(--app-card-bg);
   border-right: 1px solid var(--app-card-border);
   display: flex;
   flex-direction: column;
@@ -21,8 +29,8 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #2563eb, #0284c7);
-  color: #fff;
+  background: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
+  color: var(--mat-sys-on-primary);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -37,7 +45,7 @@
 .brand-title {
   font-weight: 700;
   font-size: 0.98rem;
-  color: #0f172a;
+  color: var(--app-text-primary);
 }
 
 .brand-subtitle {
@@ -55,11 +63,11 @@
   }
 
   a.nav-active {
-    background-color: #eff6ff;
-    color: #1d4ed8;
+    background-color: var(--app-nav-active-bg);
+    color: var(--app-nav-active-text);
 
     mat-icon {
-      color: #1d4ed8;
+      color: var(--app-nav-active-text);
     }
   }
 }
@@ -83,10 +91,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgb(255 255 255 / 92%);
+  background: var(--app-toolbar-bg);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--app-card-border);
-  color: #0f172a;
+  color: var(--app-text-primary);
 }
 
 .toolbar-title {
@@ -103,28 +111,28 @@
   letter-spacing: 0.05em;
 
   &.env-local {
-    background: #dbeafe;
-    color: #1d4ed8;
+    @include m3-env-badge(mat.$azure-palette);
   }
 
   &.env-dev {
-    background: #dcfce7;
-    color: #15803d;
+    @include m3-env-badge(mat.$green-palette);
   }
 
   &.env-hml {
-    background: #fef3c7;
-    color: #b45309;
+    @include m3-env-badge(mat.$orange-palette);
   }
 
   &.env-test {
-    background: #ede9fe;
-    color: #6d28d9;
+    @include m3-env-badge(mat.$violet-palette);
   }
 }
 
 .toolbar-spacer {
   flex: 1 1 auto;
+}
+
+.theme-toggle-btn {
+  margin-right: 8px;
 }
 
 .app-main {

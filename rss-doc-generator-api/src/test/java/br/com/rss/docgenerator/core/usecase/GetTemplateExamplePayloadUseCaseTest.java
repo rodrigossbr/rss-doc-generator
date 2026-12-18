@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
+import br.com.rss.docgenerator.core.domain.SampleLogoAsset;
 import br.com.rss.docgenerator.core.domain.TemplateExamplePayload;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
@@ -73,11 +74,14 @@ class GetTemplateExamplePayloadUseCaseTest {
                 .containsEntry("nome", "Exemplo nome")
                 .containsEntry("cnpj", "Exemplo cnpj");
         assertThat((Map<String, Object>) data.get("logo"))
-                .containsKeys("base64", "width", "height");
+                .containsEntry("base64", SampleLogoAsset.PNG_DATA_URI)
+                .containsEntry("width", 64)
+                .containsEntry("height", 64);
 
         List<Map<String, Object>> paginas = (List<Map<String, Object>>) data.get("paginas");
-        assertThat(paginas).hasSize(1);
-        assertThat(paginas.getFirst().get("titulo")).isEqualTo("Exemplo titulo");
+        assertThat(paginas).hasSize(2);
+        assertThat(paginas.get(0).get("titulo")).isEqualTo("Exemplo titulo 1");
+        assertThat(paginas.get(1).get("titulo")).isEqualTo("Exemplo titulo 2");
         assertThat((Map<String, Object>) paginas.getFirst().get("foto")).containsKey("base64");
 
         assertThat((List<String>) data.get("topicos")).containsExactly("Item 1", "Item 2");
@@ -136,9 +140,9 @@ class GetTemplateExamplePayloadUseCaseTest {
         TemplateExamplePayload payload = useCase.findById("tpl-complex", null);
         assertThat(payload.outputFormat()).isEqualTo(OutputFormat.DOCX);
         assertThat(payload.data().get("blocoFlag")).isEqualTo(true);
-        assertThat((List<Map<String, Object>>) payload.data().get("tabelaSimples")).hasSize(1);
-        assertThat((List<Map<String, Object>>) payload.data().get("tabelaComCampos")).hasSize(1);
-        assertThat((List<Map<String, Object>>) payload.data().get("listaComCampos")).hasSize(1);
+        assertThat((List<Map<String, Object>>) payload.data().get("tabelaSimples")).hasSize(2);
+        assertThat((List<Map<String, Object>>) payload.data().get("tabelaComCampos")).hasSize(2);
+        assertThat((List<Map<String, Object>>) payload.data().get("listaComCampos")).hasSize(2);
 
         DocumentTemplate emptyVars = DocumentTemplate.builder()
                 .id("tpl-empty")

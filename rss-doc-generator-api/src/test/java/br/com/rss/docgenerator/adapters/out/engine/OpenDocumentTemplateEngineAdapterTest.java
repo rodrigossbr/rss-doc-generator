@@ -3,17 +3,21 @@ package br.com.rss.docgenerator.adapters.out.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.rss.docgenerator.core.domain.SampleLogoAsset;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
+import br.com.rss.docgenerator.core.domain.enums.VariableKind;
 import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 
 class OpenDocumentTemplateEngineAdapterTest {
@@ -23,66 +27,80 @@ class OpenDocumentTemplateEngineAdapterTest {
     private final TemplateSampleGeneratorAdapter sampleGenerator = new TemplateSampleGeneratorAdapter();
 
     @Test
-    void shouldExtractVariablesAndRenderOdtWithXmlEscapingAndValidMimetypeEntry() throws Exception {
+    void shouldExtractVariablesAndRenderOdtWithValidXmlBeforeAndAfterRendering() throws Exception {
         byte[] sampleOdt = sampleGenerator.generateSampleFile(TemplateType.ODT);
+        assertAllXmlEntriesWellFormed(sampleOdt);
 
         List<TemplateVariable> variables = adapter.extractVariables(TemplateType.ODT, sampleOdt);
         assertThat(variables).extracting(TemplateVariable::name)
-                .contains("numero", "orgao", "interessado", "assunto", "itens");
+                .contains("logo", "titulo", "textoCentral", "numero", "orgao", "interessado",
+                        "itens", "lista", "listaPaginas");
+        assertThat(variables).filteredOn(v -> "logo".equals(v.name()))
+                .extracting(TemplateVariable::kind)
+                .containsExactly(VariableKind.IMAGE);
 
-        byte[] rendered = adapter.render(TemplateType.ODT, sampleOdt, Map.of(
-                "numero", "042/2026",
-                "orgao", "Secretaria de Fazenda & Planejamento",
-                "interessado", "Diretoria <Geral>",
-                "assunto", "Prestação de Contas",
-                "itens", List.of(
-                        Map.of("descricao", "Licença Livre", "valor", "R$ 0,00")
-                )));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("logo", Map.of("base64", SampleLogoAsset.PNG_DATA_URI, "width", 64, "height", 64));
+        data.put("titulo", "Certidão & Relatório");
+        data.put("textoCentral", "Texto no centro");
+        data.put("numero", "042/2026");
+        data.put("orgao", "Secretaria de Fazenda & Planejamento");
+        data.put("interessado", "Diretoria <Geral>");
+        data.put("itens", List.of(Map.of("descricao", "Licença Livre", "valor", "R$ 0,00")));
+        data.put("lista", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
+                "titulo", "Trecho 1", "texto", "Texto 1")));
+        data.put("listaPaginas", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
+                "titulo", "Página 1", "texto", "Texto Pag 1")));
 
-        String contentXml = null;
-        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(rendered))) {
-            ZipEntry firstEntry = zis.getNextEntry();
-            assertThat(firstEntry).isNotNull();
-            assertThat(firstEntry.getName()).isEqualTo("mimetype");
-            assertThat(firstEntry.getMethod()).isEqualTo(ZipEntry.STORED);
-            assertThat(new String(zis.readAllBytes(), StandardCharsets.UTF_8))
-                    .isEqualTo("application/vnd.oasis.opendocument.text");
+        byte[] rendered = adapter.render(TemplateType.ODT, sampleOdt, data);
+        assertAllXmlEntriesWellFormed(rendered);
 
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                if ("content.xml".equals(entry.getName())) {
-                    contentXml = new String(zis.readAllBytes(), StandardCharsets.UTF_8);
-                }
-            }
-        }
-
-        assertThat(contentXml).isNotNull();
+        String contentXml = extractContentXmlAndAssertMimetype(rendered, "application/vnd.oasis.opendocument.text");
         assertThat(contentXml).contains("Secretaria de Fazenda &amp; Planejamento");
         assertThat(contentXml).contains("Diretoria &lt;Geral&gt;");
         assertThat(contentXml).contains("Licença Livre");
+        assertThat(contentXml).contains("<office:binary-data>" + SampleLogoAsset.PNG_BASE64 + "</office:binary-data>");
     }
 
     @Test
-    void shouldExtractVariablesAndRenderOdsSpreadsheet() throws Exception {
+    void shouldExtractVariablesAndRenderOdsSpreadsheetWithValidXmlBeforeAndAfterRendering() throws Exception {
         byte[] sampleOds = sampleGenerator.generateSampleFile(TemplateType.ODS);
+        assertAllXmlEntriesWellFormed(sampleOds);
 
         List<TemplateVariable> variables = adapter.extractVariables(TemplateType.ODS, sampleOds);
         assertThat(variables).extracting(TemplateVariable::name)
-                .contains("orgao", "exercicio", "itens");
+                .contains("logo", "titulo", "textoCentral", "orgao", "exercicio", "itens", "lista", "listaPaginas");
 
-        byte[] rendered = adapter.render(TemplateType.ODS, sampleOds, Map.of(
-                "orgao", "Secretaria de Educação",
-                "exercicio", "2026",
-                "itens", List.of(
-                        Map.of("rubrica", "Serviço A & B", "valor", "1500.00")
-                )));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("logo", SampleLogoAsset.PNG_DATA_URI);
+        data.put("titulo", "Balancete");
+        data.put("textoCentral", "Resumo");
+        data.put("orgao", "Secretaria de Educação");
+        data.put("exercicio", "2026");
+        data.put("itens", List.of(Map.of("rubrica", "Serviço A & B", "valor", "1500.00")));
+        data.put("lista", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
+                "titulo", "Trecho 1", "texto", "Texto 1")));
+        data.put("listaPaginas", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
+                "titulo", "Página 1", "texto", "Texto Pag 1")));
 
+        byte[] rendered = adapter.render(TemplateType.ODS, sampleOds, data);
+        assertAllXmlEntriesWellFormed(rendered);
+
+        String contentXml = extractContentXmlAndAssertMimetype(
+                rendered, "application/vnd.oasis.opendocument.spreadsheet");
+        assertThat(contentXml).contains("Secretaria de Educação");
+        assertThat(contentXml).contains("Serviço A &amp; B");
+        assertThat(contentXml).contains("<office:binary-data>" + SampleLogoAsset.PNG_BASE64 + "</office:binary-data>");
+    }
+
+    private String extractContentXmlAndAssertMimetype(byte[] zipBytes, String expectedMime) throws Exception {
         String contentXml = null;
-        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(rendered))) {
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
             ZipEntry firstEntry = zis.getNextEntry();
             assertThat(firstEntry).isNotNull();
             assertThat(firstEntry.getName()).isEqualTo("mimetype");
             assertThat(firstEntry.getMethod()).isEqualTo(ZipEntry.STORED);
+            assertThat(new String(zis.readAllBytes(), StandardCharsets.UTF_8)).isEqualTo(expectedMime);
 
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
@@ -91,10 +109,22 @@ class OpenDocumentTemplateEngineAdapterTest {
                 }
             }
         }
-
         assertThat(contentXml).isNotNull();
-        assertThat(contentXml).contains("Secretaria de Educação");
-        assertThat(contentXml).contains("Serviço A &amp; B");
+        return contentXml;
+    }
+
+    private void assertAllXmlEntriesWellFormed(byte[] zipBytes) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (!entry.isDirectory() && entry.getName().endsWith(".xml")) {
+                    byte[] xmlBytes = zis.readAllBytes();
+                    factory.newDocumentBuilder().parse(new ByteArrayInputStream(xmlBytes));
+                }
+            }
+        }
     }
 
     @Test

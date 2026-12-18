@@ -24,8 +24,8 @@
 
 .engine-chip {
   font-size: 0.82rem;
-  color: #475569;
-  background: #f1f5f9;
+  color: var(--app-text-secondary);
+  background: var(--app-chip-bg);
   padding: 3px 10px;
   border-radius: 6px;
   font-weight: 500;
@@ -33,7 +33,7 @@
 
 .guide-summary {
   margin: 0;
-  color: #334155;
+  color: var(--app-text-secondary);
   max-width: 720px;
   line-height: 1.5;
 }
@@ -41,7 +41,7 @@
 h3 {
   margin: 0 0 12px;
   font-size: 0.98rem;
-  color: #0f172a;
+  color: var(--app-text-primary);
 }
 
 .rules-grid {
@@ -57,20 +57,20 @@ h3 {
   gap: 6px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--app-subtle-bg);
+  border: 1px solid var(--app-card-border);
 }
 
 .rule-syntax {
   font-size: 0.82rem;
-  color: #1d4ed8;
+  color: var(--app-accent-strong);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .rule-desc {
   font-size: 0.84rem;
-  color: #475569;
+  color: var(--app-text-muted);
   line-height: 1.4;
 }
 
@@ -97,7 +97,7 @@ h3 {
   h4 {
     margin: 0;
     font-size: 0.9rem;
-    color: #1e293b;
+    color: var(--app-text-primary);
   }
 }
 
@@ -105,8 +105,8 @@ h3 {
   margin: 0;
   padding: 14px;
   border-radius: 10px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--app-code-bg);
+  color: var(--app-code-text);
   font-size: 0.8rem;
   line-height: 1.5;
   max-height: 420px;

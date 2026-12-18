@@ -19,9 +19,6 @@ import br.com.rss.docgenerator.adapters.in.rest.mappers.TemplateRestMapper;
 import br.com.rss.docgenerator.adapters.in.rest.request.UploadTemplateRequest;
 import br.com.rss.docgenerator.config.web.RequestCorrelationFilter;
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
-import br.com.rss.docgenerator.core.domain.TemplateExampleFile;
-import br.com.rss.docgenerator.core.domain.TemplateExampleGuide;
-import br.com.rss.docgenerator.core.domain.TemplateExampleGuide.SyntaxRule;
 import br.com.rss.docgenerator.core.domain.TemplateExamplePayload;
 import br.com.rss.docgenerator.core.domain.TemplateFileDownload;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
@@ -32,7 +29,6 @@ import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
 import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
 import br.com.rss.docgenerator.core.ports.in.DeleteTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetTemplateExamplePayloadInputPort;
-import br.com.rss.docgenerator.core.ports.in.GetTemplateExamplesInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.in.UpdateTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.in.UploadTemplateInputPort;
@@ -70,9 +66,6 @@ class TemplateControllerMvcTest {
     private GetTemplateExamplePayloadInputPort getTemplateExamplePayloadUseCase;
 
     @Mock
-    private GetTemplateExamplesInputPort getTemplateExamplesUseCase;
-
-    @Mock
     private DeleteTemplateInputPort deleteTemplateUseCase;
 
     private TemplateRestMapper mapper;
@@ -86,7 +79,6 @@ class TemplateControllerMvcTest {
                 updateTemplateUseCase,
                 getTemplateUseCase,
                 getTemplateExamplePayloadUseCase,
-                getTemplateExamplesUseCase,
                 deleteTemplateUseCase,
                 mapper);
 
@@ -171,18 +163,6 @@ class TemplateControllerMvcTest {
                 "contrato.docx", TemplateType.DOCX.getMediaType(), -1,
                 new ByteArrayInputStream("docx".getBytes(StandardCharsets.UTF_8))));
 
-        TemplateExampleGuide guide = new TemplateExampleGuide(
-                TemplateType.JSON, "FreeMarker", "exemplo.json", "application/json",
-                "Resumo", List.of(new SyntaxRule("${x}", "Desc")), "{}", Map.of("x", 1));
-        when(getTemplateExamplesUseCase.findAll()).thenReturn(List.of(guide));
-        when(getTemplateExamplesUseCase.findByType(TemplateType.JSON)).thenReturn(guide);
-        when(getTemplateExamplesUseCase.downloadByType(TemplateType.JSON)).thenReturn(
-                new TemplateExampleFile(
-                        TemplateType.JSON,
-                        "exemplo.json",
-                        "application/json",
-                        "{}".getBytes(StandardCharsets.UTF_8)));
-
         TemplateExamplePayload payload = new TemplateExamplePayload(
                 "tpl-1", "contrato", OutputFormat.PDFA, "contrato", false, Map.of("cliente", "Ana"));
         when(getTemplateExamplePayloadUseCase.findById(eq("tpl-1"), any())).thenReturn(payload);
@@ -208,18 +188,6 @@ class TemplateControllerMvcTest {
         mockMvc.perform(get("/api/v1/templates/tpl-unknown-size/download"))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist(HttpHeaders.CONTENT_LENGTH));
-
-        mockMvc.perform(get("/api/v1/templates/examples"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].downloadUrl").value("/api/v1/templates/examples/JSON/download"));
-
-        mockMvc.perform(get("/api/v1/templates/examples/JSON"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("JSON"));
-
-        mockMvc.perform(get("/api/v1/templates/examples/JSON/download"))
-                .andExpect(status().isOk())
-                .andExpect(content().bytes("{}".getBytes(StandardCharsets.UTF_8)));
 
         mockMvc.perform(get("/api/v1/templates/tpl-1/example-payload").param("outputFormat", "PDFA"))
                 .andExpect(status().isOk())
@@ -259,11 +227,6 @@ class TemplateControllerMvcTest {
                         }))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("O arquivo do template enviado não pode estar vazio."));
-
-        mockMvc.perform(get("/api/v1/templates/examples/INVALID_FORMAT"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Parâmetro Inválido"))
-                .andExpect(jsonPath("$.detail", org.hamcrest.Matchers.containsString("ODT")));
 
         MultipartFile brokenFile = mock(MultipartFile.class);
         when(brokenFile.getBytes()).thenThrow(new IOException("read error"));

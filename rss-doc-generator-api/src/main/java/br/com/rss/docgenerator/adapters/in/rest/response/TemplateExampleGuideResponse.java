@@ -20,7 +20,7 @@ public record TemplateExampleGuideResponse(
         String mediaType,
 
         @Schema(description = "Endpoint para download direto de um arquivo de template de exemplo funcional.",
-                example = "/api/v1/templates/examples/DOCX/download")
+                example = "/api/v1/template-examples/DOCX/download")
         String downloadUrl,
 
         @Schema(description = "Resumo de uso e capacidades do formato.")

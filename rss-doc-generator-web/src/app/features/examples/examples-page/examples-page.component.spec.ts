@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
 import { TemplateExampleGuide } from '@core/models';
-import { TemplateApiService } from '@core/services';
+import { TemplateExampleApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
 import { ActionButtonComponent } from '@shared';
 import { Subject, of, throwError } from 'rxjs';
@@ -16,7 +16,7 @@ describe('ExamplesPageComponent', () => {
       engine: 'FreeMarker',
       fileName: 'exemplo.html',
       mediaType: 'text/html',
-      downloadUrl: '/api/v1/templates/examples/HTML/download',
+      downloadUrl: '/api/v1/template-examples/HTML/download',
       summary: 'Template HTML para e-mails.',
       syntaxRules: [{ syntax: '${cliente}', description: 'Nome do cliente' }],
       sampleContent: '<h1>Olá ${cliente}</h1>',
@@ -27,7 +27,7 @@ describe('ExamplesPageComponent', () => {
       engine: 'Poi-tl',
       fileName: 'exemplo.docx',
       mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      downloadUrl: '/api/v1/templates/examples/DOCX/download',
+      downloadUrl: '/api/v1/template-examples/DOCX/download',
       summary: 'Template binário Word.',
       syntaxRules: [{ syntax: '{{cliente}}', description: 'Nome do cliente' }],
       sampleContent: null,
@@ -48,10 +48,10 @@ describe('ExamplesPageComponent', () => {
       imports: [ExamplesPageComponent],
       providers: [
         {
-          provide: TemplateApiService,
+          provide: TemplateExampleApiService,
           useValue: {
-            getExamples: getExamplesSpy,
-            downloadExample: downloadExampleSpy,
+            list: getExamplesSpy,
+            download: downloadExampleSpy,
           },
         },
       ],

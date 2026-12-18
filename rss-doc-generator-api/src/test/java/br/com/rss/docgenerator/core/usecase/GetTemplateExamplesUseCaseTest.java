@@ -14,15 +14,11 @@ import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.validator.TemplateFileValidator;
 import br.com.rss.docgenerator.core.validator.TemplateFileValidator.TemplateFileValidationContext;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.util.Base64;
-import java.util.LinkedHashMap;
+import java.io.ByteArrayInputStream;
 import java.util.List;
 import java.util.Map;
-import javax.imageio.ImageIO;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.junit.jupiter.api.Test;
 
 class GetTemplateExamplesUseCaseTest {
@@ -37,7 +33,8 @@ class GetTemplateExamplesUseCaseTest {
             new OpenDocumentTemplateEngineAdapter(textEngine);
 
     @Test
-    void shouldReturnGuidesForAllNineSupportedTemplateTypes() {
+    @SuppressWarnings("unchecked")
+    void shouldReturnGuidesForAllNineSupportedTemplateTypesWithListaAndListaPaginas() {
         List<TemplateExampleGuide> guides = useCase.findAll();
 
         assertThat(guides).extracting(TemplateExampleGuide::type)
@@ -57,14 +54,27 @@ class GetTemplateExamplesUseCaseTest {
             assertThat(guide.engine()).isNotBlank();
             assertThat(guide.fileName()).endsWith("." + guide.type().getExtension());
             assertThat(guide.syntaxRules()).isNotEmpty();
-            assertThat(guide.sampleData()).isNotEmpty();
+
+            Map<String, Object> sampleData = guide.sampleData();
+            assertThat(sampleData).containsKeys("logo", "titulo", "textoCentral", "itens", "lista", "listaPaginas");
+            assertThat((List<?>) sampleData.get("itens")).isNotEmpty();
+
+            List<Map<String, Object>> lista = (List<Map<String, Object>>) sampleData.get("lista");
+            assertThat(lista).as("Lista sequencial não vazia em %s", guide.type()).isNotEmpty();
+            for (Map<String, Object> entry : lista) {
+                assertThat(entry).containsKeys("logo", "titulo", "texto");
+            }
+
+            List<Map<String, Object>> listaPaginas = (List<Map<String, Object>>) sampleData.get("listaPaginas");
+            assertThat(listaPaginas).as("Lista de páginas não vazia em %s", guide.type()).isNotEmpty();
+            for (Map<String, Object> entry : listaPaginas) {
+                assertThat(entry).containsKeys("logo", "titulo", "texto");
+            }
         }
     }
 
     @Test
-    void shouldGenerateValidDownloadableSampleFilesThatExtractAndRenderSuccessfully() throws Exception {
-        String realPngDataUri = "data:image/png;base64," + createSamplePngBase64();
-
+    void shouldGenerateValidDownloadableSampleFilesThatExtractAndRenderDirectlyWithSampleData() throws Exception {
         for (TemplateType type : TemplateType.values()) {
             TemplateExampleGuide guide = useCase.findByType(type);
             TemplateExampleFile file = useCase.downloadByType(type);
@@ -85,34 +95,26 @@ class GetTemplateExamplesUseCaseTest {
                     .isNotEmpty();
 
             byte[] rendered = switch (type) {
-                case DOCX -> {
-                    Map<String, Object> docxData = new LinkedHashMap<>(guide.sampleData());
-                    docxData.put("logo", realPngDataUri);
-                    docxData.put("paginas", List.of(
-                            Map.of("titulo", "Anexo 1", "foto", realPngDataUri)
-                    ));
-                    yield wordEngine.render(file.content(), docxData);
-                }
+                case DOCX -> wordEngine.render(file.content(), guide.sampleData());
                 case XLSX -> excelEngine.render(file.content(), guide.sampleData());
                 case ODT, ODS -> openDocumentEngine.render(type, file.content(), guide.sampleData());
                 case HTML, XML, JSON, CSV, TXT -> textEngine.render(type, file.content(), guide.sampleData());
             };
             assertThat(rendered)
-                    .as("Documento renderizado para o exemplo %s", type)
+                    .as("Documento renderizado diretamente com sampleData para %s", type)
                     .isNotEmpty();
-        }
-    }
 
-    private String createSamplePngBase64() throws Exception {
-        BufferedImage image = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g2d = image.createGraphics();
-        g2d.setColor(Color.DARK_GRAY);
-        g2d.fillRect(0, 0, 10, 10);
-        g2d.dispose();
-
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            ImageIO.write(image, "png", baos);
-            return Base64.getEncoder().encodeToString(baos.toByteArray());
+            if (type == TemplateType.DOCX) {
+                try (XWPFDocument renderedDoc = new XWPFDocument(new ByteArrayInputStream(rendered))) {
+                    assertThat(renderedDoc.getTables()).hasSize(1);
+                    XWPFTable renderedTable = renderedDoc.getTables().getFirst();
+                    // 1 linha de cabeçalho + 2 linhas de dados (sem linha em branco)
+                    assertThat(renderedTable.getNumberOfRows()).isEqualTo(3);
+                    assertThat(renderedTable.getRow(0).getCell(0).getText()).isEqualTo("Produto");
+                    assertThat(renderedTable.getRow(1).getCell(0).getText()).isEqualTo("Consultoria Técnica");
+                    assertThat(renderedTable.getRow(2).getCell(0).getText()).isEqualTo("Suporte Mensal");
+                }
+            }
         }
     }
 }

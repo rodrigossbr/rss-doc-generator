@@ -25,7 +25,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -112,7 +111,7 @@ public class DocumentController {
 
     private ResponseEntity<Resource> buildStreamResponse(GeneratedDocument document) {
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType(document.contentType()));
+        headers.setContentType(DownloadMediaTypeResolver.resolveForAttachment(document.contentType()));
         headers.setContentDisposition(ContentDisposition.attachment()
                 .filename(document.fileName(), StandardCharsets.UTF_8)
                 .build());

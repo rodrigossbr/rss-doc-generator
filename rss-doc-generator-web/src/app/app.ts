@@ -1,5 +1,5 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
@@ -8,7 +8,9 @@ import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ThemeStoreService } from '@core/services';
 import { environment } from '@env/environment';
+import { IconButtonComponent } from '@shared';
 
 interface NavItem {
   label: string;
@@ -28,6 +30,7 @@ interface NavItem {
     MatIconModule,
     MatButtonModule,
     MatDividerModule,
+    IconButtonComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -35,6 +38,7 @@ interface NavItem {
 })
 export class App {
   protected readonly isHandset = signal(false);
+  protected readonly isDarkTheme = computed(() => this.themeStore.isDark());
   protected readonly envBadge = environment.production ? null : environment.name.toUpperCase();
   protected readonly envClass = `env-badge env-${environment.name}`;
   protected readonly swaggerUrl = environment.swaggerUrl;
@@ -47,6 +51,7 @@ export class App {
   ];
 
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly themeStore = inject(ThemeStoreService);
 
   constructor() {
     this.breakpointObserver
@@ -55,5 +60,9 @@ export class App {
       .subscribe((result) => {
         this.isHandset.set(result.matches);
       });
+  }
+
+  protected toggleTheme(): void {
+    this.themeStore.toggle();
   }
 }

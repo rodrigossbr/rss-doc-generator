@@ -1,8 +1,10 @@
 <div align="center">
   <h1>RSS Document Generator</h1>
-  <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, JSON, CSV e TXT)</strong></p>
+  <p><strong>Full-stack multi-format platform for template management and dynamic document generation (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, JSON, CSV, and TXT)</strong></p>
 
-  [![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=flat-square)](#)
+  <p><a href="./README.pt-br.md">Leia em Português (PT-BR)</a></p>
+
+  [![Status](https://img.shields.io/badge/Status-In%20Development-yellow?style=flat-square)](#)
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
@@ -16,127 +18,128 @@
 ---
 
 > [!WARNING]
-> **Projeto em desenvolvimento ativo (WIP):** este repositório ainda está em fase de desenvolvimento e validação. Embora possua testes unitários automatizados, o fluxo completo ainda não passou por testes end-to-end em ambiente real/produção e pode sofrer alterações sem aviso prévio.
+> **Active development (WIP):** this repository is still under active development and validation. Although it includes automated unit tests, the full end-to-end flow has not yet been validated in a production environment and may change without prior notice.
 
-O **RSS Document Generator** é um monorepo full-stack projetado para cadastro de templates corporativos com **extração automática de variáveis**, geração dinâmica em **streaming binário**, suporte a **imagens em Base64**, **listagens que geram páginas dinâmicas**, **histórico opcional auditável** no MongoDB GridFS e **interface web moderna** em Angular 22 + Angular Material (Material Design 3).
+**RSS Document Generator** is a full-stack monorepo designed for managing enterprise document templates with **automatic variable extraction**, dynamic **binary streaming** generation, **Base64 image embedding**, **sequential and per-page dynamic lists**, optional **auditable history** stored in MongoDB GridFS, and a **modern web interface** built with Angular 22 + Angular Material (Material Design 3 with light/dark theme persisted via `@rssbr/state-store`).
 
 ---
 
-## Visão Geral da Arquitetura
+## Architecture Overview
 
 ```mermaid
 flowchart LR
-    User["Navegador"] --> Web["rss-doc-generator-web\nAngular 22 + Material 3\n(Nginx :4200)"]
+    User["Browser"] --> Web["rss-doc-generator-web\nAngular 22 + Material 3\n(Nginx :4200)"]
     Web -- "/api/v1/*" --> Api["rss-doc-generator-api\nSpring Boot 4 + Java 26\n(Hexagonal :8080)"]
-    Api --> Mongo[("MongoDB 8 + GridFS\nTemplates e Histórico")]
+    Api --> Mongo[("MongoDB 8 + GridFS\nTemplates & History")]
     Api -- "Office / HTML -> PDF / PDF/A" --> Gotenberg["Gotenberg 8\n(LibreOffice + Chromium :3000)"]
 ```
 
 ---
 
-## Estrutura do Monorepo
+## Monorepo Structure
 
-| Módulo | Responsabilidade | Principais Recursos | Documentação |
+| Module | Responsibility | Key Features | Documentation |
 | :--- | :--- | :--- | :--- |
-| [`rss-doc-generator-api`](./rss-doc-generator-api) | API REST (18 endpoints) | Arquitetura Hexagonal, extração de variáveis, POI-TL, JXLS, FreeMarker, conversão PDF via Gotenberg, GridFS streaming, paginação Spring, OpenAPI/Swagger | [README da API](./rss-doc-generator-api/README.md) |
-| [`rss-doc-generator-web`](./rss-doc-generator-web) | Interface Web SPA | Standalone + Zoneless + Signals + Signal Forms (`FormValueControl`), `rxResource`, `linkedSignal`, componentes encapsulados em `shared/`, Material 3 | [README do Web](./rss-doc-generator-web/README.md) |
-| [`docker-compose.yml`](./docker-compose.yml) | Orquestração Full-Stack | Sobe `mongodb`, `gotenberg`, `rss-doc-generator-api` e `rss-doc-generator-web` com healthchecks e volume persistente | — |
+| [`rss-doc-generator-api`](./rss-doc-generator-api) | REST API (18 endpoints) | Hexagonal Architecture, variable extraction, POI-TL, JXLS, FreeMarker, PDF conversion via Gotenberg, GridFS streaming, Spring pagination, OpenAPI/Swagger | [API README](./rss-doc-generator-api/README.md) |
+| [`rss-doc-generator-web`](./rss-doc-generator-web) | Web SPA Interface | Standalone + Zoneless + Signals + Signal Forms (`FormValueControl`), `rxResource`, `linkedSignal`, Material 3 light/dark theme (`@rssbr/state-store`), encapsulated components under `shared/` | [Web README](./rss-doc-generator-web/README.md) |
+| [`docker-compose.yml`](./docker-compose.yml) | Full-Stack Orchestration | Runs `mongodb`, `gotenberg`, `rss-doc-generator-api`, and `rss-doc-generator-web` with healthchecks and persistent volumes | — |
 
 ```text
 rss-doc-generator/
 ├── README.md
+├── README.pt-br.md
 ├── LICENSE
-├── docker-compose.yml          # Stack completa (MongoDB + Gotenberg + API + Web)
-├── rss-doc-generator-api/      # Backend Spring Boot 4 / Java 26 (Arquitetura Hexagonal)
-└── rss-doc-generator-web/      # Frontend Angular 22.3.3 / Angular Material (M3)
+├── docker-compose.yml          # Full stack (MongoDB + Gotenberg + API + Web)
+├── rss-doc-generator-api/      # Spring Boot 4 / Java 26 Backend (Hexagonal Architecture)
+└── rss-doc-generator-web/      # Angular 22.3.3 / Angular Material (M3) Frontend
 ```
 
 ---
 
-## Stack & Tecnologias
+## Tech Stack
 
-| Camada | Tecnologias | Versões |
+| Layer | Technologies | Versions |
 | :--- | :--- | :--- |
 | **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
-| **Motores de Documento** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b e PDF/UA) | Gotenberg 8 |
-| **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
-| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15 (99% linhas / 100% classes), Checkstyle estrito (API) • Vitest + cobertura V8 (100% linhas / 99,7% statements), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 125 testes API + 76 testes Web |
-| **Banco & Infraestrutura** | MongoDB + GridFS, Docker Multi-stage, Docker Compose, Nginx 1.27 (SPA + proxy `/api/`) | MongoDB 8 / Nginx 1.27 |
+| **Document Engines** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b, and PDF/UA) | Gotenberg 8 |
+| **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), `@rssbr/state-store`, TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
+| **Quality & Testing** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15, strict Checkstyle (API) • Vitest + V8 coverage (100% lines), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 129 API tests + 81 Web tests |
+| **Database & Infra** | MongoDB + GridFS, Multi-stage Docker, Docker Compose, Nginx 1.27 (SPA + `/api/` proxy) | MongoDB 8 / Nginx 1.27 |
 
 ---
 
-## Formatos Suportados
+## Supported Formats
 
-> **Pronto para governo e arquivamento legal:** suporte nativo a **PDF/A-2b (ISO 19005-2)**, acessibilidade **PDF/UA (ISO 14289)**, padrões abertos **ODT/ODS (ISO/IEC 26300 / e-PING)**, **JSON** validado para portais de Dados Abertos e **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + quebra de linha (`LF`, `CRLF`)** configuráveis para integração com sistemas legados e Excel.
+> **Government & long-term archiving ready:** native support for **PDF/A-2b (ISO 19005-2)**, **PDF/UA accessibility (ISO 14289)**, open standards **ODT/ODS (ISO/IEC 26300 / e-PING)**, validated **JSON** for Open Data portals, and configurable **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + line endings (`LF`, `CRLF`)** for legacy system and Excel integration.
 
-| Template (Entrada) | Motor | Saída Suportada | Destaques |
+| Template (Input) | Engine | Supported Output | Highlights |
 | :--- | :--- | :--- | :--- |
-| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Texto, imagens em Base64 (`{{@logo}}`), tabelas dinâmicas e blocos multi-página (`{{?paginas}}...{{/paginas}}`) |
-| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | Padrão aberto ISO/IEC 26300 (LibreOffice Writer / e-PING) com auto-escape XML |
-| **Excel (`.xlsx`)** | JXLS | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Preserva estilos/fórmulas, listas `jx:each`, múltiplas abas `multisheet` e exportação PDF via LibreOffice |
-| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | Planilha aberta ISO/IEC 26300 (LibreOffice Calc / e-PING) com repetição de linhas |
-| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | E-mails (auto-escape XSS) e geração de PDFs/certidões fiéis a CSS/Flex/Grid via Chromium |
-| **XML (`.xml`)** | FreeMarker | `XML` | Integrações entre serviços (NF-e, eSocial, SOAP), com auto-escape XML válido e charset/CRLF configurável |
-| **JSON (`.json`)** | FreeMarker + Jackson 3 | `JSON` | Portais de Dados Abertos e integrações REST, com validação sintática JSON automática na saída |
-| **CSV (`.csv`)** | FreeMarker | `CSV` | Exportação tabular com suporte a `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252` e `CRLF` |
-| **TXT (`.txt`)** | FreeMarker | `TXT` | Relatórios simples, mensagens e arquivos posicionais (CNAB/SPED) com encoding e `CRLF` configuráveis |
+| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Text, Base64 images (`{{@logo}}`), dynamic tables, sequential `lista`, and page-break `listaPaginas` |
+| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | ISO/IEC 26300 open standard (LibreOffice Writer / e-PING) with XML-valid `[#list]` syntax and `${@logo}` images |
+| **Excel (`.xlsx`)** | JXLS | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Preserves styles/formulas, `jx:each` lists, `multisheet` tabs, and PDF export via LibreOffice |
+| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | ISO/IEC 26300 open spreadsheet (LibreOffice Calc / e-PING) with row and sheet repetition |
+| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | Emails (XSS auto-escape) and pixel-accurate CSS/Flex/Grid PDFs via Chromium |
+| **XML (`.xml`)** | FreeMarker | `XML` | Service integrations (NF-e, eSocial, SOAP) with valid XML auto-escape and configurable charset/CRLF |
+| **JSON (`.json`)** | FreeMarker + Jackson 3 | `JSON` | Open Data portals and REST integrations with automatic output JSON syntax validation |
+| **CSV (`.csv`)** | FreeMarker | `CSV` | Tabular export supporting `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252`, and `CRLF` |
+| **TXT (`.txt`)** | FreeMarker | `TXT` | Plain-text reports, messages, and fixed-width files (CNAB/SPED) with configurable encoding and `CRLF` |
 
 ---
 
-## Como Executar
+## Getting Started
 
-### Opção 1 — Stack Completa com Docker Compose (Recomendado para testar tudo)
+### Option 1 — Full Stack with Docker Compose (Recommended)
 
-Requer apenas **Docker** e **Docker Compose**:
+Requires only **Docker** and **Docker Compose**:
 
 ```bash
 docker compose up --build
 ```
 
-Para rodar em segundo plano:
+Run in detached mode:
 
 ```bash
 docker compose up -d --build
 ```
 
-Para parar os containers (ou remover também o volume do MongoDB com `-v`):
+Stop containers (or also remove the MongoDB volume with `-v`):
 
 ```bash
 docker compose down
-# ou limpando os dados do MongoDB:
+# or clean MongoDB data:
 docker compose down -v
 ```
 
-> **Variáveis opcionais:** você pode customizar portas e credenciais via variáveis de ambiente (`WEB_PORT`, `API_PORT`, `MONGO_PORT`, `GOTENBERG_PORT`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_DB`, `SWAGGER_ENABLED`, `WEB_BUILD_CONFIG`). Por padrão, o frontend fica em `http://localhost:4200` e a API em `http://localhost:8080`.
+> **Optional environment variables:** customize ports and credentials via `WEB_PORT`, `API_PORT`, `MONGO_PORT`, `GOTENBERG_PORT`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_DB`, `SWAGGER_ENABLED`, and `WEB_BUILD_CONFIG`. By default, the frontend runs on `http://localhost:4200` and the API on `http://localhost:8080`.
 
 ---
 
-### Opção 2 — Execução Local para Desenvolvimento
+### Option 2 — Local Development Setup
 
-#### Pré-requisitos
+#### Prerequisites
 - **Java JDK 26**
-- **Node.js `^22.22.3` ou `^24.15.0`+** e **npm 10+**
-- **Docker & Docker Compose** (para MongoDB e Gotenberg)
+- **Node.js `^22.22.3` or `^24.15.0`+** and **npm 10+**
+- **Docker & Docker Compose** (for MongoDB and Gotenberg)
 
-#### 1. Subindo a API (`rss-doc-generator-api`)
+#### 1. Start the API (`rss-doc-generator-api`)
 
 ```bash
 cd rss-doc-generator-api
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-No Windows (PowerShell):
+On Windows (PowerShell):
 
 ```powershell
 cd rss-doc-generator-api
 .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'
 ```
 
-> Com o perfil `local`, o `spring-boot-docker-compose` sobe automaticamente o **MongoDB** e o **Gotenberg**. Se preferir subir apenas a infraestrutura manualmente pela raiz, rode `docker compose up -d mongodb gotenberg`.
+> With the `local` profile, `spring-boot-docker-compose` automatically starts **MongoDB** and **Gotenberg**. If you prefer starting only infrastructure manually from the root folder, run `docker compose up -d mongodb gotenberg`.
 
-#### 2. Subindo o Frontend (`rss-doc-generator-web`)
+#### 2. Start the Frontend (`rss-doc-generator-web`)
 
-Em outro terminal:
+In another terminal:
 
 ```bash
 cd rss-doc-generator-web
@@ -146,65 +149,72 @@ npm start
 
 ---
 
-## Ambientes Configurados
+## Configured Environments
 
-Os dois projetos compartilham os mesmos 5 perfis de ambiente:
+Both applications share the same 5 environment profiles:
 
-| Ambiente | API (`SPRING_PROFILES_ACTIVE`) | Web (`--configuration=...`) | Uso |
+| Environment | API (`SPRING_PROFILES_ACTIVE`) | Web (`--configuration=...`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| **`local`** | `application-local.yaml` | `environment.local.ts` | Desenvolvimento na máquina local (`localhost:8080` / `localhost:4200`) |
-| **`dev`** | `application-dev.yaml` | `environment.dev.ts` | Ambiente compartilhado de desenvolvimento (`/api/v1`) |
-| **`hml`** | `application-hml.yaml` | `environment.hml.ts` | Ambiente de homologação (`/api/v1`) |
-| **`test`** | `application-test.yaml` | `environment.test.ts` | Execução de testes automatizados (JUnit / Vitest) |
-| **`prod`** | `application-prod.yaml` | `environment.prod.ts` | Produção otimizada (Swagger desabilitado por padrão) |
+| **`local`** | `application-local.yaml` | `environment.local.ts` | Local machine development (`localhost:8080` / `localhost:4200`) |
+| **`dev`** | `application-dev.yaml` | `environment.dev.ts` | Shared development environment (`/api/v1`) |
+| **`hml`** | `application-hml.yaml` | `environment.hml.ts` | Staging / QA environment (`/api/v1`) |
+| **`test`** | `application-test.yaml` | `environment.test.ts` | Automated test execution (JUnit / Vitest) |
+| **`prod`** | `application-prod.yaml` | `environment.prod.ts` | Production build (Swagger disabled by default) |
 
 ---
 
-## Comandos Úteis de Qualidade & Testes
+## Useful Quality & Testing Commands
 
 ### Backend (`rss-doc-generator-api`)
 ```bash
 cd rss-doc-generator-api
-./mvnw test               # Executa testes + gera relatórios HTML (Surefire e JaCoCo)
-./mvnw test -Popen-reports # Executa testes e abre os relatórios HTML no navegador padrão
+./mvnw test                # Run tests + generate HTML reports (Surefire & JaCoCo)
+./mvnw test -Popen-reports # Run tests and automatically open HTML reports in your browser
 ./mvnw package -DskipTests
 ```
-- **Relatório HTML de Testes:** `rss-doc-generator-api/target/reports/surefire-report.html`
-- **Relatório HTML de Cobertura (JaCoCo):** `rss-doc-generator-api/target/site/jacoco/index.html`
+- **Unit Test HTML Report:** `rss-doc-generator-api/target/reports/surefire-report.html`
+- **Code Coverage HTML Report (JaCoCo):** `rss-doc-generator-api/target/site/jacoco/index.html`
 
 ### Frontend (`rss-doc-generator-web`)
 ```bash
 cd rss-doc-generator-web
-npm run lint              # ESLint 10 (TS + HTML + Acessibilidade) + Stylelint 18 (SCSS)
-npm run format:check      # Verifica formatação Prettier
-npm run test:ci           # Executa testes no Vitest + gera relatórios HTML (Cobertura V8 + Vitest + JUnit)
-npm run test:report       # Executa testes e abre o relatório HTML de cobertura no navegador padrão
-npm run build             # Build de produção (ou build:dev / build:hml / build:local)
+npm run lint              # ESLint 10 (TS + HTML + Accessibility) + Stylelint 18 (SCSS)
+npm run format:check      # Check Prettier formatting
+npm run test:ci           # Run Vitest + generate HTML reports (V8 Coverage + Vitest + JUnit)
+npm run test:report       # Run tests and open the HTML coverage report in your browser
+npm run build             # Production build (or build:dev / build:hml / build:local)
 ```
-- **Relatório HTML de Cobertura (V8):** `rss-doc-generator-web/coverage/rss-doc-generator-web/index.html`
-- **Relatório HTML de Testes (Vitest):** `rss-doc-generator-web/reports/vitest/index.html` *(preview via `npm run test:report:vitest`)*
+- **Coverage HTML Report (V8):** `rss-doc-generator-web/coverage/rss-doc-generator-web/index.html`
+- **Test HTML Report (Vitest):** `rss-doc-generator-web/reports/vitest/index.html` *(preview via `npm run test:report:vitest`)*
 
 ---
 
-## URLs Úteis
+## Useful URLs
 
-| Serviço | URL |
+| Service | URL |
 | :--- | :--- |
-| **Aplicação Web (Angular)** | `http://localhost:4200` |
-| **API Base** | `http://localhost:8080/api/v1` |
+| **Web Application (Angular)** | `http://localhost:4200` |
+| **API Base URL** | `http://localhost:8080/api/v1` |
 | **Swagger UI** | `http://localhost:8080/swagger-ui.html` |
 | **OpenAPI Docs (JSON)** | `http://localhost:8080/v3/api-docs` |
 | **Actuator Health (MongoDB + Gotenberg)** | `http://localhost:8080/actuator/health` |
 
 ---
 
-## Documentação Detalhada
+## Detailed Documentation
 
-- [Documentação completa de `rss-doc-generator-api`](./rss-doc-generator-api/README.md) — detalhamento dos **18 endpoints**, payloads de exemplo, arquitetura hexagonal e regras de templates.
-- [Documentação completa de `rss-doc-generator-web`](./rss-doc-generator-web/README.md) — telas, componentes encapsulados (`shared/buttons`, `shared/inputs`), Signal Forms, lint e testes.
+- [Full `rss-doc-generator-api` documentation](./rss-doc-generator-api/README.md) — details on all **18 endpoints**, sample payloads, hexagonal architecture, and template rules.
+- [Full `rss-doc-generator-web` documentation](./rss-doc-generator-web/README.md) — pages, Material 3 light/dark theme, encapsulated components (`shared/buttons`, `shared/inputs`), Signal Forms, linting, and tests.
 
----
-
-## Autor & Licença
-
-Desenvolvido por **Rodrigo S. Santos** ([rodrigossbr](https://github.com/rodrigossbr)) — distribuído sob a licença **MIT** ([LICENSE](./LICENSE)).
+<div align="center">
+  <hr>
+  <p>Developed with 💻 and ☕ by <strong>Rodrigo S. Santos</strong></p>
+  <img src="https://img.shields.io/badge/Location-Imbé%2C%20RS-blue?style=flat-square&logo=googlemaps&logoColor=white" alt="Location">
+  <a href="mailto:rodrigoss.br%40gmail.com" target="_blank">
+    <img src="https://img.shields.io/badge/Email-rodrigoss.br%40gmail.com-green?style=flat-square&logo=gmail&logoColor=white" alt="Email">
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT">
+  </a>
+  <p>© 2026 All rights reserved.</p>
+</div>

@@ -107,8 +107,10 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
 
     public List<TemplateVariable> extractVariablesFromXmlSource(String xmlSource, TemplateType ownerType) {
         Configuration xmlConfig = getConfiguration(TemplateType.XML);
+        String sanitizedForSyntax = xmlSource.replaceAll("\\$\\{\\s*@([a-zA-Z_][a-zA-Z0-9_.]*)\\s*}", "\\${$1}");
         try {
-            new Template("validation." + ownerType.getExtension() + ".xml", new StringReader(xmlSource), xmlConfig);
+            new Template("validation." + ownerType.getExtension() + ".xml",
+                    new StringReader(sanitizedForSyntax), xmlConfig);
         } catch (IOException | RuntimeException ex) {
             throw new InvalidTemplateFileException(
                     "Sintaxe FreeMarker inválida no arquivo " + ownerType.name() + ": " + ex.getMessage());
@@ -129,9 +131,9 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
         String withoutComments = FTL_COMMENT_PATTERN.matcher(source).replaceAll("");
 
         Map<String, String> loopVarToCollection = new LinkedHashMap<>();
-        Map<String, Set<String>> collectionFields = new LinkedHashMap<>();
+        Map<String, Map<String, VariableKind>> collectionFields = new LinkedHashMap<>();
         Set<String> localVariables = new LinkedHashSet<>();
-        Set<String> rootTextVariables = new LinkedHashSet<>();
+        Map<String, VariableKind> rootVariables = new LinkedHashMap<>();
 
         Matcher assignMatcher = FTL_ASSIGN_PATTERN.matcher(withoutComments);
         while (assignMatcher.find()) {
@@ -144,7 +146,7 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
             String firstVar = listMatcher.group(2);
             String secondVar = listMatcher.group(3);
 
-            collectionFields.putIfAbsent(collection, new LinkedHashSet<>());
+            collectionFields.putIfAbsent(collection, new LinkedHashMap<>());
             loopVarToCollection.put(firstVar, collection);
             if (secondVar != null && !secondVar.isBlank()) {
                 loopVarToCollection.put(secondVar, collection);
@@ -156,26 +158,26 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                 loopVarToCollection,
                 collectionFields,
                 localVariables,
-                rootTextVariables);
+                rootVariables);
 
         collectExpressions(
                 FTL_IF_PATTERN.matcher(withoutComments),
                 loopVarToCollection,
                 collectionFields,
                 localVariables,
-                rootTextVariables);
+                rootVariables);
 
         Map<String, TemplateVariable> result = new LinkedHashMap<>();
 
-        for (String rootVar : rootTextVariables) {
-            if (!collectionFields.containsKey(rootVar)) {
-                result.put(rootVar, TemplateVariable.simple(rootVar, VariableKind.TEXT));
+        for (Map.Entry<String, VariableKind> entry : rootVariables.entrySet()) {
+            if (!collectionFields.containsKey(entry.getKey())) {
+                result.put(entry.getKey(), TemplateVariable.simple(entry.getKey(), entry.getValue()));
             }
         }
 
-        for (Map.Entry<String, Set<String>> entry : collectionFields.entrySet()) {
-            List<TemplateVariable> fields = entry.getValue().stream()
-                    .map(fieldName -> TemplateVariable.simple(fieldName, VariableKind.TEXT))
+        for (Map.Entry<String, Map<String, VariableKind>> entry : collectionFields.entrySet()) {
+            List<TemplateVariable> fields = entry.getValue().entrySet().stream()
+                    .map(f -> TemplateVariable.simple(f.getKey(), f.getValue()))
                     .toList();
             result.put(entry.getKey(), new TemplateVariable(
                     entry.getKey(),
@@ -190,13 +192,17 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
     private void collectExpressions(
             Matcher expressionMatcher,
             Map<String, String> loopVarToCollection,
-            Map<String, Set<String>> collectionFields,
+            Map<String, Map<String, VariableKind>> collectionFields,
             Set<String> localVariables,
-            Set<String> rootTextVariables) {
+            Map<String, VariableKind> rootVariables) {
 
         while (expressionMatcher.find()) {
-            String rawExpression = expressionMatcher.group(1);
-            String cleaned = QUOTED_LITERAL_PATTERN.matcher(rawExpression).replaceAll(" ");
+            String rawExpression = expressionMatcher.group(1).trim();
+            boolean isImage = rawExpression.startsWith("@");
+            VariableKind kind = isImage ? VariableKind.IMAGE : VariableKind.TEXT;
+            String exprBody = isImage ? rawExpression.substring(1) : rawExpression;
+
+            String cleaned = QUOTED_LITERAL_PATTERN.matcher(exprBody).replaceAll(" ");
             cleaned = BUILTIN_PATTERN.matcher(cleaned).replaceAll(" ");
 
             Matcher idMatcher = IDENTIFIER_PATH_PATTERN.matcher(cleaned);
@@ -214,13 +220,16 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                     }
                     if (loopVarToCollection.containsKey(root)) {
                         String collectionName = loopVarToCollection.get(root);
-                        collectionFields.computeIfAbsent(collectionName, k -> new LinkedHashSet<>())
-                                .add(field);
+                        collectionFields.computeIfAbsent(collectionName, k -> new LinkedHashMap<>())
+                                .merge(field, kind, (oldVal, newVal) ->
+                                        oldVal == VariableKind.IMAGE ? oldVal : newVal);
                     } else {
-                        rootTextVariables.add(path);
+                        rootVariables.merge(path, kind, (oldVal, newVal) ->
+                                oldVal == VariableKind.IMAGE ? oldVal : newVal);
                     }
                 } else if (!loopVarToCollection.containsKey(path)) {
-                    rootTextVariables.add(path);
+                    rootVariables.merge(path, kind, (oldVal, newVal) ->
+                            oldVal == VariableKind.IMAGE ? oldVal : newVal);
                 }
             }
         }

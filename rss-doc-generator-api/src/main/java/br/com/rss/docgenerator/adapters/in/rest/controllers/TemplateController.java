@@ -5,16 +5,12 @@ import br.com.rss.docgenerator.adapters.in.rest.request.TemplateExamplePayloadRe
 import br.com.rss.docgenerator.adapters.in.rest.request.TemplateFilterRequest;
 import br.com.rss.docgenerator.adapters.in.rest.request.UpdateTemplateRequest;
 import br.com.rss.docgenerator.adapters.in.rest.request.UploadTemplateRequest;
-import br.com.rss.docgenerator.adapters.in.rest.response.TemplateExampleGuideResponse;
 import br.com.rss.docgenerator.adapters.in.rest.response.TemplateExamplePayloadResponse;
 import br.com.rss.docgenerator.adapters.in.rest.response.TemplateResponse;
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
-import br.com.rss.docgenerator.core.domain.TemplateExampleFile;
 import br.com.rss.docgenerator.core.domain.TemplateFileDownload;
-import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.ports.in.DeleteTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetTemplateExamplePayloadInputPort;
-import br.com.rss.docgenerator.core.ports.in.GetTemplateExamplesInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.in.UpdateTemplateInputPort;
 import br.com.rss.docgenerator.core.ports.in.UploadTemplateInputPort;
@@ -22,10 +18,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
@@ -57,7 +51,6 @@ public class TemplateController {
     private final UpdateTemplateInputPort updateTemplateUseCase;
     private final GetTemplateInputPort getTemplateUseCase;
     private final GetTemplateExamplePayloadInputPort getTemplateExamplePayloadUseCase;
-    private final GetTemplateExamplesInputPort getTemplateExamplesUseCase;
     private final DeleteTemplateInputPort deleteTemplateUseCase;
     private final TemplateRestMapper mapper;
 
@@ -93,37 +86,6 @@ public class TemplateController {
         PagedModel<TemplateResponse> response = mapper.toPagedModel(
                 getTemplateUseCase.findAll(filter.getType(), filter.getSearch(), pageable));
         return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/examples")
-    @Operation(summary = "Listar guias e exemplos de templates para todos os formatos suportados",
-            description = "Retorna instruções de sintaxe, conteúdo de exemplo, dados de amostra e link de download "
-                    + "de arquivos de modelo para DOCX, ODT, XLSX, ODS, HTML, XML, JSON, CSV e TXT.")
-    public ResponseEntity<List<TemplateExampleGuideResponse>> getExamples() {
-        List<TemplateExampleGuideResponse> response = getTemplateExamplesUseCase.findAll().stream()
-                .map(mapper::toExampleGuideResponse)
-                .toList();
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/examples/{type}")
-    @Operation(summary = "Consultar guia e exemplo de template para um tipo específico")
-    public ResponseEntity<TemplateExampleGuideResponse> getExampleByType(@PathVariable TemplateType type) {
-        return ResponseEntity.ok(mapper.toExampleGuideResponse(getTemplateExamplesUseCase.findByType(type)));
-    }
-
-    @GetMapping("/examples/{type}/download")
-    @Operation(summary = "Baixar arquivo de template de exemplo funcional",
-            description = "Retorna em streaming binário um arquivo de template pronto (.docx, .odt, .xlsx, .ods, "
-                    + ".html, .xml, .json, .csv ou .txt) para referência ou upload direto em POST /api/v1/templates.")
-    public ResponseEntity<Resource> downloadExample(@PathVariable TemplateType type) {
-        TemplateExampleFile example = getTemplateExamplesUseCase.downloadByType(type);
-        return buildDownloadResponse(
-                example.fileName(),
-                example.mediaType(),
-                example.content().length,
-                new ByteArrayResource(example.content())
-        );
     }
 
     @GetMapping("/{id}")
@@ -186,7 +148,7 @@ public class TemplateController {
             Resource body) {
 
         HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType(mediaType));
+        headers.setContentType(DownloadMediaTypeResolver.resolveForAttachment(mediaType));
         headers.setContentDisposition(ContentDisposition.attachment()
                 .filename(fileName, StandardCharsets.UTF_8)
                 .build());

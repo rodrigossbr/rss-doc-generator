@@ -17,6 +17,7 @@ export * from './template-response.model';
 export * from './template-type.model';
 export * from './template-variable.model';
 export * from './text-encoding.model';
+export * from './theme-mode.model';
 export * from './update-template-payload.model';
 export * from './upload-template-payload.model';
 export * from './variable-kind.model';

@@ -95,7 +95,7 @@ public class TemplateRestMapper {
                 domain.engine(),
                 domain.fileName(),
                 domain.mediaType(),
-                "/api/v1/templates/examples/" + domain.type().name() + "/download",
+                "/api/v1/template-examples/" + domain.type().name() + "/download",
                 domain.summary(),
                 rules,
                 domain.sampleContent(),

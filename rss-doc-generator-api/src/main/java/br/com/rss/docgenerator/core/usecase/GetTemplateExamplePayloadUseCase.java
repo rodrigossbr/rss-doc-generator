@@ -1,6 +1,7 @@
 package br.com.rss.docgenerator.core.usecase;
 
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
+import br.com.rss.docgenerator.core.domain.SampleLogoAsset;
 import br.com.rss.docgenerator.core.domain.TemplateExamplePayload;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
@@ -60,49 +61,66 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
     }
 
     private Map<String, Object> buildDataMap(List<TemplateVariable> variables) {
+        return buildDataMap(variables, null);
+    }
+
+    private Map<String, Object> buildDataMap(List<TemplateVariable> variables, Integer itemIndex) {
         Map<String, Object> root = new LinkedHashMap<>();
         if (variables == null || variables.isEmpty()) {
             return root;
         }
         for (TemplateVariable variable : variables) {
-            putNestedValue(root, variable.name(), buildExampleValue(variable));
+            putNestedValue(root, variable.name(), buildExampleValue(variable, itemIndex));
         }
         return root;
     }
 
-    private Object buildExampleValue(TemplateVariable variable) {
+    private Object buildExampleValue(TemplateVariable variable, Integer itemIndex) {
+        String suffix = itemIndex != null ? " " + itemIndex : "";
         return switch (variable.kind()) {
-            case TEXT -> "Exemplo " + leafName(variable.name());
+            case TEXT -> "Exemplo " + leafName(variable.name()) + suffix;
             case IMAGE -> buildImageExample();
             case LIST -> {
                 if (!variable.fields().isEmpty()) {
-                    yield List.of(buildDataMap(variable.fields()));
+                    yield List.of(
+                            buildDataMap(variable.fields(), 1),
+                            buildDataMap(variable.fields(), 2)
+                    );
                 }
                 yield List.of("Item 1", "Item 2");
             }
             case SECTION -> {
                 if (!variable.fields().isEmpty()) {
-                    yield List.of(buildDataMap(variable.fields()));
+                    yield List.of(
+                            buildDataMap(variable.fields(), 1),
+                            buildDataMap(variable.fields(), 2)
+                    );
                 }
                 yield true;
             }
             case TABLE -> {
                 if (!variable.fields().isEmpty()) {
-                    yield List.of(buildDataMap(variable.fields()));
+                    yield List.of(
+                            buildDataMap(variable.fields(), 1),
+                            buildDataMap(variable.fields(), 2)
+                    );
                 }
-                Map<String, Object> sampleRow = new LinkedHashMap<>();
-                sampleRow.put("coluna1", "Valor 1");
-                sampleRow.put("coluna2", "Valor 2");
-                yield List.of(sampleRow);
+                Map<String, Object> row1 = new LinkedHashMap<>();
+                row1.put("coluna1", "Valor 1");
+                row1.put("coluna2", "Valor 2");
+                Map<String, Object> row2 = new LinkedHashMap<>();
+                row2.put("coluna1", "Valor 3");
+                row2.put("coluna2", "Valor 4");
+                yield List.of(row1, row2);
             }
         };
     }
 
     private Map<String, Object> buildImageExample() {
         Map<String, Object> image = new LinkedHashMap<>();
-        image.put("base64", "data:image/png;base64,<BASE64_DA_IMAGEM>");
-        image.put("width", 160);
-        image.put("height", 60);
+        image.put("base64", SampleLogoAsset.PNG_DATA_URI);
+        image.put("width", 64);
+        image.put("height", 64);
         return image;
     }
 

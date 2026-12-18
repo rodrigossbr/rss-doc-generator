@@ -1,8 +1,10 @@
 <div align="center">
   <h1>RSS Document Generator — Web</h1>
-  <p><strong>Interface web em Angular + Angular Material para gestão de templates, geração dinâmica de documentos, histórico e exemplos de sintaxe</strong></p>
+  <p><strong>Angular + Angular Material web interface for template management, dynamic document generation, audit history, and syntax examples</strong></p>
 
-  [![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=flat-square)](#)
+  <p><a href="./README.pt-br.md">Leia em Português (PT-BR)</a></p>
+
+  [![Status](https://img.shields.io/badge/Status-In%20Development-yellow?style=flat-square)](#)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
   [![Angular Material](https://img.shields.io/badge/Angular%20Material-22.3.3%20(M3)-3F51B5?style=flat-square&logo=angular)](https://material.angular.dev/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
@@ -13,109 +15,112 @@
 ---
 
 > [!WARNING]
-> **Projeto em desenvolvimento ativo (WIP):** esta interface web ainda está em fase de desenvolvimento e validação. Embora possua testes unitários, ainda não foi testada de ponta a ponta integrada à API em ambiente real/produção e pode sofrer alterações sem aviso prévio.
+> **Active development (WIP):** this web interface is still under active development and validation. Although it includes unit tests, it has not yet been tested end-to-end with the API in a production environment and may change without prior notice.
 
-Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints REST do [`rss-doc-generator-api`](../rss-doc-generator-api).
+Official frontend for **RSS Document Generator**, integrated with all REST endpoints of [`rss-doc-generator-api`](../rss-doc-generator-api/README.md).
 
 ---
 
-## Stack & Tecnologias
+## Tech Stack
 
-| Camada / Finalidade | Tecnologia | Versão |
+| Layer / Purpose | Technology | Version |
 | :--- | :--- | :--- |
 | **Framework** | Angular (Standalone + Signals + Zoneless + Signal Forms + `rxResource` + `linkedSignal`) | 22.3.3 |
-| **UI & Design System** | Angular Material (Material Design 3) + CDK | 22.3.3 |
-| **Linguagem** | TypeScript | 6.0 |
-| **Estilização** | SCSS | — |
-| **Comunicação HTTP** | `HttpClient` com streaming binário (`Blob`) e parsing de `ProblemDetail` | 22.3.3 |
-| **Testes Unitários** | Vitest (`@angular/build:unit-test`) | 4.0 |
-| **Lint & Qualidade** | ESLint 10 (`angular-eslint` + `typescript-eslint` strict type-checked) + Stylelint 18 (SCSS) + Prettier 3 | 10 / 22.8 / 18 |
+| **UI & Design System** | Angular Material (Material Design 3, official light/dark palette) + CDK | 22.3.3 |
+| **Persistent State** | `@rssbr/state-store` (theme preference in `localStorage` with `syncTabs`) | 2.0.0 |
+| **Language** | TypeScript | 6.0 |
+| **Styling** | SCSS (Angular Material M3 `--mat-sys-*` system tokens) | — |
+| **HTTP Client** | `HttpClient` with binary streaming (`Blob`) and RFC 7807 `ProblemDetail` parsing | 22.3.3 |
+| **Unit Testing** | Vitest (`@angular/build:unit-test`) | 4.0 |
+| **Lint & Code Quality** | ESLint 10 (`angular-eslint` + `typescript-eslint` strict type-checked) + Stylelint 18 (SCSS) + Prettier 3 | 10 / 22.8 / 18 |
 | **Build & Bundler** | Angular CLI / esbuild (`@angular/build:application`) | 22.3.1 |
 
 ---
 
-## Funcionalidades
+## Features
 
+- **Light / Dark Theme (Material Design 3)**:
+  - Instant theme toggle in the top toolbar powered 100% by Angular Material M3 system tokens (`--mat-sys-*`), persisted in `localStorage` and synchronized across tabs with `@rssbr/state-store`.
 - **Templates (`/templates`)**:
-  - Listagem paginada com filtro por tipo (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`) e busca textual.
-  - Upload de novo template e edição de metadados/substituição de arquivo via diálogo Material.
-  - Exibição automática das variáveis extraídas pela API (texto, imagem, lista/tabela, bloco condicional).
-  - Download do arquivo original, atalho direto para geração e exclusão com confirmação.
-- **Gerar Documento (`/generate`)**:
-  - Seleção do template (ou abertura direta por código via query param `?code=...`).
-  - Seleção dinâmica do formato de saída suportado pelo template (ex.: `DOCX`/`ODT`/`XLSX`/`ODS`/`HTML` → nativo, `PDF` ou `PDF/A-2b`).
-  - Opções contextuais via Signal Forms: toggle de **acessibilidade PDF/UA (ISO 14289)** ao gerar `PDF`/`PDF/A`, e seletores de **codificação (`charset`)** e **quebra de linha (`LF`/`CRLF`)** para formatos textuais (`HTML`, `XML`, `JSON`, `CSV`, `TXT`).
-  - Carregamento automático do JSON de exemplo (`/example-payload`), validação e formatação de JSON.
-  - Auxiliar integrado para converter imagens locais em Data URI Base64 direto para a área de transferência (para campos `{{@logo}}`).
-  - Opção **"Salvar cópia no histórico"** (`storeCopy`) e download em streaming respeitando `Content-Disposition`.
-- **Histórico (`/history`)**:
-  - Consulta paginada das cópias geradas e salvas no MongoDB/GridFS com filtro por código do template.
-  - Visualização do payload JSON usado na geração (auditoria), novo download em streaming e exclusão.
-- **Exemplos & Sintaxe (`/examples`)**:
-  - Guia interativo em abas para os 9 tipos de template suportados (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`), exibindo regras de sintaxe, conteúdo de exemplo, payload JSON pronto para cópia e download direto do arquivo de exemplo.
+  - Paginated listing with type filtering (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`) and text search.
+  - Upload new templates and edit metadata/replace template files via Material dialog.
+  - Automatic display of API-extracted variables (text, image, list/table, conditional blocks).
+  - Original file download, direct shortcut to document generation, and deletion with confirmation dialog.
+- **Generate Document (`/generate`)**:
+  - Template selector (or direct deep-link by code via `?code=...`).
+  - Dynamic output format selection supported by each template (e.g., `DOCX`/`ODT`/`XLSX`/`ODS`/`HTML` → native, `PDF`, or `PDF/A-2b`).
+  - Context-aware Signal Forms options: **PDF/UA (ISO 14289)** accessibility toggle for `PDF`/`PDF/A`, plus **encoding (`charset`)** and **line ending (`LF`/`CRLF`)** selectors for textual formats (`HTML`, `XML`, `JSON`, `CSV`, `TXT`).
+  - Automatic loading of sample JSON payloads (`/example-payload`), JSON validation, and formatting.
+  - Built-in helper to convert local images to Base64 Data URIs directly to the clipboard (for `{{@logo}}` / `${@logo}` fields).
+  - **"Save copy to history"** (`storeCopy`) toggle and streaming download honoring `Content-Disposition`.
+- **History (`/history`)**:
+  - Paginated lookup of generated copies stored in MongoDB/GridFS with filtering by template code.
+  - Inspection of the exact JSON payload used during generation (audit dialog), streaming re-download, and deletion.
+- **Examples & Syntax (`/examples`)**:
+  - Interactive tabbed guide for all 9 supported template types (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`), showing syntax rules, sample templates, copyable JSON payloads, and one-click sample file downloads.
 
 ---
 
-## Pré-requisitos
+## Prerequisites
 
-- **Node.js `^22.22.3` ou `^24.15.0`+** e **npm 10+**
-- Backend [`rss-doc-generator-api`](../rss-doc-generator-api) rodando em `http://localhost:8080` (para ambiente local)
+- **Node.js `^22.22.3` or `^24.15.0`+** and **npm 10+**
+- [`rss-doc-generator-api`](../rss-doc-generator-api/README.md) running at `http://localhost:8080` (for local development)
 
 ---
 
-## Como Executar
+## Getting Started
 
-### 1. Instalar dependências
+### 1. Install dependencies
 
 ```bash
 cd rss-doc-generator-web
 npm install
 ```
 
-### 2. Iniciar o servidor de desenvolvimento
+### 2. Start the development server
 
 ```bash
 npm start
 ```
 
-A aplicação ficará disponível em `http://localhost:4200` usando o perfil `local`, apontando para `http://localhost:8080/api/v1` (configurado em [`src/environments/environment.local.ts`](./src/environments/environment.local.ts)).
+The app runs at `http://localhost:4200` using the `local` profile pointing to `http://localhost:8080/api/v1` (configured in [`src/environments/environment.local.ts`](./src/environments/environment.local.ts)).
 
-### 3. Build por ambiente (`local`, `dev`, `hml`, `test`, `prod`)
-
-```bash
-npm run build        # Build padrão (prod)
-npm run build:dev    # Build para ambiente dev
-npm run build:hml    # Build para ambiente hml
-npm run build:test   # Build para ambiente test
-npm run build:local  # Build para ambiente local
-```
-
-Os artefatos otimizados são gerados em `dist/rss-doc-generator-web/browser`. Em `dev`, `hml` e `prod`, a URL padrão da API é `/api/v1`, ideal para servir atrás de um proxy reverso (Nginx, Traefik, API Gateway).
-
-### 4. Testes unitários & Relatórios
+### 3. Build by environment (`local`, `dev`, `hml`, `test`, `prod`)
 
 ```bash
-npm test                   # Modo interativo (watch)
-npm run test:ci            # Executa 1x e gera relatórios HTML de cobertura, Vitest HTML, LCOV e JUnit XML
-npm run test:report        # Executa os testes e abre automaticamente o relatório de cobertura no navegador
-npm run test:report:open   # Abre imediatamente o relatório HTML de cobertura já gerado no navegador
-npm run test:report:vitest # Abre o painel interativo do Vitest (testes + cobertura) no navegador via HTTP
+npm run build        # Default production build (prod)
+npm run build:dev    # Development build
+npm run build:hml    # Staging build
+npm run build:test   # Test build
+npm run build:local  # Local build
 ```
 
-Relatórios gerados automaticamente:
-- **Cobertura HTML (V8):** `coverage/rss-doc-generator-web/index.html` (e `lcov.info` para CI/SonarQube)
-- **Execução de Testes HTML (Vitest):** `reports/vitest/index.html` (e `reports/junit.xml`)
+Optimized bundles are generated in `dist/rss-doc-generator-web/browser`. For `dev`, `hml`, and `prod`, the default API base URL is `/api/v1`, ideal for serving behind a reverse proxy (Nginx, Traefik, API Gateway).
 
-### 5. Lint e Formatação
+### 4. Unit Tests & Reports
 
 ```bash
-npm run lint           # ESLint (TS + Templates HTML + Acessibilidade) + Stylelint (SCSS)
-npm run lint:fix       # Corrige automaticamente apontamentos suportados
-npm run format:check   # Verifica formatação Prettier
-npm run format         # Formata TS, HTML, SCSS e JSON com Prettier
+npm test                   # Interactive watch mode
+npm run test:ci            # Single run + HTML coverage, Vitest HTML, LCOV, and JUnit XML reports
+npm run test:report        # Run tests and open the HTML coverage report in your browser
+npm run test:report:open   # Open the already-generated HTML coverage report immediately
+npm run test:report:vitest # Preview the interactive Vitest report (tests + coverage) over HTTP
 ```
 
-### 6. Docker (Nginx + Proxy `/api/`)
+Automatically generated reports:
+- **HTML Coverage (V8):** `coverage/rss-doc-generator-web/index.html` (plus `lcov.info` for CI/SonarQube)
+- **Vitest HTML Report:** `reports/vitest/index.html` (plus `reports/junit.xml`)
+
+### 5. Linting & Formatting
+
+```bash
+npm run lint           # ESLint (TS + HTML templates + Accessibility) + Stylelint (SCSS)
+npm run lint:fix       # Auto-fix supported lint issues
+npm run format:check   # Check Prettier formatting
+npm run format         # Format TS, HTML, SCSS, and JSON with Prettier
+```
+
+### 6. Docker (Nginx + `/api/` Proxy)
 
 ```bash
 docker build -t rss-doc-generator-web --build-arg BUILD_CONFIG=prod .
@@ -124,62 +129,77 @@ docker run -p 4200:80 rss-doc-generator-web
 
 ---
 
-## Estrutura de Pastas
+## Folder Structure
 
 ```text
 src/
 ├── environments/
-│   ├── environment.default.ts         # Defaults comuns tipados com AppEnvironment
-│   ├── environment.ts                 # Base substituída via fileReplacements
-│   ├── environment.local.ts           # Ambiente local (http://localhost:8080/api/v1)
-│   ├── environment.dev.ts             # Ambiente de desenvolvimento (/api/v1)
-│   ├── environment.hml.ts             # Ambiente de homologação (/api/v1)
-│   ├── environment.test.ts            # Ambiente de testes automatizados
-│   └── environment.prod.ts            # Ambiente de produção (/api/v1, swaggerUrl: null)
+│   ├── environment.default.ts         # Shared defaults typed with AppEnvironment
+│   ├── environment.ts                 # Base file replaced via fileReplacements
+│   ├── environment.local.ts           # Local environment (http://localhost:8080/api/v1)
+│   ├── environment.dev.ts             # Development environment (/api/v1)
+│   ├── environment.hml.ts             # Staging environment (/api/v1)
+│   ├── environment.test.ts            # Automated testing environment
+│   └── environment.prod.ts            # Production environment (/api/v1, swaggerUrl: null)
 └── app/
     ├── core/
-    │   ├── index.ts                   # Barrel export de core (i18n, models, services, utils)
-    │   ├── i18n/                      # PtBrMatPaginatorIntl (paginador Material em PT-BR)
-    │   ├── models/                    # 1 arquivo por interface/tipo + index.ts
+    │   ├── index.ts                   # Core barrel export (i18n, models, services, utils)
+    │   ├── i18n/                      # PtBrMatPaginatorIntl (PT-BR Material paginator)
+    │   ├── models/                    # 1 file per interface/type + index.ts
     │   ├── services/
     │   │   ├── index.ts
     │   │   ├── document-api/          # DocumentApiService + spec
-    │   │   └── template-api/          # TemplateApiService + spec
+    │   │   ├── template-api/          # TemplateApiService + spec
+    │   │   ├── template-example-api/  # TemplateExampleApiService + spec
+    │   │   └── theme-store/           # ThemeStoreService (@rssbr/state-store) + spec
     │   └── utils/
     │       ├── index.ts
     │       ├── error/                 # ErrorUtil + spec
     │       └── file-download/         # FileDownloadUtil + spec
     ├── shared/
-    │   ├── index.ts                   # Barrel export de componentes compartilhados
+    │   ├── index.ts                   # Shared components barrel export
     │   ├── buttons/
     │   │   ├── index.ts
-    │   │   ├── models/                # ButtonColor e ButtonAppearance
-    │   │   ├── action-button/         # Botão reutilizável (text, color, tooltip, icon, appearance, loading) + spec
-    │   │   └── icon-button/           # Botão de ícone reutilizável (icon, color, tooltip, ariaLabel) + spec
+    │   │   ├── models/                # ButtonColor and ButtonAppearance
+    │   │   ├── action-button/         # Reusable button (text, color, tooltip, icon, appearance, loading) + spec
+    │   │   └── icon-button/           # Reusable icon button (icon, color, tooltip, ariaLabel) + spec
     │   ├── inputs/
     │   │   ├── index.ts
     │   │   ├── models/                # SelectOption<T>
-    │   │   ├── text-input/            # FormValueControl<string> com erros automáticos + spec
-    │   │   ├── textarea-input/        # FormValueControl<string> multilinha + spec
-    │   │   ├── select-input/          # FormValueControl<T> tipado + spec
+    │   │   ├── text-input/            # FormValueControl<string> with automatic errors + spec
+    │   │   ├── textarea-input/        # Multiline FormValueControl<string> + spec
+    │   │   ├── select-input/          # Typed FormValueControl<T> + spec
     │   │   ├── toggle-input/          # FormCheckboxControl (MatSlideToggle) + spec
-    │   │   └── search-input/          # FormValueControl<string> de busca com botão limpar + spec
+    │   │   └── search-input/          # Search FormValueControl<string> with clear button + spec
     │   └── components/
-    │       ├── confirm-dialog/        # Diálogo Material de confirmação + spec
-    │       ├── empty-state/           # Estado vazio reutilizável com slot de ação + spec
-    │       └── type-badge/            # Badge colorido por formato de documento + spec
+    │       ├── confirm-dialog/        # Material confirmation dialog + spec
+    │       ├── empty-state/           # Reusable empty state with action slot + spec
+    │       └── type-badge/            # Color-coded document format badge + spec
     ├── features/
     │   ├── templates/
-    │   │   ├── templates-page/        # Listagem, filtros, variáveis e ações + spec
-    │   │   └── template-dialog/       # Modal de upload/edição de template + spec
+    │   │   ├── templates-page/        # Listing, filters, extracted variables, and actions + spec
+    │   │   └── template-dialog/       # Template upload/edit dialog + spec
     │   ├── generator/
-    │   │   └── generator-page/        # Geração dinâmica, JSON de exemplo e Base64 + spec
+    │   │   └── generator-page/        # Dynamic generation, sample JSON, and Base64 helper + spec
     │   ├── history/
-    │   │   ├── history-page/          # Histórico paginado de documentos + spec
-    │   │   └── audit-data-dialog/     # Modal de auditoria (inputData) + spec
+    │   │   ├── history-page/          # Paginated document history + spec
+    │   │   └── audit-data-dialog/     # Audit payload (inputData) dialog + spec
     │   └── examples/
-    │       └── examples-page/         # Guia interativo de sintaxe e download de exemplos + spec
-    ├── app.ts / app.html / app.scss   # Shell responsivo (MatSidenav + MatToolbar)
-    ├── app.routes.ts                  # Rotas lazy-loaded
-    └── app.config.ts                  # Providers (Router, HttpClient, locale pt-BR)
+    │       └── examples-page/         # Interactive syntax guide and sample downloads + spec
+    ├── app.ts / app.html / app.scss   # Responsive shell (MatSidenav + MatToolbar + theme toggle)
+    ├── app.routes.ts                  # Lazy-loaded routes
+    └── app.config.ts                  # Providers (Router, HttpClient, StateStoreConfig, pt-BR locale)
 ```
+
+<div align="center">
+  <hr>
+  <p>Developed with 💻 and ☕ by <strong>Rodrigo S. Santos</strong></p>
+  <img src="https://img.shields.io/badge/Location-Imbé%2C%20RS-blue?style=flat-square&logo=googlemaps&logoColor=white" alt="Location">
+  <a href="mailto:rodrigoss.br%40gmail.com" target="_blank">
+    <img src="https://img.shields.io/badge/Email-rodrigoss.br%40gmail.com-green?style=flat-square&logo=gmail&logoColor=white" alt="Email">
+  </a>
+  <a href="../LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-yellow?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT">
+  </a>
+  <p>© 2026 All rights reserved.</p>
+</div>
