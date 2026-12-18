@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { Component, input, model, output } from '@angular/core';
 import { FormValueControl } from '@angular/forms/signals';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,7 +10,6 @@ import { IconButtonComponent } from '../../buttons';
   imports: [IconButtonComponent, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './search-input.component.html',
   styleUrl: './search-input.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchInputComponent implements FormValueControl<string> {
   // Contrato FormValueControl / FormUiControl

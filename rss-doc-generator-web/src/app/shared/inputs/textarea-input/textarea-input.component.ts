@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  input,
-  model,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, effect, input, model, output, viewChild } from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
 import { MatInput, MatInputModule } from '@angular/material/input';
@@ -17,7 +9,6 @@ import { SignalErrorStateMatcher } from '../models/signal-error-state-matcher';
   imports: [MatFormFieldModule, MatInputModule],
   templateUrl: './textarea-input.component.html',
   styleUrl: './textarea-input.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextareaInputComponent implements FormValueControl<string> {
   // Contrato FormValueControl / FormUiControl

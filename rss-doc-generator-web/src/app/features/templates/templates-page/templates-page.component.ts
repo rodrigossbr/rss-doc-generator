@@ -1,13 +1,6 @@
+import { Component, computed, DatePipe, effect, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormField, form } from '@angular/forms/signals';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -59,7 +52,6 @@ interface TemplatesFilterModel {
   ],
   templateUrl: './templates-page.component.html',
   styleUrl: './templates-page.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TemplatesPageComponent {
   protected readonly displayedColumns = [

@@ -1,12 +1,6 @@
+import { Component, computed, DatePipe, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormField, form } from '@angular/forms/signals';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -47,7 +41,6 @@ import { AuditDataDialogComponent } from '../audit-data-dialog/audit-data-dialog
   ],
   templateUrl: './history-page.component.html',
   styleUrl: './history-page.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryPageComponent {
   protected readonly displayedColumns = [

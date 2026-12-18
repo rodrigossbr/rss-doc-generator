@@ -43,6 +43,9 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
     private static final Pattern FTL_IF_PATTERN = Pattern.compile("<#(?:if|elseif)\\s+([^>]+)>");
     private static final Pattern QUOTED_LITERAL_PATTERN = Pattern.compile("\"[^\"]*\"|'[^']*'");
     private static final Pattern BUILTIN_PATTERN = Pattern.compile("\\?[a-zA-Z_][a-zA-Z0-9_.]*");
+    private static final Pattern SIMPLE_BOOLEAN_OPERAND_PATTERN = Pattern.compile(
+            "(?:!\\s*|(?i:not)\\s+)?([a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)*)"
+                    + "(?:\\s*!\\s*(?i:true|false))?");
     private static final Pattern IDENTIFIER_PATH_PATTERN =
             Pattern.compile("\\b([a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)*)\\b");
 
@@ -84,8 +87,19 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
         } catch (DocumentGenerationException ex) {
             throw ex;
         } catch (IOException | TemplateException | RuntimeException ex) {
-            throw new DocumentGenerationException(
-                    "Falha ao processar o template " + type.name() + " (." + type.getExtension() + ").", ex);
+            String message = "Falha ao processar o template " + type.name() + " (." + type.getExtension() + ").";
+            if (ex instanceof TemplateException templateException) {
+                String detail = templateException.getMessageWithoutStackTop();
+                String summary = detail == null ? "" : String.join(" ", detail.lines()
+                        .filter(line -> !line.isBlank())
+                        .limit(2)
+                        .map(String::trim)
+                        .toList());
+                if (!summary.isBlank()) {
+                    message += " Causa: " + summary;
+                }
+            }
+            throw new DocumentGenerationException(message, ex);
         }
     }
 
@@ -158,14 +172,16 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                 loopVarToCollection,
                 collectionFields,
                 localVariables,
-                rootVariables);
+                rootVariables,
+                false);
 
         collectExpressions(
                 FTL_IF_PATTERN.matcher(withoutComments),
                 loopVarToCollection,
                 collectionFields,
                 localVariables,
-                rootVariables);
+                rootVariables,
+                true);
 
         Map<String, TemplateVariable> result = new LinkedHashMap<>();
 
@@ -194,13 +210,15 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
             Map<String, String> loopVarToCollection,
             Map<String, Map<String, VariableKind>> collectionFields,
             Set<String> localVariables,
-            Map<String, VariableKind> rootVariables) {
+            Map<String, VariableKind> rootVariables,
+            boolean conditionExpression) {
 
         while (expressionMatcher.find()) {
             String rawExpression = expressionMatcher.group(1).trim();
             boolean isImage = rawExpression.startsWith("@");
             VariableKind kind = isImage ? VariableKind.IMAGE : VariableKind.TEXT;
             String exprBody = isImage ? rawExpression.substring(1) : rawExpression;
+            Set<String> booleanPaths = conditionExpression ? getBooleanVariablePaths(exprBody) : Set.of();
 
             String cleaned = QUOTED_LITERAL_PATTERN.matcher(exprBody).replaceAll(" ");
             cleaned = BUILTIN_PATTERN.matcher(cleaned).replaceAll(" ");
@@ -211,6 +229,7 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                 if (FTL_KEYWORDS.contains(path) || localVariables.contains(path)) {
                     continue;
                 }
+                VariableKind pathKind = booleanPaths.contains(path) ? VariableKind.SECTION : kind;
                 int dotIdx = path.indexOf('.');
                 if (dotIdx > 0) {
                     String root = path.substring(0, dotIdx);
@@ -221,18 +240,123 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                     if (loopVarToCollection.containsKey(root)) {
                         String collectionName = loopVarToCollection.get(root);
                         collectionFields.computeIfAbsent(collectionName, k -> new LinkedHashMap<>())
-                                .merge(field, kind, (oldVal, newVal) ->
-                                        oldVal == VariableKind.IMAGE ? oldVal : newVal);
+                                .merge(field, pathKind, this::mergeVariableKind);
                     } else {
-                        rootVariables.merge(path, kind, (oldVal, newVal) ->
-                                oldVal == VariableKind.IMAGE ? oldVal : newVal);
+                        rootVariables.merge(path, pathKind, this::mergeVariableKind);
                     }
                 } else if (!loopVarToCollection.containsKey(path)) {
-                    rootVariables.merge(path, kind, (oldVal, newVal) ->
-                            oldVal == VariableKind.IMAGE ? oldVal : newVal);
+                    rootVariables.merge(path, pathKind, this::mergeVariableKind);
                 }
             }
         }
+    }
+
+    private Set<String> getBooleanVariablePaths(String expression) {
+        Set<String> paths = new LinkedHashSet<>();
+        collectBooleanVariablePaths(expression.trim(), paths);
+        return paths;
+    }
+
+    private void collectBooleanVariablePaths(String expression, Set<String> paths) {
+        String normalized = stripOuterParentheses(expression.trim());
+        int operatorIndex = findTopLevelLogicalOperator(normalized);
+        if (operatorIndex >= 0) {
+            int operatorLength = logicalOperatorLength(normalized, operatorIndex);
+            collectBooleanVariablePaths(normalized.substring(0, operatorIndex), paths);
+            collectBooleanVariablePaths(normalized.substring(operatorIndex + operatorLength), paths);
+            return;
+        }
+
+        Matcher matcher = SIMPLE_BOOLEAN_OPERAND_PATTERN.matcher(normalized);
+        if (matcher.matches()) {
+            paths.add(matcher.group(1));
+        }
+    }
+
+    private String stripOuterParentheses(String expression) {
+        while (expression.startsWith("(") && expression.endsWith(")")) {
+            int depth = 0;
+            boolean wrapsExpression = true;
+            char quote = 0;
+            for (int i = 0; i < expression.length(); i++) {
+                char current = expression.charAt(i);
+                if (quote != 0) {
+                    if (current == quote && (i == 0 || expression.charAt(i - 1) != '\\')) {
+                        quote = 0;
+                    }
+                    continue;
+                }
+                if (current == '\'' || current == '"') {
+                    quote = current;
+                } else if (current == '(') {
+                    depth++;
+                } else if (current == ')') {
+                    depth--;
+                    if (depth == 0 && i < expression.length() - 1) {
+                        wrapsExpression = false;
+                        break;
+                    }
+                }
+            }
+            if (!wrapsExpression) {
+                break;
+            }
+            expression = expression.substring(1, expression.length() - 1).trim();
+        }
+        return expression;
+    }
+
+    private int findTopLevelLogicalOperator(String expression) {
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < expression.length(); i++) {
+            char current = expression.charAt(i);
+            if (quote != 0) {
+                if (current == quote && (i == 0 || expression.charAt(i - 1) != '\\')) {
+                    quote = 0;
+                }
+                continue;
+            }
+            if (current == '\'' || current == '"') {
+                quote = current;
+            } else if (current == '(') {
+                depth++;
+            } else if (current == ')') {
+                depth--;
+            } else if (depth == 0 && (expression.startsWith("&&", i) || expression.startsWith("||", i))) {
+                return i;
+            } else if (depth == 0 && (matchesLogicalWord(expression, i, "and")
+                    || matchesLogicalWord(expression, i, "or"))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private boolean matchesLogicalWord(String expression, int index, String word) {
+        int end = index + word.length();
+        return expression.regionMatches(true, index, word, 0, word.length())
+                && (index == 0 || !Character.isLetterOrDigit(expression.charAt(index - 1))
+                        && expression.charAt(index - 1) != '_' && expression.charAt(index - 1) != '.')
+                && (end == expression.length() || !Character.isLetterOrDigit(expression.charAt(end))
+                        && expression.charAt(end) != '_' && expression.charAt(end) != '.');
+    }
+
+    private int logicalOperatorLength(String expression, int index) {
+        if (expression.startsWith("&&", index) || expression.startsWith("||", index)) {
+            return 2;
+        }
+        return expression.regionMatches(true, index, "and", 0, 3) ? 3 : 2;
+    }
+
+    private VariableKind mergeVariableKind(VariableKind oldKind, VariableKind newKind) {
+        if (oldKind == VariableKind.IMAGE || newKind == VariableKind.IMAGE) {
+            return VariableKind.IMAGE;
+        }
+        if (oldKind == VariableKind.SECTION || newKind == VariableKind.SECTION) {
+            return VariableKind.SECTION;
+        }
+        return VariableKind.TEXT;
     }
 
     private Configuration getConfiguration(TemplateType type) {

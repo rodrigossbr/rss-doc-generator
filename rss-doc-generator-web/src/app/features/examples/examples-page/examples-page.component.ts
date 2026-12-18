@@ -1,5 +1,6 @@
+import { Component, computed, effect, inject, JsonPipe } from '@angular/core';
 import { JsonPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -23,7 +24,6 @@ import { ActionButtonComponent, EmptyStateComponent, TypeBadgeComponent } from '
   ],
   templateUrl: './examples-page.component.html',
   styleUrl: './examples-page.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExamplesPageComponent {
   protected readonly examplesResource = rxResource({

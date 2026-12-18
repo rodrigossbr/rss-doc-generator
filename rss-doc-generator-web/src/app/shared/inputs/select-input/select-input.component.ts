@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  input,
-  model,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, effect, input, model, output, viewChild } from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
@@ -18,7 +10,6 @@ import { SignalErrorStateMatcher } from '../models/signal-error-state-matcher';
   imports: [MatFormFieldModule, MatSelectModule],
   templateUrl: './select-input.component.html',
   styleUrl: './select-input.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectInputComponent<T = string | null> implements FormValueControl<T> {
   // Contrato FormValueControl / FormUiControl

@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, computed, effect, inject, input, model, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormField, disabled, form, required, submit, validate } from '@angular/forms/signals';
 import { MatCardModule } from '@angular/material/card';
@@ -56,7 +49,6 @@ const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'JSON', 'CSV',
   ],
   templateUrl: './generator-page.component.html',
   styleUrl: './generator-page.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeneratorPageComponent {
   protected readonly supportedTypesResource = rxResource({
@@ -158,10 +150,12 @@ export class GeneratorPageComponent {
     return fmt !== '' && TEXT_OUTPUT_FORMATS.has(fmt);
   });
 
+  protected readonly selectedOutputFormat = computed(() => this.generatorModel().outputFormat);
+
   protected readonly examplePayloadResource = rxResource({
     params: () => {
       const tpl = this.selectedTemplate();
-      const fmt = this.generatorModel().outputFormat;
+      const fmt = this.selectedOutputFormat();
       return tpl ? { id: tpl.id, outputFormat: fmt || undefined } : undefined;
     },
     stream: ({ params }) => this.templateApi.getExamplePayloadById(params.id, params.outputFormat),

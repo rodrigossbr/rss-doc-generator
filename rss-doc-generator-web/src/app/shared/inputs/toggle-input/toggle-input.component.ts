@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { Component, input, model, output } from '@angular/core';
 import { FormCheckboxControl } from '@angular/forms/signals';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
@@ -7,7 +7,6 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
   imports: [MatSlideToggleModule],
   templateUrl: './toggle-input.component.html',
   styleUrl: './toggle-input.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToggleInputComponent implements FormCheckboxControl {
   // Contrato FormCheckboxControl / FormUiControl

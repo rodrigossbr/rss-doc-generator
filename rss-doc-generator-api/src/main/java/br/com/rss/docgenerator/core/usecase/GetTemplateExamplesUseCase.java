@@ -519,7 +519,7 @@ public class GetTemplateExamplesUseCase implements GetTemplateExamplesInputPort 
 
                 [2. DADOS, BLOCO CONDICIONAL E LISTA DE ITENS]
                 Cliente: ${cliente}
-                <#if vip>Categoria: CLIENTE VIP
+                <#if vip?? && vip?is_boolean && vip>Categoria: CLIENTE VIP
                 </#if>
                 Itens:
                 <#list itens as item>- ${item.descricao}: ${item.valor}

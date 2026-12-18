@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -11,7 +11,6 @@ import { ButtonColor } from '../models/button-color.model';
   imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule],
   templateUrl: './action-button.component.html',
   styleUrl: './action-button.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionButtonComponent {
   public readonly text = input<string>('');

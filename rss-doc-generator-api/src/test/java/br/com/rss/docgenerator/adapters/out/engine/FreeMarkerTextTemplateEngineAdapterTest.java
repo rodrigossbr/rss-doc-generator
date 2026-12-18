@@ -179,13 +179,63 @@ class FreeMarkerTextTemplateEngineAdapterTest {
                 .containsExactly(
                         Tuple.tuple("cliente", VariableKind.TEXT, false),
                         Tuple.tuple("resumo", VariableKind.TEXT, false),
-                        Tuple.tuple("exibirResumo", VariableKind.TEXT, false),
+                        Tuple.tuple("exibirResumo", VariableKind.SECTION, false),
                         Tuple.tuple("itens", VariableKind.LIST, true)
                 );
 
         TemplateVariable itensVar = variables.get(3);
         assertThat(itensVar.fields()).extracting(TemplateVariable::name)
                 .containsExactly("produto", "preco");
+    }
+
+    @Test
+    void shouldClassifyBareBooleanConditionOperandsAsSections() {
+        String template = """
+                <#if vip>vip</#if>
+                <#if (habilitado && ativo)>ativo</#if>
+                <#if observacao?has_content>${observacao}</#if>
+                <#if categoria == "VIP">categoria</#if>
+                <#list itens as item><#if item.disponivel>${item.nome}</#if></#list>
+                """;
+
+        List<TemplateVariable> variables = adapter.extractVariables(
+                TemplateType.TXT,
+                template.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(variables)
+                .extracting(TemplateVariable::name, TemplateVariable::kind)
+                .contains(
+                        Tuple.tuple("vip", VariableKind.SECTION),
+                        Tuple.tuple("habilitado", VariableKind.SECTION),
+                        Tuple.tuple("ativo", VariableKind.SECTION),
+                        Tuple.tuple("observacao", VariableKind.TEXT),
+                        Tuple.tuple("categoria", VariableKind.TEXT),
+                        Tuple.tuple("itens", VariableKind.LIST)
+                );
+        TemplateVariable itens = variables.stream()
+                .filter(variable -> variable.name().equals("itens"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(itens.fields())
+                .extracting(TemplateVariable::name, TemplateVariable::kind)
+                .containsExactly(
+                        Tuple.tuple("nome", VariableKind.TEXT),
+                        Tuple.tuple("disponivel", VariableKind.SECTION)
+                );
+    }
+
+    @Test
+    void shouldIncludeFreeMarkerCauseWhenRenderingFails() {
+        String template = "<#if vip>VIP</#if>";
+
+        assertThatThrownBy(() -> adapter.render(
+                TemplateType.TXT,
+                template.getBytes(StandardCharsets.UTF_8),
+                Map.of("vip", "Exemplo vip")))
+                .isInstanceOf(DocumentGenerationException.class)
+                .hasMessageContaining("Falha ao processar o template TXT (.txt).")
+                .hasMessageContaining("Expected a boolean")
+                .hasMessageContaining("vip");
     }
 
     @Test

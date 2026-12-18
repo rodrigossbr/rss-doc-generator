@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  input,
-  model,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, effect, input, model, output, viewChild } from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,7 +10,6 @@ import { SignalErrorStateMatcher } from '../models/signal-error-state-matcher';
   imports: [MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './text-input.component.html',
   styleUrl: './text-input.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextInputComponent implements FormValueControl<string> {
   // Contrato FormValueControl / FormUiControl

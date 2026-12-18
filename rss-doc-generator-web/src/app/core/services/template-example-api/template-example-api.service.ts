@@ -18,10 +18,7 @@ export class TemplateExampleApiService {
     return this.http.get<TemplateExampleGuide>(`${this.baseUrl}/${encodeURIComponent(type)}`);
   }
 
-  public download(
-    type: TemplateType,
-    fallbackFileName: string,
-  ): Observable<DownloadedFileResult> {
+  public download(type: TemplateType, fallbackFileName: string): Observable<DownloadedFileResult> {
     return this.http
       .get(`${this.baseUrl}/${encodeURIComponent(type)}/download`, {
         observe: 'response',

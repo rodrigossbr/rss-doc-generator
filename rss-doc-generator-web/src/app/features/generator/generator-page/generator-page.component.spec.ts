@@ -88,6 +88,7 @@ describe('GeneratorPageComponent', () => {
     queryCode?: string | null;
     templatesError?: Error;
     exampleError?: Error;
+    exampleResponse?: Subject<TemplateExamplePayload>;
     supportedTypesError?: Error;
   }
 
@@ -110,7 +111,7 @@ describe('GeneratorPageComponent', () => {
         );
     const exampleSpy = options.exampleError
       ? vi.fn().mockReturnValue(throwError(() => options.exampleError))
-      : vi.fn().mockReturnValue(of(mockExample));
+      : vi.fn().mockReturnValue(options.exampleResponse?.asObservable() ?? of(mockExample));
     const generateSpy = vi.fn().mockReturnValue(
       of({
         blob: new Blob(['doc']),
@@ -158,7 +159,9 @@ describe('GeneratorPageComponent', () => {
     const fixture = TestBed.createComponent(GeneratorPageComponent);
     fixture.detectChanges();
     await flushMicrotasks();
-    await fixture.whenStable();
+    if (!options.exampleResponse) {
+      await fixture.whenStable();
+    }
     fixture.detectChanges();
 
     return { fixture, listSpy, exampleSpy, generateSpy, snackOpenSpy };
@@ -187,6 +190,35 @@ describe('GeneratorPageComponent', () => {
     buttons[1].triggerEventHandler('clicked', undefined);
     await flushMicrotasks();
     expect(exampleSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('should keep example loading stable until the request completes', async () => {
+    const exampleResponse = new Subject<TemplateExamplePayload>();
+    const { fixture, exampleSpy } = await setup({ exampleResponse });
+    const instance = fixture.componentInstance as unknown as {
+      generatorModel: {
+        update: (fn: (prev: Record<string, unknown>) => Record<string, unknown>) => void;
+      };
+    };
+    const exampleButton = fixture.debugElement.queryAll(By.directive(ActionButtonComponent))[1]
+      .componentInstance as ActionButtonComponent;
+
+    expect(exampleButton.loading()).toBe(true);
+
+    const initialRequestCount = exampleSpy.mock.calls.length;
+    instance.generatorModel.update((prev) => ({ ...prev, fileName: 'alterado' }));
+    fixture.detectChanges();
+    await flushMicrotasks();
+
+    expect(exampleSpy).toHaveBeenCalledTimes(initialRequestCount);
+    expect(exampleButton.loading()).toBe(true);
+
+    exampleResponse.next(mockExample);
+    exampleResponse.complete();
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    expect(exampleButton.loading()).toBe(false);
   });
 
   it('should select template matching route query param code and show empty variables message', async () => {
@@ -431,10 +463,14 @@ describe('GeneratorPageComponent', () => {
 
     TestBed.resetTestingModule();
 
-    const { snackOpenSpy: exampleSnack } = await setup({
+    const { fixture: exampleFixture, snackOpenSpy: exampleSnack } = await setup({
       exampleError: new Error('Erro exemplo'),
     });
     expect(exampleSnack).toHaveBeenCalledWith('Erro exemplo', 'Fechar', { duration: 4000 });
+    const exampleButton = exampleFixture.debugElement.queryAll(
+      By.directive(ActionButtonComponent),
+    )[1].componentInstance as ActionButtonComponent;
+    expect(exampleButton.loading()).toBe(false);
   });
 
   it('should show submitting text while generating and handle empty supportedOutputFormats and supportedTypes errors', async () => {

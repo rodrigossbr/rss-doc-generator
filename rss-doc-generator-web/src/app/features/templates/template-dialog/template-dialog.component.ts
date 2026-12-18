@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormField, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,7 +35,6 @@ interface TemplateFormModel {
   ],
   templateUrl: './template-dialog.component.html',
   styleUrl: './template-dialog.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TemplateDialogComponent {
   protected readonly dialogRef = inject(MatDialogRef<TemplateDialogComponent>);

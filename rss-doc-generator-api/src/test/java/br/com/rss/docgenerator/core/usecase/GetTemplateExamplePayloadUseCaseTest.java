@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+import br.com.rss.docgenerator.adapters.out.engine.FreeMarkerTextTemplateEngineAdapter;
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
 import br.com.rss.docgenerator.core.domain.SampleLogoAsset;
 import br.com.rss.docgenerator.core.domain.TemplateExamplePayload;
@@ -15,6 +16,7 @@ import br.com.rss.docgenerator.core.exception.IncompatibleOutputFormatException;
 import br.com.rss.docgenerator.core.exception.TemplateNotFoundException;
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
 import br.com.rss.docgenerator.core.validator.OutputFormatValidator;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +36,57 @@ class GetTemplateExamplePayloadUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        useCase = new GetTemplateExamplePayloadUseCase(persistencePort, new OutputFormatValidator());
+        useCase = new GetTemplateExamplePayloadUseCase(
+                persistencePort,
+                new OutputFormatValidator(),
+                new FreeMarkerTextTemplateEngineAdapter());
+    }
+
+    @Test
+    void shouldReExtractVariablesFromStoredFreeMarkerTemplateWhenMetadataIsStale() {
+        String source = """
+                Cliente: ${cliente}
+                <#if vip>Categoria: CLIENTE VIP
+                </#if>
+                """;
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-txt")
+                .code("exemplo-txt")
+                .type(TemplateType.TXT)
+                .storageFileId("file-txt")
+                .variables(List.of(
+                        TemplateVariable.simple("cliente", VariableKind.TEXT),
+                        TemplateVariable.simple("vip", VariableKind.TEXT)
+                ))
+                .build();
+
+        when(persistencePort.findByCode("exemplo-txt")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-txt")).thenReturn(source.getBytes(StandardCharsets.UTF_8));
+
+        TemplateExamplePayload payload = useCase.findByCode("exemplo-txt", OutputFormat.TXT);
+
+        assertThat(payload.data())
+                .containsEntry("cliente", "Exemplo cliente")
+                .containsEntry("vip", true);
+    }
+
+    @Test
+    void shouldFallBackToPersistedVariablesWhenStoredTemplateCannotBeLoaded() {
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-txt-missing")
+                .code("txt-sem-arquivo")
+                .type(TemplateType.TXT)
+                .storageFileId("missing-file")
+                .variables(List.of(TemplateVariable.simple("cliente", VariableKind.TEXT)))
+                .build();
+
+        when(persistencePort.findById("tpl-txt-missing")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("missing-file"))
+                .thenThrow(new TemplateNotFoundException("Arquivo não encontrado"));
+
+        TemplateExamplePayload payload = useCase.findById("tpl-txt-missing", null);
+
+        assertThat(payload.data()).containsEntry("cliente", "Exemplo cliente");
     }
 
     @Test

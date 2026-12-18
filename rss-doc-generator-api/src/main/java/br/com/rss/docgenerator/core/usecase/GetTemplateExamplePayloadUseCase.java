@@ -5,9 +5,11 @@ import br.com.rss.docgenerator.core.domain.SampleLogoAsset;
 import br.com.rss.docgenerator.core.domain.TemplateExamplePayload;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
+import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.exception.TemplateNotFoundException;
 import br.com.rss.docgenerator.core.ports.in.GetTemplateExamplePayloadInputPort;
 import br.com.rss.docgenerator.core.ports.out.TemplatePersistenceOutputPort;
+import br.com.rss.docgenerator.core.ports.out.TextTemplateEngineOutputPort;
 import br.com.rss.docgenerator.core.validator.OutputFormatValidator.OutputFormatValidationContext;
 import br.com.rss.docgenerator.core.validator.Validator;
 import java.util.LinkedHashMap;
@@ -23,6 +25,7 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
 
     private final TemplatePersistenceOutputPort persistencePort;
     private final Validator<OutputFormatValidationContext> outputFormatValidator;
+    private final TextTemplateEngineOutputPort textEnginePort;
 
     @Override
     public TemplateExamplePayload findById(String id, OutputFormat outputFormat) {
@@ -48,7 +51,7 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
 
         outputFormatValidator.validate(new OutputFormatValidationContext(template.getType(), effectiveFormat));
 
-        Map<String, Object> data = buildDataMap(template.getVariables());
+        Map<String, Object> data = buildDataMap(resolveVariables(template));
 
         return new TemplateExamplePayload(
                 template.getId(),
@@ -58,6 +61,27 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
                 false,
                 data
         );
+    }
+
+    private List<TemplateVariable> resolveVariables(DocumentTemplate template) {
+        TemplateType type = template.getType();
+        boolean freeMarkerTemplate = type == TemplateType.HTML
+                || type == TemplateType.XML
+                || type == TemplateType.JSON
+                || type == TemplateType.CSV
+                || type == TemplateType.TXT;
+        if (!freeMarkerTemplate || template.getStorageFileId() == null) {
+            return template.getVariables();
+        }
+        try {
+            byte[] content = persistencePort.loadFileContent(template.getStorageFileId());
+            if (content == null || content.length == 0) {
+                return template.getVariables();
+            }
+            return textEnginePort.extractVariables(type, content);
+        } catch (RuntimeException ex) {
+            return template.getVariables();
+        }
     }
 
     private Map<String, Object> buildDataMap(List<TemplateVariable> variables) {

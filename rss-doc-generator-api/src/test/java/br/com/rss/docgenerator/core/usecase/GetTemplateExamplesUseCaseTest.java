@@ -15,6 +15,8 @@ import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.validator.TemplateFileValidator;
 import br.com.rss.docgenerator.core.validator.TemplateFileValidator.TemplateFileValidationContext;
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
@@ -116,5 +118,19 @@ class GetTemplateExamplesUseCaseTest {
                 }
             }
         }
+    }
+
+    @Test
+    void shouldRenderTxtGuideWhenVipIsAString() {
+        TemplateExampleGuide guide = useCase.findByType(TemplateType.TXT);
+        TemplateExampleFile file = useCase.downloadByType(TemplateType.TXT);
+        Map<String, Object> data = new HashMap<>(guide.sampleData());
+        data.put("vip", "Exemplo vip");
+
+        byte[] rendered = textEngine.render(TemplateType.TXT, file.content(), data);
+        String text = new String(rendered, StandardCharsets.UTF_8);
+
+        assertThat(text).contains("Cliente: João da Silva");
+        assertThat(text).doesNotContain("Categoria: CLIENTE VIP");
     }
 }
