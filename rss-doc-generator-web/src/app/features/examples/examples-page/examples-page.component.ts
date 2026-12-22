@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, JsonPipe } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 
 import { rxResource } from '@angular/core/rxjs-interop';

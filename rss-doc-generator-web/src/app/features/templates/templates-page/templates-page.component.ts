@@ -1,4 +1,4 @@
-import { Component, computed, DatePipe, effect, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 
 import { rxResource } from '@angular/core/rxjs-interop';
