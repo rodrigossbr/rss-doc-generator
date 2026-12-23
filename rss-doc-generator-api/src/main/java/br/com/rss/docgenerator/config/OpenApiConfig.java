@@ -24,6 +24,6 @@ public class OpenApiConfig {
                                 .email("rodrigoss.br@gmail.com"))
                         .license(new License()
                                 .name("MIT")
-                                .url("https://github.com/rodrigossbr/rss-doc-generator/blob/main/LICENSE")));
+                                .url("https://github.com/rodrigossbr/rss-doc-generator/blob/master/LICENSE")));
     }
 }

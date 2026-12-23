@@ -12,6 +12,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ThemeStoreService } from '@core/services';
 import { environment } from '@env/environment';
 import { IconButtonComponent } from '@shared';
+import { version as appVersion } from '../../package.json';
 
 interface NavItem {
   label: string;
@@ -44,6 +45,7 @@ export class App {
   protected readonly envClass = `env-badge env-${environment.name}`;
   protected readonly swaggerUrl = environment.swaggerUrl;
   protected readonly currentYear = new Date().getFullYear();
+  protected readonly appVersion = appVersion;
 
   protected readonly navItems: NavItem[] = [
     { label: 'Início', route: '/home', icon: 'home' },

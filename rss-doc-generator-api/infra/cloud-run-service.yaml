@@ -59,13 +59,15 @@ spec:
               value: '7'
             - name: APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS
               value: 'true'
+            - name: MANAGEMENT_HEALTH_MONGO_ENABLED
+              value: 'false'
           resources:
             limits:
               cpu: 1000m
               memory: 1Gi
           startupProbe:
             httpGet:
-              path: /actuator/health
+              path: /actuator/health/liveness
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 5

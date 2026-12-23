@@ -13,6 +13,7 @@
     "build:hml": "ng build --configuration=hml",
     "build:test": "ng build --configuration=test",
     "build:prod": "ng build --configuration=prod",
+    "build:gh-pages": "ng build --configuration=gh-pages --base-href /rss-doc-generator/",
     "watch": "ng build --watch --configuration=local",
     "test": "ng test",
     "test:ci": "ng test --watch=false",

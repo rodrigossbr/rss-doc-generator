@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { IconButtonComponent } from '@shared';
 import { BehaviorSubject } from 'rxjs';
+import { version as appVersion } from '../../package.json';
 import { App } from './app';
 
 describe('App', () => {
@@ -48,6 +49,7 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Histórico');
     expect(compiled.textContent).toContain('Exemplos & Sintaxe');
     expect(compiled.textContent).toContain('Todos os direitos reservados.');
+    expect(compiled.textContent).toContain(`v${appVersion}`);
     expect(compiled.textContent).toContain('Rodrigo S. Santos');
     expect(compiled.textContent).toContain('Licença MIT');
 
