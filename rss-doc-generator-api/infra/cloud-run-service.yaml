@@ -1,0 +1,91 @@
+# Template de deploy Multi-Container (API + Gotenberg Sidecar) para Google Cloud Run (Always Free Tier)
+#
+# Pré-requisitos (projeto GCP: rss-doc-generator):
+#   1. Ative as APIs: Cloud Run, Artifact Registry, Cloud Build e Secret Manager
+#   2. Crie o repositório Docker e faça build/push da imagem da API:
+#        gcloud artifacts repositories create rss-apps --repository-format=docker --location=us-central1
+#        gcloud builds submit ./rss-doc-generator-api \
+#          --tag us-central1-docker.pkg.dev/rss-doc-generator/rss-apps/rss-doc-generator-api:1.0.0
+#   3. Salve a Connection String do MongoDB Atlas no Secret Manager (sem commitar senhas no Git):
+#        printf '%s' 'mongodb+srv://USUARIO:SENHA@CLUSTER.mongodb.net/doc_generator_db?retryWrites=true&w=majority' \
+#          | gcloud secrets create rss-doc-generator-mongodb-uri --data-file=-
+#      Conceda permissão de leitura do secret à service account padrão do Cloud Run (Secret Manager Secret Accessor).
+#   4. Aplique este manifesto na região Tier 1 elegível ao Free Tier (us-central1):
+#        gcloud run services replace rss-doc-generator-api/infra/cloud-run-service.yaml --region=us-central1
+#        gcloud run services add-iam-policy-binding rss-doc-generator-api \
+#          --region=us-central1 --member="allUsers" --role="roles/run.invoker"
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: rss-doc-generator-api
+  labels:
+    cloud.googleapis.com/location: us-central1
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/cpu-throttling: 'true'
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/container-dependencies: '{"api":["gotenberg"]}'
+    spec:
+      containerConcurrency: 20
+      timeoutSeconds: 120
+      containers:
+        - name: api
+          image: us-central1-docker.pkg.dev/rss-doc-generator/rss-apps/rss-doc-generator-api:1.0.0
+          ports:
+            - name: http1
+              containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: SPRING_MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: rss-doc-generator-mongodb-uri
+                  key: latest
+            - name: GOTENBERG_URL
+              value: http://localhost:3000
+            - name: CORS_ALLOWED_ORIGINS
+              value: https://rodrigossbr.github.io
+            - name: SWAGGER_ENABLED
+              value: 'true'
+            - name: APP_RETENTION_GENERATED_DOCUMENTS_DAYS
+              value: '1'
+            - name: APP_RETENTION_AUDIT_LOGS_DAYS
+              value: '7'
+            - name: APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS
+              value: 'true'
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 24
+
+        - name: gotenberg
+          image: gotenberg/gotenberg:8
+          args:
+            - gotenberg
+            - --chromium-deny-list=^https?://(localhost|127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[::1\]|metadata\.google\.internal).*
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12

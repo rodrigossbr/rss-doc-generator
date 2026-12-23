@@ -60,7 +60,7 @@ logging:
     correlation: "[%X{requestId:-}] "
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   shutdown: graceful
   compression:
     enabled: true

@@ -5,7 +5,7 @@ WORKDIR /app
 # Copia os arquivos do Maven para aproveitar o cache de camadas
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
-RUN ./mvnw dependency:go-offline
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw dependency:go-offline
 
 # Copia a configuração de qualidade, o código fonte e gera o JAR
 COPY config ./config
