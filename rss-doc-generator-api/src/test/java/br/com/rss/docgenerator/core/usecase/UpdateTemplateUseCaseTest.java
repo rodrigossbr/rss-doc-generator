@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
+import br.com.rss.docgenerator.core.domain.enums.AuditEventType;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.domain.enums.VariableKind;
 import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
@@ -48,6 +49,9 @@ class UpdateTemplateUseCaseTest {
     @Mock
     private TextTemplateEngineOutputPort textEnginePort;
 
+    @Mock
+    private AuditLogRecorder auditLogRecorder;
+
     private UpdateTemplateUseCase useCase;
 
     @BeforeEach
@@ -58,7 +62,8 @@ class UpdateTemplateUseCaseTest {
                 excelEnginePort,
                 openDocumentEnginePort,
                 textEnginePort,
-                new TemplateFileValidator());
+                new TemplateFileValidator(),
+                auditLogRecorder);
     }
 
     @Test
@@ -85,6 +90,7 @@ class UpdateTemplateUseCaseTest {
         assertThat(updated.getDescription()).isEqualTo("Nova descrição");
         assertThat(updated.getVariables()).hasSize(1);
         verifyNoInteractions(wordEnginePort, excelEnginePort, textEnginePort);
+        verify(auditLogRecorder).recordTemplateEvent(AuditEventType.TEMPLATE_UPDATED, updated);
     }
 
     @Test

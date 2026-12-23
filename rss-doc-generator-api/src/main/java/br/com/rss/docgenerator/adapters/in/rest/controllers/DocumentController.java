@@ -4,11 +4,13 @@ import br.com.rss.docgenerator.adapters.in.rest.mappers.GeneratedDocumentRestMap
 import br.com.rss.docgenerator.adapters.in.rest.request.DocumentFilterRequest;
 import br.com.rss.docgenerator.adapters.in.rest.request.GenerateDocumentRequest;
 import br.com.rss.docgenerator.adapters.in.rest.response.GeneratedDocumentResponse;
+import br.com.rss.docgenerator.adapters.in.rest.response.RetentionPolicyResponse;
 import br.com.rss.docgenerator.adapters.in.rest.response.SupportedDocumentTypeResponse;
 import br.com.rss.docgenerator.core.domain.GeneratedDocument;
 import br.com.rss.docgenerator.core.ports.in.DeleteGeneratedDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GenerateDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetGeneratedDocumentInputPort;
+import br.com.rss.docgenerator.core.ports.in.GetRetentionPolicyInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetSupportedDocumentTypesInputPort;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,7 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Tag(name = "Documents",
         description = "Geração síncrona (streaming) e histórico de documentos "
-                + "DOCX, ODT, XLSX, ODS, PDF, PDF/A, HTML, XML, JSON, CSV e TXT")
+                + "DOCX, ODT, XLSX, ODS, PDF, PDF/A, HTML, XML, CSV e TXT")
 public class DocumentController {
 
     public static final String GENERATED_DOCUMENT_ID_HEADER = "X-Generated-Document-Id";
@@ -48,7 +50,16 @@ public class DocumentController {
     private final GetGeneratedDocumentInputPort getGeneratedDocumentUseCase;
     private final DeleteGeneratedDocumentInputPort deleteGeneratedDocumentUseCase;
     private final GetSupportedDocumentTypesInputPort getSupportedDocumentTypesUseCase;
+    private final GetRetentionPolicyInputPort getRetentionPolicyUseCase;
     private final GeneratedDocumentRestMapper mapper;
+
+    @GetMapping("/retention-policy")
+    @Operation(summary = "Consultar política ativa de retenção e limpeza automática",
+            description = "Retorna os prazos configurados para remoção automática de cópias salvas no histórico "
+                    + "(GridFS) e de logs de auditoria, além da expressão cron e do tamanho de lote da rotina.")
+    public ResponseEntity<RetentionPolicyResponse> getRetentionPolicy() {
+        return ResponseEntity.ok(mapper.toRetentionPolicyResponse(getRetentionPolicyUseCase.execute()));
+    }
 
     @GetMapping("/supported-types")
     @Operation(summary = "Listar tipos de documentos compatíveis",
@@ -63,7 +74,7 @@ public class DocumentController {
 
     @PostMapping("/generate")
     @Operation(summary = "Gerar documento a partir de um template",
-            description = "Preenche um template (.docx, .odt, .xlsx, .ods, .html, .xml, .json, .csv ou .txt) "
+            description = "Preenche um template (.docx, .odt, .xlsx, .ods, .html, .xml, .csv ou .txt) "
                     + "já cadastrado e retorna o arquivo em streaming binário. Saída PDF e PDF/A-2b (PDFA) "
                     + "com acessibilidade opcional (pdfUa=true) são suportadas para DOCX, ODT, XLSX, ODS e HTML. "
                     + "Formatos textuais aceitam charset (UTF_8, UTF_8_BOM, ISO_8859_1, WINDOWS_1252) e "

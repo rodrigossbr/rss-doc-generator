@@ -1,11 +1,12 @@
-# RSS Document Generator API (`rss-doc-generator-api`)
+<div align="center">
+  <img src="../rss-doc-generator-web/public/img/logo-with-name.png" alt="RSS Doc Generator" width="220" />
+  <h1>RSS Document Generator API (<code>rss-doc-generator-api</code>)</h1>
+  <p><a href="./README.md">Read in English</a></p>
 
-[Read in English](./README.md)
+  [![Version](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-brightgreen?style=flat-square)](../CHANGELOG.md)
+</div>
 
-> [!WARNING]
-> **Projeto em desenvolvimento ativo (WIP):** esta API ainda está em fase de desenvolvimento e validação. Apesar de contar com testes unitários, ainda não foi testada de ponta a ponta em ambiente real/produção e pode sofrer alterações sem aviso prévio.
-
-Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**, **OpenDocument Text (`.odt`)**, **Excel (`.xlsx`)**, **OpenDocument Calc (`.ods`)**, **HTML (`.html`)**, **XML (`.xml`)**, **JSON (`.json`)**, **CSV (`.csv`)** e **TXT (`.txt`)** e geração síncrona de documentos em **DOCX**, **ODT**, **XLSX**, **ODS**, **PDF**, **PDF/A-2b (`PDFA`)** *(com opção `pdfUa` ISO 14289)*, **HTML**, **XML**, **JSON**, **CSV** e **TXT** *(com `charset` e `lineEnding` configuráveis)*, construído com Arquitetura Hexagonal (Ports & Adapters).
+Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**, **OpenDocument Text (`.odt`)**, **Excel (`.xlsx`)**, **OpenDocument Calc (`.ods`)**, **HTML (`.html`)**, **XML (`.xml`)**, **CSV (`.csv`)** e **TXT (`.txt`)** e geração síncrona de documentos em **DOCX**, **ODT**, **XLSX**, **ODS**, **PDF**, **PDF/A-2b (`PDFA`)** *(com opção `pdfUa` ISO 14289)*, **HTML**, **XML**, **CSV** e **TXT** *(com `charset` e `lineEnding` configuráveis)*, construído com Arquitetura Hexagonal (Ports & Adapters).
 
 ## Stack
 
@@ -16,9 +17,9 @@ Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**,
 | **Word (`.docx`)** | POI-TL | `1.12.2` | Preenchimento de templates Word (texto, Base64, tabelas e páginas dinâmicas) |
 | **Excel (`.xlsx`)** | JXLS | `3.2.0` | Preenchimento de templates Excel preservando estilos, fórmulas e listas `jx:each` |
 | **OpenDocument (`.odt` / `.ods`)** | OpenDocument XML + FreeMarker | `ISO 26300` | Templates nativos LibreOffice Writer/Calc (padrão e-PING) com sintaxe XML-válida `[#list]` e `mimetype` OASIS |
-| **HTML / XML / JSON / CSV / TXT** | Apache FreeMarker + Jackson 3 | `2.3.34` | Templates textuais com auto-escape (HTML/XML), validação JSON, proteção SSTI e `charset`/`CRLF` configurável |
+| **HTML / XML / CSV / TXT** | Apache FreeMarker | `2.3.34` | Templates textuais com auto-escape (HTML/XML), proteção SSTI e `charset`/`CRLF` configurável |
 | **Conversão PDF / PDF/A / PDF/UA** | Gotenberg (LibreOffice + Chromium) | `8` | Conversão `.docx`/`.odt`/`.xlsx`/`.ods` (LibreOffice) e `.html` (Chromium) → PDF, `PDF/A-2b` e `PDF/UA` |
-| **Banco & Storage** | MongoDB + GridFS | `latest` | Metadados (`document_templates`, `generated_documents`) e streaming de binários |
+| **Banco & Storage** | MongoDB + GridFS | `8` | Metadados (`document_templates`, `generated_documents`, `audit_logs`) e streaming de binários |
 | **Documentação** | Springdoc OpenAPI 3 | `3.3.0` | Swagger UI (`/swagger-ui.html`) e especificação `/v3/api-docs` |
 | **Produtividade & Qualidade** | Lombok & Checkstyle | `3.6.0` | Redução de boilerplate e padronização (`config/checkstyle/checkstyle.xml`) |
 
@@ -26,7 +27,7 @@ Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**,
 
 ### 1. Upload de Template (`POST /api/v1/templates`)
 `multipart/form-data`:
-- `file` (obrigatório): arquivo `.docx`, `.odt`, `.xlsx`, `.ods`, `.html`, `.xml`, `.json`, `.csv` ou `.txt`
+- `file` (obrigatório): arquivo `.docx`, `.odt`, `.xlsx`, `.ods`, `.html`, `.xml`, `.csv` ou `.txt`
 - `name` (obrigatório): nome amigável do template
 - `code` (opcional): código único (se omitido, gerado a partir de `name`)
 - `description` (opcional): descrição do template
@@ -42,7 +43,7 @@ Outros endpoints de gerenciamento de templates:
 - `DELETE /api/v1/templates/{id}` — remove metadados e binário no GridFS
 
 ### 2. Exemplos de Templates para Upload (`/api/v1/template-examples`)
-- `GET /api/v1/template-examples` — lista guias de sintaxe, exemplos e links de download para criar templates (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV` e `TXT`)
+- `GET /api/v1/template-examples` — lista guias de sintaxe, exemplos e links de download para criar templates (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `CSV` e `TXT`)
 - `GET /api/v1/template-examples/{type}` — retorna o guia e exemplo de um tipo específico
 - `GET /api/v1/template-examples/{type}/download` — baixa um arquivo de template real de exemplo pronto para upload
 
@@ -65,10 +66,6 @@ Outros endpoints de gerenciamento de templates:
       "height": 60
     },
     "lista": [
-      { "titulo": "Trecho 1", "texto": "Conteúdo sequencial" },
-      { "titulo": "Trecho 2", "texto": "Segundo trecho abaixo do anterior" }
-    ],
-    "listaPaginas": [
       { "titulo": "Anexo 1", "logo": "data:image/png;base64,iVBORw0KGgo...", "texto": "Página 1" },
       { "titulo": "Anexo 2", "logo": "data:image/png;base64,iVBORw0KGgo...", "texto": "Página 2" }
     ]
@@ -78,32 +75,41 @@ Outros endpoints de gerenciamento de templates:
 
 Opções avançadas de geração no JSON:
 - `pdfUa` (`boolean`, opcional): habilita tags de acessibilidade **PDF/UA (ISO 14289)** quando `outputFormat` for `PDF` ou `PDFA`.
-- `charset` (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`, opcional): codificação da saída para formatos textuais (`HTML`, `XML`, `JSON`, `CSV`, `TXT`).
+- `charset` (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`, opcional): codificação da saída para formatos textuais (`HTML`, `XML`, `CSV`, `TXT`).
 - `lineEnding` (`LF`, `CRLF`, opcional): normalização de quebra de linha para formatos textuais (ideal para Excel e sistemas legados CNAB/SPED).
 
 Quando `"storeCopy": true`, uma cópia do arquivo gerado é gravada no MongoDB (`generated_documents` + GridFS) e o ID gerado retorna no header `X-Generated-Document-Id`.
 
 Endpoints de cópias armazenadas e metadados:
 - `GET /api/v1/documents/supported-types` — lista os tipos de documentos compatíveis (extensão, MIME type e formatos de saída aceitos)
+- `GET /api/v1/documents/retention-policy` — retorna a política ativa de retenção e limpeza automática de cópias salvas e logs de auditoria
 - `GET /api/v1/documents` — lista paginada (`PagedModel`) de cópias armazenadas (`?page=0&size=20&sort=createdAt,desc&templateId=...&code=...`)
 - `GET /api/v1/documents/{id}` — consulta metadados de uma cópia armazenada
 - `GET /api/v1/documents/{id}/download` — faz download da cópia armazenada
 - `DELETE /api/v1/documents/{id}` — remove a cópia armazenada (metadados + GridFS)
 
+### 4. Logs de Auditoria (`/api/v1/audit-logs`)
+- `GET /api/v1/audit-logs` — lista paginada (`PagedModel`) dos eventos gravados automaticamente em `audit_logs` (`TEMPLATE_CREATED`, `TEMPLATE_UPDATED`, `TEMPLATE_DELETED`, `DOCUMENT_GENERATED` com ou sem `storeCopy`, e `DOCUMENT_GENERATION_FAILED`), com filtros opcionais (`?eventType=...&status=...&templateCode=...&templateId=...&requestId=...`) e retenção configurável (`app.retention.audit-logs-days`, padrão `90` dias).
+
 #### Recursos suportados nos templates
 - **Análise automática de variáveis no upload**: ao enviar um template, o serviço extrai as variáveis (`TEXT`, `IMAGE`, `LIST`, `TABLE`, `SECTION`, com `repeatable` e `fields` internos), salva no MongoDB e devolve nos endpoints de consulta.
-- **Imagens em Base64 (`{{@logo}}` no Word / `${@logo}` no ODT/ODS)**: aceita Data URI (`data:image/png;base64,...`), Base64 puro ou objeto `{ "base64": "...", "width": 160, "height": 60 }` (ou `widthCm`/`heightCm`), inclusive dentro de listas/páginas dinâmicas.
-- **Listagens sequenciais (`lista`) e por páginas (`listaPaginas`)**:
-  - **Word (blocos/páginas)**: envolva o conteúdo com `{{?lista}}...{{/lista}}` (sem quebra de página) ou `{{?listaPaginas}}...{{/listaPaginas}}` com quebra de página (`Ctrl+Enter` no Word).
-  - **Word (linhas de tabela)**: coloque `{{itens}}` na linha do cabeçalho (ex.: `Produto{{itens}}`) e `[campo]` na linha abaixo, evitando linhas em branco.
-  - **Excel**: use `jx:each(items="itens" var="item" lastCell="...")` (ou `multisheet` para múltiplas abas).
-  - **OpenDocument (`.odt` / `.ods`)**: suporta sintaxe XML-válida `[#list lista as trecho]...[/#list]` (editável diretamente no LibreOffice sem corrupção) e `${@logo}`.
-  - **Templates textuais (`HTML`, `XML`, `JSON`, `CSV` e `TXT` — FreeMarker)**: suportam `${variavel}`, `<#list itens as item>...</#list>` e `<#if condicao>...</#if>`, com auto-escape automático em HTML/XML e validação sintática Jackson 3 em JSON.
+- **Imagens em Base64 (`DOCX`, `ODT`, `XLSX`, `ODS` e `HTML`)**:
+  - **Word (`{{@logo}}`)**, **Excel (`${@logo}`)** e **OpenDocument (`${@logo}` em `ODT`/`ODS`)**: aceitam Data URI (`data:image/png;base64,...`), Base64 puro ou objeto `{ "base64": "...", "width": 64, "height": 64 }` (ou `widthCm`/`heightCm`), inclusive dentro de listas dinâmicas — o backend decodifica e converte automaticamente para imagem binária nativa (OOXML `XSSFDrawing` no `.xlsx` e `Pictures/` + `manifest.xml` no `.odt`/`.ods`).
+  - **HTML (`<img src="${logo}" />`)**: aceita Data URI (`data:image/png;base64,...`) diretamente como string.
+  - Formatos puramente de dados/texto (`XML`, `CSV`, `TXT`) **não** embutem imagens dinâmicas.
+- **Marcador de quebra de página `[[PAGE_BREAK]]` (somente `DOCX`, `ODT` e `HTML`)**:
+  - Insira `[[PAGE_BREAK]]` em qualquer ponto do template (isolado ou dentro de uma lista repetível) para forçar quebra de página nativa — o marcador **não** é exigido no JSON `data`.
+  - Planilhas (`XLSX`, `ODS`) usam abas (`multisheet`), e `XML`, `CSV` e `TXT` não possuem paginação.
+- **Listas e tabelas dinâmicas**:
+  - **Word (`DOCX`)**: `{{?lista}}...{{/lista}}` para blocos (adicione `[[PAGE_BREAK]]` dentro para 1 item por página); `{{itens}}` na linha do cabeçalho (ex.: `Produto{{itens}}`) e `[campo]` na linha abaixo.
+  - **OpenDocument (`ODT` / `ODS`)**: sintaxe XML-válida `[#list lista as trecho]...[/#list]` (editável diretamente no LibreOffice Writer/Calc sem corrupção).
+  - **Excel (`XLSX`)**: `jx:each(items="itens" var="item" lastCell="...")` (ou `multisheet` para múltiplas abas).
+  - **Templates textuais (`HTML`, `XML`, `CSV` e `TXT` — FreeMarker)**: `${variavel}`, `<#list itens as item>...</#list>` e `<#if condicao>...</#if>`, com auto-escape em HTML/XML.
 
 Regras de formato:
 - Templates **`.docx`**, **`.odt`**, **`.xlsx`** e **`.ods`** → geram o formato nativo, **`PDF`** ou **`PDFA` (PDF/A-2b)** via Gotenberg LibreOffice (com suporte opcional a `pdfUa`).
 - Template **`.html`** → gera **`HTML`**, **`PDF`** ou **`PDFA` (PDF/A-2b)** via Gotenberg Chromium (com suporte opcional a `pdfUa`).
-- Templates **`.xml`**, **`.json`**, **`.csv`** e **`.txt`** → geram o mesmo formato de saída (com `charset` e `lineEnding` configuráveis). Solicitar formato incompatível retorna `422 Unprocessable Entity`.
+- Templates **`.xml`**, **`.csv`** e **`.txt`** → geram o mesmo formato de saída (com `charset` e `lineEnding` configuráveis). Solicitar formato incompatível retorna `422 Unprocessable Entity`.
 
 ## Executando Localmente
 
@@ -111,7 +117,7 @@ Regras de formato:
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-> Com o perfil `local` e o Docker ativo, o `spring-boot-docker-compose` sobe automaticamente **MongoDB** e **Gotenberg** (`infra/docker-compose.yml`). Em produção (`prod`), o Docker Compose fica desabilitado automaticamente.
+> Com o perfil `local` e o Docker ativo, o `spring-boot-docker-compose` sobe automaticamente **MongoDB** e **Gotenberg** (`rss-doc-generator_infra`). Em produção (`prod`), o Docker Compose fica desabilitado automaticamente.
 
 ### Relatórios de Testes & Cobertura
 

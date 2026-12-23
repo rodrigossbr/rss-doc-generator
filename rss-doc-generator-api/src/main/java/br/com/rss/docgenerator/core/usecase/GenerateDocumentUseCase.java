@@ -45,6 +45,7 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
     private final Validator<GenerateDocumentCommand> commandValidator;
     private final Validator<OutputFormatValidationContext> outputFormatValidator;
     private final MeterRegistry meterRegistry;
+    private final AuditLogRecorder auditLogRecorder;
 
     @Autowired
     public GenerateDocumentUseCase(
@@ -57,7 +58,8 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
             PdfConverterOutputPort pdfConverterPort,
             Validator<GenerateDocumentCommand> commandValidator,
             Validator<OutputFormatValidationContext> outputFormatValidator,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            AuditLogRecorder auditLogRecorder) {
         this.templatePersistencePort = templatePersistencePort;
         this.generatedDocumentPersistencePort = generatedDocumentPersistencePort;
         this.wordEnginePort = wordEnginePort;
@@ -68,6 +70,7 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
         this.commandValidator = commandValidator;
         this.outputFormatValidator = outputFormatValidator;
         this.meterRegistry = meterRegistry != null ? meterRegistry : new SimpleMeterRegistry();
+        this.auditLogRecorder = auditLogRecorder;
     }
 
     GenerateDocumentUseCase(
@@ -90,7 +93,8 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
                 pdfConverterPort,
                 commandValidator,
                 outputFormatValidator,
-                new SimpleMeterRegistry());
+                new SimpleMeterRegistry(),
+                null);
     }
 
     @Override
@@ -105,6 +109,7 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
         outputFormatValidator.validate(new OutputFormatValidationContext(template.getType(), targetFormat));
 
         Timer.Sample timerSample = Timer.start(meterRegistry);
+        long startedAtNanos = System.nanoTime();
         String outcome = "error";
         try {
             byte[] templateContent = templatePersistencePort.loadFileContent(template.getStorageFileId());
@@ -149,6 +154,18 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
                     .register(meterRegistry)
                     .record(generatedBytes.length);
 
+            long durationMs = (System.nanoTime() - startedAtNanos) / 1_000_000L;
+            if (auditLogRecorder != null) {
+                auditLogRecorder.recordDocumentGenerated(
+                        template,
+                        targetFormat,
+                        finalFileName,
+                        generatedBytes.length,
+                        durationMs,
+                        command.storeCopy(),
+                        storedDocumentId);
+            }
+
             outcome = "success";
             return GeneratedDocument.fromBytes(
                     storedDocumentId,
@@ -156,6 +173,17 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
                     effectiveMediaType,
                     targetFormat,
                     generatedBytes);
+        } catch (RuntimeException ex) {
+            long durationMs = (System.nanoTime() - startedAtNanos) / 1_000_000L;
+            if (auditLogRecorder != null) {
+                auditLogRecorder.recordDocumentGenerationFailed(
+                        template,
+                        targetFormat,
+                        durationMs,
+                        command.storeCopy(),
+                        ex.getMessage());
+            }
+            throw ex;
         } finally {
             timerSample.stop(Timer.builder(METRIC_DURATION)
                     .description("Tempo de geração de documentos")
@@ -224,7 +252,7 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
                 }
                 yield applyTextOptions(renderedHtml, encoding, lineEnding);
             }
-            case XML, JSON, CSV, TXT -> {
+            case XML, CSV, TXT -> {
                 byte[] renderedText = textEnginePort.render(template.getType(), templateContent, data);
                 yield applyTextOptions(renderedText, encoding, lineEnding);
             }
@@ -247,7 +275,7 @@ public class GenerateDocumentUseCase implements GenerateDocumentInputPort {
                 ? requestedFileName.trim()
                 : fallbackCode;
 
-        String withoutExt = raw.replaceAll("(?i)\\.(docx|odt|xlsx|ods|pdf|html|xml|json|csv|txt)$", "");
+        String withoutExt = raw.replaceAll("(?i)\\.(docx|odt|xlsx|ods|pdf|html|xml|csv|txt)$", "");
         String sanitized = withoutExt.replaceAll("[^a-zA-Z0-9._-]+", "_");
         return sanitized.isBlank() ? "documento" : sanitized;
     }

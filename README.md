@@ -1,10 +1,11 @@
 <div align="center">
+  <img src="./rss-doc-generator-web/public/img/logo-with-name.png" alt="RSS Doc Generator" width="240" />
   <h1>RSS Document Generator</h1>
-  <p><strong>Full-stack multi-format platform for template management and dynamic document generation (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, JSON, CSV, and TXT)</strong></p>
+  <p><strong>Full-stack multi-format platform for template management and dynamic document generation (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, CSV, and TXT)</strong></p>
 
   <p><a href="./README.pt-br.md">Leia em Português (PT-BR)</a></p>
 
-  [![Status](https://img.shields.io/badge/Status-In%20Development-yellow?style=flat-square)](#)
+  [![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen?style=flat-square)](./CHANGELOG.md)
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
@@ -17,10 +18,7 @@
 
 ---
 
-> [!WARNING]
-> **Active development (WIP):** this repository is still under active development and validation. Although it includes automated unit tests, the full end-to-end flow has not yet been validated in a production environment and may change without prior notice.
-
-**RSS Document Generator** is a full-stack monorepo designed for managing enterprise document templates with **automatic variable extraction**, dynamic **binary streaming** generation, **Base64 image embedding**, **sequential and per-page dynamic lists**, optional **auditable history** stored in MongoDB GridFS, and a **modern web interface** built with Angular 22 + Angular Material (Material Design 3 with light/dark theme persisted via `@rssbr/state-store`).
+**RSS Document Generator** is a full-stack monorepo designed for managing enterprise document templates with **automatic variable extraction**, dynamic **binary streaming** generation, **Base64 image embedding** (converted natively for `DOCX`, `ODT`, `XLSX`, `ODS`, and `HTML`) and **`[[PAGE_BREAK]]` page breaks** (`DOCX`, `ODT`, `HTML`), optional **auditable history** stored in MongoDB GridFS, and a **modern web interface** built with Angular 22 + Angular Material (Material Design 3 with dark/light theme persisted via `@rssbr/state-store`).
 
 ---
 
@@ -40,7 +38,7 @@ flowchart LR
 
 | Module | Responsibility | Key Features | Documentation |
 | :--- | :--- | :--- | :--- |
-| [`rss-doc-generator-api`](./rss-doc-generator-api) | REST API (18 endpoints) | Hexagonal Architecture, variable extraction, POI-TL, JXLS, FreeMarker, PDF conversion via Gotenberg, GridFS streaming, Spring pagination, OpenAPI/Swagger | [API README](./rss-doc-generator-api/README.md) |
+| [`rss-doc-generator-api`](./rss-doc-generator-api) | REST API (20 endpoints) | Hexagonal Architecture, variable extraction, POI-TL, JXLS, FreeMarker, PDF conversion via Gotenberg, GridFS streaming, audit logs (`audit_logs`), Spring pagination, OpenAPI/Swagger | [API README](./rss-doc-generator-api/README.md) |
 | [`rss-doc-generator-web`](./rss-doc-generator-web) | Web SPA Interface | Standalone + Zoneless + Signals + Signal Forms (`FormValueControl`), `rxResource`, `linkedSignal`, Material 3 light/dark theme (`@rssbr/state-store`), encapsulated components under `shared/` | [Web README](./rss-doc-generator-web/README.md) |
 | [`docker-compose.yml`](./docker-compose.yml) | Full-Stack Orchestration | Runs `mongodb`, `gotenberg`, `rss-doc-generator-api`, and `rss-doc-generator-web` with healthchecks and persistent volumes | — |
 
@@ -61,28 +59,27 @@ rss-doc-generator/
 | Layer | Technologies | Versions |
 | :--- | :--- | :--- |
 | **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
-| **Document Engines** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b, and PDF/UA) | Gotenberg 8 |
+| **Document Engines** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker (`.html`, `.xml`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b, and PDF/UA) | Gotenberg 8 |
 | **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), `@rssbr/state-store`, TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
-| **Quality & Testing** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15, strict Checkstyle (API) • Vitest + V8 coverage (100% lines), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 129 API tests + 81 Web tests |
+| **Quality & Testing** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15, strict Checkstyle (API) • Vitest + V8 coverage (99.8% lines), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 144 unit + 2 IT API tests • 86 Web tests |
 | **Database & Infra** | MongoDB + GridFS, Multi-stage Docker, Docker Compose, Nginx 1.27 (SPA + `/api/` proxy) | MongoDB 8 / Nginx 1.27 |
 
 ---
 
 ## Supported Formats
 
-> **Government & long-term archiving ready:** native support for **PDF/A-2b (ISO 19005-2)**, **PDF/UA accessibility (ISO 14289)**, open standards **ODT/ODS (ISO/IEC 26300 / e-PING)**, validated **JSON** for Open Data portals, and configurable **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + line endings (`LF`, `CRLF`)** for legacy system and Excel integration.
+> **Government & long-term archiving ready:** native support for **PDF/A-2b (ISO 19005-2)**, **PDF/UA accessibility (ISO 14289)**, open standards **ODT/ODS (ISO/IEC 26300 / e-PING)**, and configurable **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + line endings (`LF`, `CRLF`)** for legacy system and Excel integration.
 
-| Template (Input) | Engine | Supported Output | Highlights |
-| :--- | :--- | :--- | :--- |
-| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Text, Base64 images (`{{@logo}}`), dynamic tables, sequential `lista`, and page-break `listaPaginas` |
-| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | ISO/IEC 26300 open standard (LibreOffice Writer / e-PING) with XML-valid `[#list]` syntax and `${@logo}` images |
-| **Excel (`.xlsx`)** | JXLS | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Preserves styles/formulas, `jx:each` lists, `multisheet` tabs, and PDF export via LibreOffice |
-| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | ISO/IEC 26300 open spreadsheet (LibreOffice Calc / e-PING) with row and sheet repetition |
-| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | Emails (XSS auto-escape) and pixel-accurate CSS/Flex/Grid PDFs via Chromium |
-| **XML (`.xml`)** | FreeMarker | `XML` | Service integrations (NF-e, eSocial, SOAP) with valid XML auto-escape and configurable charset/CRLF |
-| **JSON (`.json`)** | FreeMarker + Jackson 3 | `JSON` | Open Data portals and REST integrations with automatic output JSON syntax validation |
-| **CSV (`.csv`)** | FreeMarker | `CSV` | Tabular export supporting `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252`, and `CRLF` |
-| **TXT (`.txt`)** | FreeMarker | `TXT` | Plain-text reports, messages, and fixed-width files (CNAB/SPED) with configurable encoding and `CRLF` |
+| Template (Input) | Engine | Supported Output | Base64 Images | `[[PAGE_BREAK]]` | Highlights |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`{{@logo}}`) | ✅ | Text, Base64 images, dynamic tables (`{{itens}}`), repeatable `{{?lista}}`, and `[[PAGE_BREAK]]` |
+| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`${@logo}`) | ✅ | ISO/IEC 26300 open standard (LibreOffice Writer / e-PING) with XML-valid `[#list]`, `${@logo}`, and `[[PAGE_BREAK]]` |
+| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`<img src>`) | ✅ | Emails (XSS auto-escape) and CSS/Flex/Grid PDFs via Chromium with `[[PAGE_BREAK]]` |
+| **Excel (`.xlsx`)** | JXLS + Apache POI | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`${@logo}`) | ❌ *(sheets)* | Tabular spreadsheets preserving styles/formulas, native Base64→binary images, `jx:each` lists, `multisheet` tabs, and PDF export |
+| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`${@logo}`) | ❌ *(sheets)* | ISO/IEC 26300 open spreadsheet (LibreOffice Calc / e-PING) with native `Pictures/` images and XML-valid `[#list]` row repetition |
+| **XML (`.xml`)** | FreeMarker | `XML` | ❌ | ❌ | Structured integrations (NF-e, eSocial, SOAP) with valid XML auto-escape and configurable charset/CRLF |
+| **CSV (`.csv`)** | FreeMarker | `CSV` | ❌ | ❌ | Flat tabular export supporting `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252`, and `CRLF` |
+| **TXT (`.txt`)** | FreeMarker | `TXT` | ❌ | ❌ | Plain-text reports, messages, and fixed-width files (CNAB/SPED) with configurable encoding and `CRLF` |
 
 ---
 
@@ -203,7 +200,7 @@ npm run build             # Production build (or build:dev / build:hml / build:l
 
 ## Detailed Documentation
 
-- [Full `rss-doc-generator-api` documentation](./rss-doc-generator-api/README.md) — details on all **18 endpoints**, sample payloads, hexagonal architecture, and template rules.
+- [Full `rss-doc-generator-api` documentation](./rss-doc-generator-api/README.md) — details on all **20 endpoints**, sample payloads, audit logs, hexagonal architecture, and template rules.
 - [Full `rss-doc-generator-web` documentation](./rss-doc-generator-web/README.md) — pages, Material 3 light/dark theme, encapsulated components (`shared/buttons`, `shared/inputs`), Signal Forms, linting, and tests.
 
 <div align="center">

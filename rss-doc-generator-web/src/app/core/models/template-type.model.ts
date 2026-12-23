@@ -1,2 +1,1 @@
-export type TemplateType =
-  'DOCX' | 'ODT' | 'XLSX' | 'ODS' | 'HTML' | 'XML' | 'JSON' | 'CSV' | 'TXT';
+export type TemplateType = 'DOCX' | 'ODT' | 'XLSX' | 'ODS' | 'HTML' | 'XML' | 'CSV' | 'TXT';

@@ -35,9 +35,6 @@ class TemplateFileValidatorTest {
                 new TemplateFileValidationContext("nota.xml", "<nfe>${id}</nfe>".getBytes(StandardCharsets.UTF_8))))
                 .doesNotThrowAnyException();
         assertThatCode(() -> validator.validate(
-                new TemplateFileValidationContext("api.json", "{\"id\": \"${id}\"}".getBytes(StandardCharsets.UTF_8))))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> validator.validate(
                 new TemplateFileValidationContext("export.csv", "a;b\n${a};${b}".getBytes(StandardCharsets.UTF_8))))
                 .doesNotThrowAnyException();
         assertThatCode(() -> validator.validate(
@@ -74,6 +71,9 @@ class TemplateFileValidatorTest {
     void shouldRejectUnsupportedExtension() {
         assertThatThrownBy(() -> validator.validate(
                 new TemplateFileValidationContext("modelo.pdf", VALID_ZIP_BYTES)))
+                .isInstanceOf(InvalidTemplateFileException.class);
+        assertThatThrownBy(() -> validator.validate(
+                new TemplateFileValidationContext("modelo.json", "{}".getBytes(StandardCharsets.UTF_8))))
                 .isInstanceOf(InvalidTemplateFileException.class);
     }
 

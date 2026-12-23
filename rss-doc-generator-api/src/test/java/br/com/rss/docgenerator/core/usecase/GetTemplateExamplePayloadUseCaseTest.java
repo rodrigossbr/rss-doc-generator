@@ -71,6 +71,58 @@ class GetTemplateExamplePayloadUseCaseTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void shouldReturnBase64DataUriStringsForHtmlImageVariablesAndRenderCleanly() {
+        String htmlSource = """
+                <html>
+                  <body>
+                    <img src="${logo}" alt="Logo" />
+                    <h1>${titulo}</h1>
+                    <#list lista as trecho>
+                      <section>
+                        <img src="${trecho.logo}" alt="Logo" />
+                        <p>${trecho.texto}</p>
+                      </section>
+                    </#list>
+                  </body>
+                </html>
+                """;
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-html")
+                .code("exemplo-html")
+                .type(TemplateType.HTML)
+                .storageFileId("file-html")
+                .variables(List.of(
+                        TemplateVariable.simple("logo", VariableKind.TEXT),
+                        TemplateVariable.simple("titulo", VariableKind.TEXT)
+                ))
+                .build();
+
+        when(persistencePort.findById("tpl-html")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-html")).thenReturn(htmlSource.getBytes(StandardCharsets.UTF_8));
+
+        TemplateExamplePayload payload = useCase.findById("tpl-html", OutputFormat.PDF);
+
+        assertThat(payload.data().get("logo")).isEqualTo(SampleLogoAsset.PNG_DATA_URI);
+        assertThat(payload.data().get("titulo")).isEqualTo("Exemplo titulo");
+
+        List<Map<String, Object>> lista = (List<Map<String, Object>>) payload.data().get("lista");
+        assertThat(lista).hasSize(2);
+        assertThat(lista.get(0))
+                .containsEntry("logo", SampleLogoAsset.PNG_DATA_URI)
+                .containsEntry("texto", "Exemplo texto 1");
+        assertThat(lista.get(1))
+                .containsEntry("logo", SampleLogoAsset.PNG_DATA_URI)
+                .containsEntry("texto", "Exemplo texto 2");
+
+        FreeMarkerTextTemplateEngineAdapter htmlEngine = new FreeMarkerTextTemplateEngineAdapter();
+        String rendered = new String(
+                htmlEngine.render(TemplateType.HTML, htmlSource.getBytes(StandardCharsets.UTF_8), payload.data()),
+                StandardCharsets.UTF_8);
+        assertThat(rendered).contains("<img src=\"" + SampleLogoAsset.PNG_DATA_URI + "\"");
+    }
+
+    @Test
     void shouldFallBackToPersistedVariablesWhenStoredTemplateCannotBeLoaded() {
         DocumentTemplate template = DocumentTemplate.builder()
                 .id("tpl-txt-missing")

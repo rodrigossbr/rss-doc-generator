@@ -18,6 +18,7 @@ import {
   ConfirmDialogData,
   EmptyStateComponent,
   IconButtonComponent,
+  RetentionNoticeComponent,
   SearchInputComponent,
   TypeBadgeComponent,
 } from '@shared';
@@ -36,6 +37,7 @@ import { AuditDataDialogComponent } from '../audit-data-dialog/audit-data-dialog
     MatProgressBarModule,
     MatSnackBarModule,
     MatTableModule,
+    RetentionNoticeComponent,
     SearchInputComponent,
     TypeBadgeComponent,
   ],
@@ -65,6 +67,14 @@ export class HistoryPageComponent {
     }),
     stream: ({ params }) => this.documentApi.listHistory(params),
   });
+
+  protected readonly retentionPolicyResource = rxResource({
+    stream: () => this.documentApi.getRetentionPolicy(),
+  });
+
+  protected readonly retentionPolicy = computed(() =>
+    this.retentionPolicyResource.hasValue() ? this.retentionPolicyResource.value() : null,
+  );
 
   protected readonly documents = computed(() =>
     this.historyResource.hasValue() ? this.historyResource.value().content : [],
@@ -124,7 +134,7 @@ export class HistoryPageComponent {
       {
         data: {
           title: 'Excluir cópia armazenada',
-          message: `Tem certeza que deseja excluir permanentemente "${doc.fileName}"?`,
+          message: `Tem certeza que deseja excluir permanentemente "${doc.fileName}"? O arquivo no GridFS e o JSON de entrada serão removidos, mantendo o registro leve nos Logs de Auditoria.`,
           confirmLabel: 'Excluir',
           confirmColor: 'warn',
         },

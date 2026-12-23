@@ -11,6 +11,7 @@
     <app-text-input
       label="Nome do template"
       placeholder="Ex.: Contrato Padrão"
+      subscriptSizing="dynamic"
       [formField]="templateForm.name"
     />
 
@@ -18,12 +19,14 @@
       label="Código único (opcional)"
       placeholder="Ex.: contrato-padrao"
       hint="Letras, números, ponto, hífen ou underscore. Gerado automaticamente se vazio."
+      subscriptSizing="dynamic"
       [formField]="templateForm.code"
     />
 
     <app-textarea-input
       label="Descrição (opcional)"
       placeholder="Descreva a finalidade deste template..."
+      subscriptSizing="dynamic"
       [rows]="2"
       [formField]="templateForm.description"
     />
@@ -72,7 +75,7 @@
   </form>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
+<mat-dialog-actions align="end" class="dialog-actions">
   <app-action-button
     text="Cancelar"
     appearance="text"

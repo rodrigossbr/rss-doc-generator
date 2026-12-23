@@ -51,6 +51,26 @@ class FreeMarkerTextTemplateEngineAdapterTest {
     }
 
     @Test
+    void shouldConvertPageBreakMarkerOnlyInHtmlTemplates() {
+        String htmlTemplate = "<p>Capa</p><p>[[PAGE_BREAK]]</p><section>Página 2</section>[[PAGE_BREAK]]<p>Página 3</p>";
+        byte[] htmlRendered = adapter.render(
+                TemplateType.HTML,
+                htmlTemplate.getBytes(StandardCharsets.UTF_8),
+                Map.of());
+        String html = new String(htmlRendered, StandardCharsets.UTF_8);
+
+        assertThat(html).doesNotContain("[[PAGE_BREAK]]");
+        assertThat(html).doesNotContain("<p><div");
+        assertThat(html.split("break-before: page;", -1)).hasSize(3);
+
+        String txtTemplate = "Linha 1\n[[PAGE_BREAK]]\nLinha 2";
+        String txt = new String(
+                adapter.render(TemplateType.TXT, txtTemplate.getBytes(StandardCharsets.UTF_8), Map.of()),
+                StandardCharsets.UTF_8);
+        assertThat(txt).contains("[[PAGE_BREAK]]");
+    }
+
+    @Test
     void shouldRenderXmlWithAutoEscaping() {
         String template = """
                 <pedido id="${id}">
@@ -112,50 +132,6 @@ class FreeMarkerTextTemplateEngineAdapterTest {
     }
 
     @Test
-    void shouldRenderAndValidateJsonTemplate() {
-        String template = """
-                {
-                  "protocolo": "${protocolo?json_string}",
-                  "ano": ${ano},
-                  "ativo": ${ativo},
-                  "itens": [
-                    <#list itens as item>
-                    {"nome": "${item.nome?json_string}"}<#sep>,
-                    </#list>
-                  ]
-                }
-                """;
-
-        byte[] rendered = adapter.render(
-                TemplateType.JSON,
-                template.getBytes(StandardCharsets.UTF_8),
-                Map.of(
-                        "protocolo", "GOV-\"001\"",
-                        "ano", 2026,
-                        "ativo", true,
-                        "itens", List.of(Map.of("nome", "Item A"), Map.of("nome", "Item B"))
-                ));
-
-        String json = new String(rendered, StandardCharsets.UTF_8);
-        assertThat(json).contains("\"protocolo\": \"GOV-\\\"001\\\"\"");
-        assertThat(json).contains("\"ano\": 2026");
-        assertThat(json).contains("\"ativo\": true");
-        assertThat(json).contains("\"nome\": \"Item B\"");
-    }
-
-    @Test
-    void shouldRejectInvalidJsonResultAfterRendering() {
-        String brokenJsonTemplate = "{\"campo\": ${valorSemAspas}}";
-
-        assertThatThrownBy(() -> adapter.render(
-                TemplateType.JSON,
-                brokenJsonTemplate.getBytes(StandardCharsets.UTF_8),
-                Map.of("valorSemAspas", "texto invalido")))
-                .isInstanceOf(DocumentGenerationException.class)
-                .hasMessageContaining("JSON inválido");
-    }
-
-    @Test
     void shouldExtractVariablesIncludingListsBuiltinsAndConditionals() {
         String template = """
                 <#-- comentario com ${ignorar} -->
@@ -186,6 +162,45 @@ class FreeMarkerTextTemplateEngineAdapterTest {
         TemplateVariable itensVar = variables.get(3);
         assertThat(itensVar.fields()).extracting(TemplateVariable::name)
                 .containsExactly("produto", "preco");
+    }
+
+    @Test
+    void shouldClassifyHtmlImgSrcVariablesAsImages() {
+        String template = """
+                <html>
+                  <body>
+                    <img src="${logo}" alt="Logo" />
+                    <img alt="Banner" src='${banner!""}' />
+                    <img src="https://static.example.com/fixo.png" alt="Fixo" />
+                    <h1>${titulo}</h1>
+                    <#list lista as trecho>
+                      <img src="${trecho.logo}" alt="Item" />
+                      <p>${trecho.texto}</p>
+                    </#list>
+                  </body>
+                </html>
+                """;
+
+        List<TemplateVariable> variables = adapter.extractVariables(
+                TemplateType.HTML,
+                template.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(variables)
+                .extracting(TemplateVariable::name, TemplateVariable::kind)
+                .containsExactly(
+                        Tuple.tuple("logo", VariableKind.IMAGE),
+                        Tuple.tuple("banner", VariableKind.IMAGE),
+                        Tuple.tuple("titulo", VariableKind.TEXT),
+                        Tuple.tuple("lista", VariableKind.LIST)
+                );
+
+        TemplateVariable lista = variables.get(3);
+        assertThat(lista.fields())
+                .extracting(TemplateVariable::name, TemplateVariable::kind)
+                .containsExactly(
+                        Tuple.tuple("logo", VariableKind.IMAGE),
+                        Tuple.tuple("texto", VariableKind.TEXT)
+                );
     }
 
     @Test

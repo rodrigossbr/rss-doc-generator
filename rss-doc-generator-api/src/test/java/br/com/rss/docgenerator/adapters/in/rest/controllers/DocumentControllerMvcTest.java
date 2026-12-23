@@ -17,6 +17,7 @@ import br.com.rss.docgenerator.adapters.in.rest.mappers.GeneratedDocumentRestMap
 import br.com.rss.docgenerator.config.web.RequestCorrelationFilter;
 import br.com.rss.docgenerator.core.domain.GeneratedDocument;
 import br.com.rss.docgenerator.core.domain.GeneratedDocumentRecord;
+import br.com.rss.docgenerator.core.domain.RetentionPolicy;
 import br.com.rss.docgenerator.core.domain.SupportedDocumentType;
 import br.com.rss.docgenerator.core.domain.enums.OutputFormat;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
@@ -26,6 +27,7 @@ import br.com.rss.docgenerator.core.exception.TemplateNotFoundException;
 import br.com.rss.docgenerator.core.ports.in.DeleteGeneratedDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GenerateDocumentInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetGeneratedDocumentInputPort;
+import br.com.rss.docgenerator.core.ports.in.GetRetentionPolicyInputPort;
 import br.com.rss.docgenerator.core.ports.in.GetSupportedDocumentTypesInputPort;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -59,6 +61,9 @@ class DocumentControllerMvcTest {
     @Mock
     private GetSupportedDocumentTypesInputPort getSupportedDocumentTypesUseCase;
 
+    @Mock
+    private GetRetentionPolicyInputPort getRetentionPolicyUseCase;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -68,6 +73,7 @@ class DocumentControllerMvcTest {
                 getGeneratedDocumentUseCase,
                 deleteGeneratedDocumentUseCase,
                 getSupportedDocumentTypesUseCase,
+                getRetentionPolicyUseCase,
                 new GeneratedDocumentRestMapper());
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
@@ -178,7 +184,7 @@ class DocumentControllerMvcTest {
 
     @Test
     void shouldReturn422OnTemplateRenderingErrorAnd502OnGotenbergFailure() throws Exception {
-        doThrow(new DocumentGenerationException("JSON inválido gerado pelo template."))
+        doThrow(new DocumentGenerationException("Falha ao renderizar o template."))
                 .when(generateDocumentUseCase).execute(any());
 
         mockMvc.perform(post("/api/v1/documents/generate")
@@ -237,5 +243,20 @@ class DocumentControllerMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value("ODT"))
                 .andExpect(jsonPath("$[0].supportedOutputFormats[2]").value("PDFA"));
+    }
+
+    @Test
+    void shouldReturnActiveRetentionPolicy() throws Exception {
+        when(getRetentionPolicyUseCase.execute())
+                .thenReturn(new RetentionPolicy(30, 90, "0 0 3 * * *", 500));
+
+        mockMvc.perform(get("/api/v1/documents/retention-policy"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generatedDocumentsDays").value(30))
+                .andExpect(jsonPath("$.generatedDocumentsAutoCleanupEnabled").value(true))
+                .andExpect(jsonPath("$.auditLogsDays").value(90))
+                .andExpect(jsonPath("$.auditLogsAutoCleanupEnabled").value(true))
+                .andExpect(jsonPath("$.cleanupCron").value("0 0 3 * * *"))
+                .andExpect(jsonPath("$.batchSize").value(500));
     }
 }

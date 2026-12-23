@@ -1,10 +1,11 @@
 <div align="center">
+  <img src="./rss-doc-generator-web/public/img/logo-with-name.png" alt="RSS Doc Generator" width="240" />
   <h1>RSS Document Generator</h1>
-  <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, JSON, CSV e TXT)</strong></p>
+  <p><strong>Plataforma full-stack multi-formato para gestão de templates e geração dinâmica de documentos (DOCX, ODT, PDF, PDF/A-2b, PDF/UA, XLSX, ODS, HTML, XML, CSV e TXT)</strong></p>
 
   <p><a href="./README.md">Read in English</a></p>
 
-  [![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=flat-square)](#)
+  [![Version](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-brightgreen?style=flat-square)](./CHANGELOG.md)
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
@@ -17,10 +18,7 @@
 
 ---
 
-> [!WARNING]
-> **Projeto em desenvolvimento ativo (WIP):** este repositório ainda está em fase de desenvolvimento e validação. Embora possua testes unitários automatizados, o fluxo completo ainda não passou por testes end-to-end em ambiente real/produção e pode sofrer alterações sem aviso prévio.
-
-O **RSS Document Generator** é um monorepo full-stack projetado para cadastro de templates corporativos com **extração automática de variáveis**, geração dinâmica em **streaming binário**, suporte a **imagens em Base64**, **listagens sequenciais e por páginas**, **histórico opcional auditável** no MongoDB GridFS e **interface web moderna** em Angular 22 + Angular Material (Material Design 3 com tema claro/escuro persistido via `@rssbr/state-store`).
+O **RSS Document Generator** é um monorepo full-stack projetado para cadastro de templates corporativos com **extração automática de variáveis**, geração dinâmica em **streaming binário**, suporte a **imagens em Base64** (convertidas para formato nativo em `DOCX`, `ODT`, `XLSX`, `ODS` e `HTML`) e **quebra de página com `[[PAGE_BREAK]]`** (`DOCX`, `ODT`, `HTML`), **histórico opcional auditável** no MongoDB GridFS e **interface web moderna** em Angular 22 + Angular Material (Material Design 3 com tema escuro padrão / claro persistido via `@rssbr/state-store`).
 
 ---
 
@@ -40,7 +38,7 @@ flowchart LR
 
 | Módulo | Responsabilidade | Principais Recursos | Documentação |
 | :--- | :--- | :--- | :--- |
-| [`rss-doc-generator-api`](./rss-doc-generator-api) | API REST (18 endpoints) | Arquitetura Hexagonal, extração de variáveis, POI-TL, JXLS, FreeMarker, conversão PDF via Gotenberg, GridFS streaming, paginação Spring, OpenAPI/Swagger | [README da API](./rss-doc-generator-api/README.pt-br.md) |
+| [`rss-doc-generator-api`](./rss-doc-generator-api) | API REST (20 endpoints) | Arquitetura Hexagonal, extração de variáveis, POI-TL, JXLS, FreeMarker, conversão PDF via Gotenberg, GridFS streaming, logs de auditoria (`audit_logs`), paginação Spring, OpenAPI/Swagger | [README da API](./rss-doc-generator-api/README.pt-br.md) |
 | [`rss-doc-generator-web`](./rss-doc-generator-web) | Interface Web SPA | Standalone + Zoneless + Signals + Signal Forms (`FormValueControl`), `rxResource`, `linkedSignal`, tema claro/escuro Material 3 (`@rssbr/state-store`), componentes encapsulados em `shared/` | [README do Web](./rss-doc-generator-web/README.pt-br.md) |
 | [`docker-compose.yml`](./docker-compose.yml) | Orquestração Full-Stack | Sobe `mongodb`, `gotenberg`, `rss-doc-generator-api` e `rss-doc-generator-web` com healthchecks e volume persistente | — |
 
@@ -61,28 +59,27 @@ rss-doc-generator/
 | Camada | Tecnologias | Versões |
 | :--- | :--- | :--- |
 | **Backend** | Java, Spring Boot, Spring Data MongoDB (GridFS), Virtual Threads, Bean Validation, Springdoc OpenAPI, Actuator | Java 26 / Spring Boot 4.0.4 |
-| **Motores de Documento** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker + Jackson 3 (`.html`, `.xml`, `.json`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b e PDF/UA) | Gotenberg 8 |
+| **Motores de Documento** | POI-TL (`.docx`), JXLS (`.xlsx`), OpenDocument + FreeMarker (`.odt`, `.ods`), FreeMarker (`.html`, `.xml`, `.csv`, `.txt`), Gotenberg (LibreOffice + Chromium → PDF, PDF/A-2b e PDF/UA) | Gotenberg 8 |
 | **Frontend** | Angular (Standalone, Zoneless, Signals, Signal Forms, `rxResource`, `linkedSignal`), Angular Material (M3), `@rssbr/state-store`, TypeScript, SCSS | Angular 22.3.3 / TS 6.0 |
-| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15, Checkstyle estrito (API) • Vitest + cobertura V8 (100% linhas), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 129 testes API + 81 testes Web |
+| **Qualidade & Testes** | JUnit 5, Mockito, MockMvc, Testcontainers (MongoDB 8), JaCoCo 0.8.15, Checkstyle estrito (API) • Vitest + cobertura V8 (99,8% linhas), ESLint 10 (`angular-eslint` + `typescript-eslint` strict), Stylelint 18, Prettier 3 (Web) | 144 unitários + 2 TI API • 86 testes Web |
 | **Banco & Infraestrutura** | MongoDB + GridFS, Docker Multi-stage, Docker Compose, Nginx 1.27 (SPA + proxy `/api/`) | MongoDB 8 / Nginx 1.27 |
 
 ---
 
 ## Formatos Suportados
 
-> **Pronto para governo e arquivamento legal:** suporte nativo a **PDF/A-2b (ISO 19005-2)**, acessibilidade **PDF/UA (ISO 14289)**, padrões abertos **ODT/ODS (ISO/IEC 26300 / e-PING)**, **JSON** validado para portais de Dados Abertos e **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + quebra de linha (`LF`, `CRLF`)** configuráveis para integração com sistemas legados e Excel.
+> **Pronto para governo e arquivamento legal:** suporte nativo a **PDF/A-2b (ISO 19005-2)**, acessibilidade **PDF/UA (ISO 14289)**, padrões abertos **ODT/ODS (ISO/IEC 26300 / e-PING)** e **charset (`UTF_8`, `UTF_8_BOM`, `ISO_8859_1`, `WINDOWS_1252`) + quebra de linha (`LF`, `CRLF`)** configuráveis para integração com sistemas legados e Excel.
 
-| Template (Entrada) | Motor | Saída Suportada | Destaques |
-| :--- | :--- | :--- | :--- |
-| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Texto, imagens em Base64 (`{{@logo}}`), tabelas dinâmicas, `lista` sequencial e `listaPaginas` com quebra de página |
-| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | Padrão aberto ISO/IEC 26300 (LibreOffice Writer / e-PING) com sintaxe XML-válida `[#list]` e imagens `${@logo}` |
-| **Excel (`.xlsx`)** | JXLS | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | Preserva estilos/fórmulas, listas `jx:each`, múltiplas abas `multisheet` e exportação PDF via LibreOffice |
-| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | Planilha aberta ISO/IEC 26300 (LibreOffice Calc / e-PING) com repetição de linhas e abas |
-| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | E-mails (auto-escape XSS) e geração de PDFs/certidões fiéis a CSS/Flex/Grid via Chromium |
-| **XML (`.xml`)** | FreeMarker | `XML` | Integrações entre serviços (NF-e, eSocial, SOAP), com auto-escape XML válido e charset/CRLF configurável |
-| **JSON (`.json`)** | FreeMarker + Jackson 3 | `JSON` | Portais de Dados Abertos e integrações REST, com validação sintática JSON automática na saída |
-| **CSV (`.csv`)** | FreeMarker | `CSV` | Exportação tabular com suporte a `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252` e `CRLF` |
-| **TXT (`.txt`)** | FreeMarker | `TXT` | Relatórios simples, mensagens e arquivos posicionais (CNAB/SPED) com encoding e `CRLF` configuráveis |
+| Template (Entrada) | Motor | Saída Suportada | Imagens Base64 | `[[PAGE_BREAK]]` | Destaques |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **Word (`.docx`)** | POI-TL | `DOCX`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`{{@logo}}`) | ✅ | Texto, imagens Base64, tabelas dinâmicas (`{{itens}}`), blocos `{{?lista}}` e quebra com `[[PAGE_BREAK]]` |
+| **OpenDocument Text (`.odt`)** | OpenDocument XML + FreeMarker | `ODT`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`${@logo}`) | ✅ | Padrão aberto ISO/IEC 26300 (LibreOffice Writer / e-PING) com sintaxe `[#list]`, `${@logo}` e `[[PAGE_BREAK]]` |
+| **HTML (`.html`)** | FreeMarker + Gotenberg Chromium | `HTML`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`<img src>`) | ✅ | E-mails (auto-escape XSS) e PDFs fiéis a CSS/Flex/Grid via Chromium com `[[PAGE_BREAK]]` |
+| **Excel (`.xlsx`)** | JXLS + Apache POI | `XLSX`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`${@logo}`) | ❌ *(abas)* | Planilhas preservando estilos/fórmulas, imagens Base64 convertidas para nativo, listas `jx:each`, múltiplas abas `multisheet` e PDF |
+| **OpenDocument Calc (`.ods`)** | OpenDocument XML + FreeMarker | `ODS`, `PDF`, `PDFA` *(+ `pdfUa`)* | ✅ (`${@logo}`) | ❌ *(abas)* | Planilha aberta ISO/IEC 26300 (LibreOffice Calc / e-PING) com imagens binárias nativas em `Pictures/` e repetição `[#list]` |
+| **XML (`.xml`)** | FreeMarker | `XML` | ❌ | ❌ | Integrações estruturadas (NF-e, eSocial, SOAP) com auto-escape XML válido e charset/CRLF configurável |
+| **CSV (`.csv`)** | FreeMarker | `CSV` | ❌ | ❌ | Exportação tabular plana com `UTF_8_BOM` (Excel), `ISO_8859_1`, `WINDOWS_1252` e `CRLF` |
+| **TXT (`.txt`)** | FreeMarker | `TXT` | ❌ | ❌ | Relatórios simples, mensagens e arquivos posicionais (CNAB/SPED) com encoding e `CRLF` configuráveis |
 
 ---
 
@@ -203,7 +200,7 @@ npm run build             # Build de produção (ou build:dev / build:hml / buil
 
 ## Documentação Detalhada
 
-- [Documentação completa de `rss-doc-generator-api`](./rss-doc-generator-api/README.pt-br.md) — detalhamento dos **18 endpoints**, payloads de exemplo, arquitetura hexagonal e regras de templates.
+- [Documentação completa de `rss-doc-generator-api`](./rss-doc-generator-api/README.pt-br.md) — detalhamento dos **20 endpoints**, payloads de exemplo, logs de auditoria, arquitetura hexagonal e regras de templates.
 - [Documentação completa de `rss-doc-generator-web`](./rss-doc-generator-web/README.pt-br.md) — telas, tema Material 3 claro/escuro, componentes encapsulados (`shared/buttons`, `shared/inputs`), Signal Forms, lint e testes.
 
 <div align="center">

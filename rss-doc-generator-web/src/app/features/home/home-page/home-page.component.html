@@ -1,0 +1,145 @@
+<div class="page-container home-page">
+  <section class="surface-card hero-card">
+    <div class="hero-brand">
+      <img
+        class="hero-logo"
+        ngSrc="img/logo-with-name.png"
+        width="220"
+        height="158"
+        priority
+        alt="RSS Doc Generator"
+      />
+    </div>
+
+    <div class="hero-copy">
+      <span class="hero-eyebrow">Plataforma Multi-Formato de Documentos</span>
+      <h1>Centralize templates e gere documentos dinâmicos em segundos</h1>
+      <p>
+        O <strong>RSS Document Generator</strong> gerencia templates corporativos com
+        <strong>extração automática de variáveis</strong>, geração em
+        <strong>streaming binário</strong>, conversão para <strong>PDF, PDF/A-2b e PDF/UA</strong>,
+        embutimento nativo de <strong>imagens Base64</strong>, histórico opcional no MongoDB GridFS
+        e <strong>logs completos de auditoria</strong>.
+      </p>
+
+      <div class="hero-actions">
+        <app-action-button
+          text="Gerenciar Templates"
+          icon="description"
+          color="primary"
+          (clicked)="navigateTo('/templates')"
+        />
+        <app-action-button
+          text="Gerar Documento"
+          icon="bolt"
+          appearance="outlined"
+          color="accent"
+          (clicked)="navigateTo('/generate')"
+        />
+        <app-action-button
+          text="Exemplos & Sintaxe"
+          icon="menu_book"
+          appearance="text"
+          color="neutral"
+          (clicked)="navigateTo('/examples')"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-heading">
+      <h2>Como funciona</h2>
+      <p>Do upload do template ao documento final em 3 passos simples.</p>
+    </div>
+
+    <div class="steps-grid">
+      @for (step of workflowSteps; track step.number) {
+        <article class="surface-card step-card">
+          <div class="step-header">
+            <span class="step-number">{{ step.number }}</span>
+            <div class="step-icon">
+              <mat-icon>{{ step.icon }}</mat-icon>
+            </div>
+          </div>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.description }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-heading section-heading-row">
+      <div>
+        <h2>Formatos suportados</h2>
+        <p>
+          8 formatos de template com conversão inteligente de imagens Base64, PDF/A para
+          arquivamento legal e controle de encoding para integrações.
+        </p>
+      </div>
+      <app-action-button
+        text="Baixar arquivos de exemplo"
+        icon="download"
+        appearance="outlined"
+        color="primary"
+        (clicked)="navigateTo('/examples')"
+      />
+    </div>
+
+    <div class="formats-grid">
+      @for (format of supportedFormats; track format.type) {
+        <article class="surface-card format-card">
+          <div class="format-head">
+            <app-type-badge [type]="format.type" />
+            <span class="format-label">{{ format.label }}</span>
+          </div>
+          <p class="format-summary">{{ format.summary }}</p>
+          <div class="format-outputs">
+            <mat-icon>output</mat-icon>
+            <span>{{ format.outputs }}</span>
+          </div>
+          <div class="format-capabilities">
+            <span class="cap-pill" [class.cap-enabled]="format.supportsImages">
+              <mat-icon>{{
+                format.supportsImages ? 'check_circle' : 'remove_circle_outline'
+              }}</mat-icon>
+              Imagens Base64
+            </span>
+            <span class="cap-pill" [class.cap-enabled]="format.supportsPageBreak">
+              <mat-icon>{{
+                format.supportsPageBreak ? 'check_circle' : 'remove_circle_outline'
+              }}</mat-icon>
+              [[PAGE_BREAK]]
+            </span>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-heading">
+      <h2>Explore os módulos</h2>
+      <p>Acesse diretamente qualquer área da aplicação.</p>
+    </div>
+
+    <div class="shortcuts-grid">
+      @for (item of featureShortcuts; track item.route) {
+        <a class="surface-card shortcut-card" [routerLink]="item.route">
+          <div class="shortcut-icon">
+            <mat-icon>{{ item.icon }}</mat-icon>
+          </div>
+          <div class="shortcut-body">
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.description }}</p>
+          </div>
+          <span class="shortcut-cta">
+            {{ item.cta }}
+            <mat-icon>arrow_forward</mat-icon>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+</div>

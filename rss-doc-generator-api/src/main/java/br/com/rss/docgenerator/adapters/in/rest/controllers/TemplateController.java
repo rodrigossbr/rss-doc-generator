@@ -44,7 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/templates")
 @RequiredArgsConstructor
 @Tag(name = "Templates",
-        description = "Upload e gerenciamento de templates DOCX, ODT, XLSX, ODS, HTML, XML, JSON, CSV e TXT")
+        description = "Upload e gerenciamento de templates DOCX, ODT, XLSX, ODS, HTML, XML, CSV e TXT")
 public class TemplateController {
 
     private final UploadTemplateInputPort uploadTemplateUseCase;
@@ -55,7 +55,7 @@ public class TemplateController {
     private final TemplateRestMapper mapper;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Carregar template (.docx, .odt, .xlsx, .ods, .html, .xml, .json, .csv ou .txt)",
+    @Operation(summary = "Carregar template (.docx, .odt, .xlsx, .ods, .html, .xml, .csv ou .txt)",
             description = "Analisa as variáveis do arquivo e armazena o template no MongoDB (metadados + GridFS).")
     public ResponseEntity<TemplateResponse> upload(@Valid @ModelAttribute UploadTemplateRequest request) {
         DocumentTemplate saved = uploadTemplateUseCase.execute(mapper.toCommand(request));

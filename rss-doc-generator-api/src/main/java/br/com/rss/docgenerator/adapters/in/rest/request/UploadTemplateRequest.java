@@ -15,7 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class UploadTemplateRequest {
 
     @NotNull(message = "O arquivo do template é obrigatório.")
-    @Schema(description = "Arquivo de template (.docx, .odt, .xlsx, .ods, .html, .xml, .json, .csv ou .txt).",
+    @Schema(description = "Arquivo de template (.docx, .odt, .xlsx, .ods, .html, .xml, .csv ou .txt).",
             requiredMode = Schema.RequiredMode.REQUIRED)
     private MultipartFile file;
 

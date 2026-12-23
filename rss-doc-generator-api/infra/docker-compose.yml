@@ -1,31 +1,38 @@
+name: rss-doc-generator_infra
+
 services:
   mongodb:
-    image: mongo:latest
-    container_name: rss-doc-generator-nosql
+    image: mongo:8
+    container_name: rss-doc-generator-infra-mongodb
     ports:
       - "27017:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongodb_infra_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   gotenberg:
     image: gotenberg/gotenberg:8
-    container_name: rss-doc-generator-gotenberg
+    container_name: rss-doc-generator-infra-gotenberg
     command:
       - "gotenberg"
       - "--chromium-deny-list=^https?://(localhost|127\\.|10\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|192\\.168\\.|169\\.254\\.|0\\.0\\.0\\.0|\\[::1\\]|mongodb|gotenberg|rss-doc-generator-api).*"
     ports:
       - "3000:3000"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
       interval: 5s
       timeout: 5s
       retries: 5
+
+volumes:
+  mongodb_infra_data:
 
 #  app:
 #    build:

@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@core/models';
 import { FileDownloadUtil } from '@core/utils';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class TemplateApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/templates`;

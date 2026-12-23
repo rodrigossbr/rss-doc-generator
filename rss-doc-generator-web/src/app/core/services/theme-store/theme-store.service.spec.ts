@@ -5,28 +5,36 @@ import { ThemeStoreService } from './theme-store.service';
 describe('ThemeStoreService', () => {
   const storageKey = 'rss-doc-generator:theme';
 
-  beforeEach(() => {
+  const resetDomTheme = (): void => {
     localStorage.removeItem(storageKey);
-    document.documentElement.classList.remove('dark-theme');
+    document.documentElement.classList.remove('dark-theme', 'light-theme');
     document.documentElement.style.colorScheme = '';
-  });
+  };
 
-  afterEach(() => {
-    localStorage.removeItem(storageKey);
-    document.documentElement.classList.remove('dark-theme');
-    document.documentElement.style.colorScheme = '';
-  });
+  beforeEach(resetDomTheme);
+  afterEach(resetDomTheme);
 
-  it('should default to light theme, toggle to dark and persist to localStorage', () => {
+  it('should default to dark theme, toggle to light and persist to localStorage', () => {
     TestBed.configureTestingModule({});
     const service = TestBed.inject(ThemeStoreService);
     const doc = TestBed.inject(DOCUMENT);
     TestBed.tick();
 
+    expect(service.mode()).toBe('dark');
+    expect(service.isDark()).toBe(true);
+    expect(doc.documentElement.classList.contains('dark-theme')).toBe(true);
+    expect(doc.documentElement.classList.contains('light-theme')).toBe(false);
+    expect(doc.documentElement.style.colorScheme).toBe('dark');
+
+    service.toggle();
+    TestBed.tick();
+
     expect(service.mode()).toBe('light');
     expect(service.isDark()).toBe(false);
     expect(doc.documentElement.classList.contains('dark-theme')).toBe(false);
+    expect(doc.documentElement.classList.contains('light-theme')).toBe(true);
     expect(doc.documentElement.style.colorScheme).toBe('light');
+    expect(localStorage.getItem(storageKey)).toContain('"light"');
 
     service.toggle();
     TestBed.tick();
@@ -34,28 +42,21 @@ describe('ThemeStoreService', () => {
     expect(service.mode()).toBe('dark');
     expect(service.isDark()).toBe(true);
     expect(doc.documentElement.classList.contains('dark-theme')).toBe(true);
-    expect(doc.documentElement.style.colorScheme).toBe('dark');
-    expect(localStorage.getItem(storageKey)).toContain('"dark"');
-
-    service.toggle();
-    TestBed.tick();
-
-    expect(service.mode()).toBe('light');
-    expect(service.isDark()).toBe(false);
-    expect(doc.documentElement.classList.contains('dark-theme')).toBe(false);
+    expect(doc.documentElement.classList.contains('light-theme')).toBe(false);
   });
 
-  it('should hydrate dark theme from localStorage on initialization', () => {
-    localStorage.setItem(storageKey, JSON.stringify({ mode: 'dark' }));
+  it('should hydrate light theme from localStorage on initialization', () => {
+    localStorage.setItem(storageKey, JSON.stringify({ mode: 'light' }));
 
     TestBed.configureTestingModule({});
     const service = TestBed.inject(ThemeStoreService);
     const doc = TestBed.inject(DOCUMENT);
     TestBed.tick();
 
-    expect(service.mode()).toBe('dark');
-    expect(service.isDark()).toBe(true);
-    expect(doc.documentElement.classList.contains('dark-theme')).toBe(true);
-    expect(doc.documentElement.style.colorScheme).toBe('dark');
+    expect(service.mode()).toBe('light');
+    expect(service.isDark()).toBe(false);
+    expect(doc.documentElement.classList.contains('dark-theme')).toBe(false);
+    expect(doc.documentElement.classList.contains('light-theme')).toBe(true);
+    expect(doc.documentElement.style.colorScheme).toBe('light');
   });
 });

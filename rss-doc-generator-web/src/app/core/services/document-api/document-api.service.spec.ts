@@ -3,7 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '@env/environment';
-import { GeneratedDocumentResponse, PagedModel, SupportedDocumentType } from '@core/models';
+import {
+  GeneratedDocumentResponse,
+  PagedModel,
+  RetentionPolicyResponse,
+  SupportedDocumentType,
+} from '@core/models';
 import { DocumentApiService } from './document-api.service';
 
 describe('DocumentApiService', () => {
@@ -41,6 +46,25 @@ describe('DocumentApiService', () => {
 
     const result = await promise;
     expect(result).toEqual(mockTypes);
+  });
+
+  it('should fetch active retention policy', async () => {
+    const mockPolicy: RetentionPolicyResponse = {
+      generatedDocumentsDays: 30,
+      generatedDocumentsAutoCleanupEnabled: true,
+      auditLogsDays: 90,
+      auditLogsAutoCleanupEnabled: true,
+      cleanupCron: '0 0 3 * * *',
+      batchSize: 500,
+    };
+
+    const promise = firstValueFrom(service.getRetentionPolicy());
+    const req = httpMock.expectOne(`${baseUrl}/retention-policy`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockPolicy);
+
+    const result = await promise;
+    expect(result).toEqual(mockPolicy);
   });
 
   it('should post generate request and parse download headers', async () => {

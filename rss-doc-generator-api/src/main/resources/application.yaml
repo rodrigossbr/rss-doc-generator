@@ -51,6 +51,7 @@ app:
     trust-forwarded-headers: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
   retention:
     generated-documents-days: ${APP_RETENTION_GENERATED_DOCUMENTS_DAYS:0}
+    audit-logs-days: ${APP_RETENTION_AUDIT_LOGS_DAYS:90}
     cleanup-cron: ${APP_RETENTION_CLEANUP_CRON:0 0 3 * * *}
     batch-size: ${APP_RETENTION_BATCH_SIZE:500}
 

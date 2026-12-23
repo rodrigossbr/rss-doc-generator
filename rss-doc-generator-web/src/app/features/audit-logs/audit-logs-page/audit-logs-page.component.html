@@ -1,0 +1,200 @@
+<div class="page-container">
+  <header class="page-header">
+    <div>
+      <h1>Logs de Auditoria</h1>
+      <p>
+        Registro automático de inclusões, atualizações e exclusões de templates, além de gerações de
+        documentos (com ou sem <code>storeCopy</code>).
+      </p>
+    </div>
+    <app-action-button
+      text="Atualizar"
+      icon="refresh"
+      appearance="outlined"
+      color="neutral"
+      tooltip="Recarregar logs de auditoria"
+      (clicked)="reloadLogs()"
+    />
+  </header>
+
+  <app-retention-notice class="retention-banner" scope="audit-logs" [policy]="retentionPolicy()" />
+
+  <section class="surface-card filters-bar">
+    <app-select-input
+      class="filter-select"
+      label="Evento"
+      [options]="eventTypeOptions"
+      [formField]="filterForm.eventType"
+    />
+
+    <app-select-input
+      class="filter-status"
+      label="Status"
+      [options]="statusOptions"
+      [formField]="filterForm.status"
+    />
+
+    <app-search-input
+      class="filter-search"
+      label="Código do template"
+      placeholder="Ex.: contrato-padrao"
+      [formField]="filterForm.templateCode"
+      (submitted)="applyFilters()"
+    />
+
+    <div class="filter-actions">
+      <app-action-button
+        text="Filtrar"
+        icon="filter_list"
+        appearance="outlined"
+        color="neutral"
+        (clicked)="applyFilters()"
+      />
+      <app-action-button
+        text="Limpar"
+        icon="clear_all"
+        appearance="text"
+        color="neutral"
+        (clicked)="clearFilters()"
+      />
+    </div>
+  </section>
+
+  <section class="surface-card table-card">
+    @if (logsResource.isLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (!logsResource.isLoading() && logs().length === 0) {
+      <app-empty-state
+        icon="receipt_long"
+        title="Nenhum log encontrado"
+        description="Os eventos de criação, edição e exclusão de templates e geração de documentos aparecerão aqui."
+      />
+    } @else {
+      <div class="table-wrapper">
+        <table mat-table [dataSource]="logs()">
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef>Data / Hora</th>
+            <td mat-cell *matCellDef="let item" class="date-cell">
+              {{ item.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="eventType">
+            <th mat-header-cell *matHeaderCellDef>Evento</th>
+            <td mat-cell *matCellDef="let item">
+              <span [class]="eventClass(item.eventType)">{{ eventLabel(item.eventType) }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let item">
+              <span
+                class="status-pill"
+                [class.status-success]="item.status === 'SUCCESS'"
+                [class.status-error]="item.status === 'ERROR'"
+              >
+                <mat-icon class="status-icon">{{
+                  item.status === 'SUCCESS' ? 'check_circle' : 'error'
+                }}</mat-icon>
+                {{ item.status === 'SUCCESS' ? 'Sucesso' : 'Erro' }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="template">
+            <th mat-header-cell *matHeaderCellDef>Template</th>
+            <td mat-cell *matCellDef="let item">
+              <div class="tpl-cell">
+                <div class="tpl-head">
+                  @if (item.templateType) {
+                    <app-type-badge [type]="item.templateType" />
+                  }
+                  <strong>{{ item.templateName || '—' }}</strong>
+                </div>
+                @if (item.templateCode) {
+                  <span class="mono code-sub">{{ item.templateCode }}</span>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="details">
+            <th mat-header-cell *matHeaderCellDef>Detalhes</th>
+            <td mat-cell *matCellDef="let item">
+              <div class="details-cell">
+                <div class="details-meta">
+                  @if (item.outputFormat) {
+                    <app-type-badge [type]="item.outputFormat" />
+                  }
+                  @if (item.fileName) {
+                    <span class="mono file-sub">{{ item.fileName }}</span>
+                  }
+                  @if (item.sizeBytes !== null) {
+                    <span class="meta-chip">{{ formatSize(item.sizeBytes) }}</span>
+                  }
+                  @if (item.durationMs !== null) {
+                    <span class="meta-chip">{{ item.durationMs }} ms</span>
+                  }
+                  @if (item.storedCopy !== null) {
+                    <span
+                      class="copy-chip"
+                      [class.copy-saved]="item.storedCopy"
+                      [matTooltip]="
+                        item.storedCopy
+                          ? 'Cópia armazenada no histórico (ID: ' +
+                            (item.generatedDocumentId || '-') +
+                            ')'
+                          : 'Gerado apenas em streaming (storeCopy = false)'
+                      "
+                    >
+                      {{ item.storedCopy ? 'Cópia salva' : 'Sem cópia' }}
+                    </span>
+                  }
+                </div>
+                @if (item.errorMessage) {
+                  <span class="error-sub">{{ item.errorMessage }}</span>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="requestId">
+            <th mat-header-cell *matHeaderCellDef>Request ID</th>
+            <td mat-cell *matCellDef="let item">
+              @if (item.requestId) {
+                <div class="req-cell">
+                  <span class="mono req-id" [matTooltip]="item.requestId">{{
+                    item.requestId
+                  }}</span>
+                  <app-icon-button
+                    icon="content_copy"
+                    tooltip="Copiar Request ID"
+                    ariaLabel="Copiar Request ID"
+                    (clicked)="copyRequestId(item.requestId)"
+                  />
+                </div>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        showFirstLastButtons
+        (page)="onPageChange($event)"
+      />
+    }
+  </section>
+</div>

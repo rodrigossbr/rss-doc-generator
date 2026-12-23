@@ -1,6 +1,9 @@
 package br.com.rss.docgenerator.config;
 
 import br.com.rss.docgenerator.config.properties.GotenbergProperties;
+import br.com.rss.docgenerator.config.properties.RetentionProperties;
+import br.com.rss.docgenerator.core.ports.in.GetRetentionPolicyInputPort;
+import br.com.rss.docgenerator.core.usecase.GetRetentionPolicyUseCase;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +13,15 @@ import org.springframework.web.client.RestClient;
 
 @Configuration
 public class BeanConfiguration {
+
+    @Bean
+    public GetRetentionPolicyInputPort getRetentionPolicyInputPort(RetentionProperties properties) {
+        return new GetRetentionPolicyUseCase(
+                properties.generatedDocumentsDays(),
+                properties.auditLogsDays(),
+                properties.cleanupCron(),
+                properties.batchSize());
+    }
 
     @Bean
     public RestClient gotenbergRestClient(GotenbergProperties properties) {

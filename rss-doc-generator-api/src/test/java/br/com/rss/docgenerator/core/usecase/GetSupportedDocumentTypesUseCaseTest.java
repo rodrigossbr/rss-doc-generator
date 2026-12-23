@@ -24,7 +24,6 @@ class GetSupportedDocumentTypesUseCaseTest {
                         TemplateType.ODS,
                         TemplateType.HTML,
                         TemplateType.XML,
-                        TemplateType.JSON,
                         TemplateType.CSV,
                         TemplateType.TXT
                 );
@@ -47,9 +46,9 @@ class GetSupportedDocumentTypesUseCaseTest {
         assertThat(html.supportedOutputFormats())
                 .containsExactly(OutputFormat.HTML, OutputFormat.PDF, OutputFormat.PDFA);
 
-        SupportedDocumentType json = types.get(6);
-        assertThat(json.extension()).isEqualTo("json");
-        assertThat(json.defaultOutputFormat()).isEqualTo(OutputFormat.JSON);
-        assertThat(json.supportedOutputFormats()).containsExactly(OutputFormat.JSON);
+        SupportedDocumentType xml = types.get(5);
+        assertThat(xml.extension()).isEqualTo("xml");
+        assertThat(xml.defaultOutputFormat()).isEqualTo(OutputFormat.XML);
+        assertThat(xml.supportedOutputFormats()).containsExactly(OutputFormat.XML);
     }
 }

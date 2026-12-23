@@ -52,39 +52,39 @@ class TemplateExampleControllerMvcTest {
     @Test
     void shouldListGetByTypeAndDownloadTemplateExamples() throws Exception {
         TemplateExampleGuide guide = new TemplateExampleGuide(
-                TemplateType.JSON,
+                TemplateType.XML,
                 "FreeMarker",
-                "exemplo.json",
-                "application/json",
+                "exemplo.xml",
+                "application/xml",
                 "Resumo",
                 List.of(new SyntaxRule("${x}", "Desc")),
-                "{}",
+                "<doc/>",
                 Map.of("x", 1));
 
         when(getTemplateExamplesUseCase.findAll()).thenReturn(List.of(guide));
-        when(getTemplateExamplesUseCase.findByType(TemplateType.JSON)).thenReturn(guide);
-        when(getTemplateExamplesUseCase.downloadByType(TemplateType.JSON)).thenReturn(
+        when(getTemplateExamplesUseCase.findByType(TemplateType.XML)).thenReturn(guide);
+        when(getTemplateExamplesUseCase.downloadByType(TemplateType.XML)).thenReturn(
                 new TemplateExampleFile(
-                        TemplateType.JSON,
-                        "exemplo.json",
-                        "application/json",
-                        "{}".getBytes(StandardCharsets.UTF_8)));
+                        TemplateType.XML,
+                        "exemplo.xml",
+                        "application/xml",
+                        "<doc/>".getBytes(StandardCharsets.UTF_8)));
 
         mockMvc.perform(get("/api/v1/template-examples"))
                 .andExpect(status().isOk())
                 .andExpect(header().exists(RequestCorrelationFilter.REQUEST_ID_HEADER))
-                .andExpect(jsonPath("$[0].type").value("JSON"))
-                .andExpect(jsonPath("$[0].downloadUrl").value("/api/v1/template-examples/JSON/download"));
+                .andExpect(jsonPath("$[0].type").value("XML"))
+                .andExpect(jsonPath("$[0].downloadUrl").value("/api/v1/template-examples/XML/download"));
 
-        mockMvc.perform(get("/api/v1/template-examples/JSON"))
+        mockMvc.perform(get("/api/v1/template-examples/XML"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("JSON"))
-                .andExpect(jsonPath("$.downloadUrl").value("/api/v1/template-examples/JSON/download"));
+                .andExpect(jsonPath("$.type").value("XML"))
+                .andExpect(jsonPath("$.downloadUrl").value("/api/v1/template-examples/XML/download"));
 
-        mockMvc.perform(get("/api/v1/template-examples/JSON/download"))
+        mockMvc.perform(get("/api/v1/template-examples/XML/download"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "2"))
-                .andExpect(content().bytes("{}".getBytes(StandardCharsets.UTF_8)));
+                .andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "6"))
+                .andExpect(content().bytes("<doc/>".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

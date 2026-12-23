@@ -16,6 +16,7 @@ describe('SearchInputComponent', () => {
     fixture.componentInstance.submitted.subscribe(submittedSpy);
     fixture.componentInstance.touch.subscribe(touchSpy);
     fixture.componentRef.setInput('label', 'Buscar template');
+    fixture.componentRef.setInput('placeholder', 'Digite o nome...');
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
@@ -23,7 +24,12 @@ describe('SearchInputComponent', () => {
 
     const input = host.querySelector('input');
     expect(input).toBeTruthy();
+    expect(input?.getAttribute('placeholder')).toBeNull();
     if (input) {
+      input.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      expect(input.getAttribute('placeholder')).toBe('Digite o nome...');
+
       input.value = 'contrato';
       input.dispatchEvent(new Event('input'));
       input.dispatchEvent(new Event('blur'));

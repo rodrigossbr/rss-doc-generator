@@ -12,6 +12,7 @@ import { DocumentApiService, TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
 import {
   ActionButtonComponent,
+  RetentionNoticeComponent,
   SelectInputComponent,
   SelectOption,
   TextInputComponent,
@@ -31,7 +32,8 @@ interface GeneratorFormModel {
 }
 
 const PDF_CAPABLE_TEMPLATE_TYPES = new Set(['DOCX', 'ODT', 'XLSX', 'ODS', 'HTML']);
-const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'JSON', 'CSV', 'TXT']);
+const IMAGE_CAPABLE_TEMPLATE_TYPES = new Set(['DOCX', 'ODT', 'XLSX', 'ODS', 'HTML']);
+const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'CSV', 'TXT']);
 
 @Component({
   selector: 'app-generator-page',
@@ -42,6 +44,7 @@ const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'JSON', 'CSV',
     MatDividerModule,
     MatIconModule,
     MatSnackBarModule,
+    RetentionNoticeComponent,
     SelectInputComponent,
     TextInputComponent,
     ToggleInputComponent,
@@ -55,6 +58,14 @@ export class GeneratorPageComponent {
     defaultValue: [],
     stream: () => this.documentApi.getSupportedTypes(),
   });
+
+  protected readonly retentionPolicyResource = rxResource({
+    stream: () => this.documentApi.getRetentionPolicy(),
+  });
+
+  protected readonly retentionPolicy = computed(() =>
+    this.retentionPolicyResource.hasValue() ? this.retentionPolicyResource.value() : null,
+  );
 
   protected readonly templatesResource = rxResource({
     stream: () => this.templateApi.list({ page: 0, size: 100 }),
@@ -148,6 +159,11 @@ export class GeneratorPageComponent {
   protected readonly isTextOutput = computed(() => {
     const fmt = this.generatorModel().outputFormat;
     return fmt !== '' && TEXT_OUTPUT_FORMATS.has(fmt);
+  });
+
+  protected readonly supportsImages = computed(() => {
+    const tpl = this.selectedTemplate();
+    return tpl !== null && IMAGE_CAPABLE_TEMPLATE_TYPES.has(tpl.type);
   });
 
   protected readonly selectedOutputFormat = computed(() => this.generatorModel().outputFormat);

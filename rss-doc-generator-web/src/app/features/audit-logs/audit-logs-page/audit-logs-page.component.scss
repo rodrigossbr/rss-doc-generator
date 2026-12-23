@@ -1,0 +1,169 @@
+.retention-banner {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.filter-select {
+  flex: 0 1 220px;
+}
+
+.filter-status {
+  flex: 0 1 170px;
+}
+
+.filter-search {
+  flex: 1 1 240px;
+}
+
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+.date-cell {
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+
+.event-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.event-created {
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.event-updated {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.event-deleted,
+.event-failed {
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.event-generated {
+  background-color: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.status-success {
+  color: var(--mat-sys-primary);
+}
+
+.status-error {
+  color: var(--mat-sys-error);
+}
+
+.tpl-cell,
+.details-cell {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  gap: 4px;
+}
+
+.tpl-head,
+.details-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.code-sub {
+  font-size: 0.78rem;
+  color: var(--app-accent);
+}
+
+.file-sub {
+  font-size: 0.8rem;
+}
+
+.meta-chip,
+.copy-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  background-color: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.copy-saved {
+  background-color: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font-weight: 600;
+}
+
+.error-sub {
+  font-size: 0.78rem;
+  color: var(--mat-sys-error);
+  max-width: 420px;
+}
+
+.req-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.req-id {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  color: var(--app-text-muted);
+}
+
+.muted {
+  color: var(--app-text-muted);
+}

@@ -1,6 +1,8 @@
 <div class="empty-state">
-  <mat-icon>{{ icon() }}</mat-icon>
+  <mat-icon class="empty-state-icon">{{ icon() }}</mat-icon>
   <h3>{{ title() }}</h3>
   <p>{{ description() }}</p>
-  <ng-content />
+  <div class="empty-state-actions">
+    <ng-content />
+  </div>
 </div>

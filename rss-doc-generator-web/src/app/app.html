@@ -6,9 +6,14 @@
     [opened]="!isHandset()"
   >
     <div class="brand">
-      <div class="brand-icon">
-        <mat-icon>auto_awesome_motion</mat-icon>
-      </div>
+      <img
+        class="brand-logo"
+        ngSrc="img/logo-simple.png"
+        width="42"
+        height="42"
+        priority
+        alt="RSS Doc Generator"
+      />
       <div class="brand-text">
         <span class="brand-title">RSS Doc Generator</span>
         <span class="brand-subtitle">Templates &amp; Documentos</span>
@@ -32,7 +37,7 @@
     </mat-nav-list>
 
     <div class="sidenav-footer">
-      <span>DOCX • ODT • PDF/A • XLSX • ODS • HTML • XML • JSON • CSV • TXT</span>
+      <span>DOCX • ODT • PDF/A • XLSX • ODS • HTML • XML • CSV • TXT</span>
     </div>
   </mat-sidenav>
 
@@ -68,7 +73,40 @@
     </mat-toolbar>
 
     <main class="app-main">
-      <router-outlet />
+      <div class="app-view">
+        <router-outlet />
+      </div>
+
+      <footer class="app-footer">
+        <div class="footer-copy">
+          <span
+            >&copy; {{ currentYear }} <strong>RSS Document Generator</strong> &bull; Todos os
+            direitos reservados.</span
+          >
+          <span class="footer-author">
+            Desenvolvido por <strong>Rodrigo S. Santos</strong> &bull; Imbé, RS
+          </span>
+        </div>
+
+        <div class="footer-links">
+          <a href="mailto:rodrigoss.br@gmail.com">
+            <mat-icon>mail</mat-icon>
+            rodrigoss.br&#64;gmail.com
+          </a>
+          <a href="https://github.com/rodrigossbr/rss-doc-generator" target="_blank" rel="noopener">
+            <mat-icon>code</mat-icon>
+            GitHub
+          </a>
+          <a
+            href="https://github.com/rodrigossbr/rss-doc-generator/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener"
+          >
+            <mat-icon>gavel</mat-icon>
+            Licença MIT
+          </a>
+        </div>
+      </footer>
     </main>
   </mat-sidenav-content>
 </mat-sidenav-container>

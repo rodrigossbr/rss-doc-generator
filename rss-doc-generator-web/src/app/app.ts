@@ -1,6 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-
+import { NgOptimizedImage } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
@@ -22,6 +22,7 @@ interface NavItem {
 @Component({
   selector: 'app-root',
   imports: [
+    NgOptimizedImage,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -42,11 +43,14 @@ export class App {
   protected readonly envBadge = environment.production ? null : environment.name.toUpperCase();
   protected readonly envClass = `env-badge env-${environment.name}`;
   protected readonly swaggerUrl = environment.swaggerUrl;
+  protected readonly currentYear = new Date().getFullYear();
 
   protected readonly navItems: NavItem[] = [
+    { label: 'Início', route: '/home', icon: 'home' },
     { label: 'Templates', route: '/templates', icon: 'description' },
     { label: 'Gerar Documento', route: '/generate', icon: 'bolt' },
     { label: 'Histórico', route: '/history', icon: 'history' },
+    { label: 'Logs de Auditoria', route: '/logs', icon: 'receipt_long' },
     { label: 'Exemplos & Sintaxe', route: '/examples', icon: 'menu_book' },
   ];
 

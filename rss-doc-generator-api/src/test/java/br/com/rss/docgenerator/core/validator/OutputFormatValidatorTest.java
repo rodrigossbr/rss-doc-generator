@@ -45,7 +45,6 @@ class OutputFormatValidatorTest {
     void shouldAllowNativeFormatAndRejectPdfForStructuredTextTemplates() {
         for (TemplateType type : new TemplateType[]{
                 TemplateType.XML,
-                TemplateType.JSON,
                 TemplateType.CSV,
                 TemplateType.TXT
         }) {

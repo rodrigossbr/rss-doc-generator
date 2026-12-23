@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
-import { GeneratedDocumentResponse, PagedModel } from '@core/models';
+import { GeneratedDocumentResponse, PagedModel, RetentionPolicyResponse } from '@core/models';
 import { DocumentApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
 import { ActionButtonComponent, IconButtonComponent, SearchInputComponent } from '@shared';
@@ -31,7 +31,17 @@ describe('HistoryPageComponent', () => {
     page: { size: 20, number: 0, totalElements: 1, totalPages: 1 },
   };
 
+  const mockPolicy: RetentionPolicyResponse = {
+    generatedDocumentsDays: 0,
+    generatedDocumentsAutoCleanupEnabled: false,
+    auditLogsDays: 90,
+    auditLogsAutoCleanupEnabled: true,
+    cleanupCron: '0 0 3 * * *',
+    batchSize: 500,
+  };
+
   const listHistorySpy = vi.fn();
+  const getRetentionPolicySpy = vi.fn();
   const downloadStoredSpy = vi.fn();
   const deleteStoredSpy = vi.fn();
   const dialogOpenSpy = vi.fn();
@@ -39,6 +49,7 @@ describe('HistoryPageComponent', () => {
 
   beforeEach(async () => {
     listHistorySpy.mockReset().mockReturnValue(of(mockPage));
+    getRetentionPolicySpy.mockReset().mockReturnValue(of(mockPolicy));
     downloadStoredSpy.mockReset();
     deleteStoredSpy.mockReset();
     dialogOpenSpy.mockReset();
@@ -51,6 +62,7 @@ describe('HistoryPageComponent', () => {
           provide: DocumentApiService,
           useValue: {
             listHistory: listHistorySpy,
+            getRetentionPolicy: getRetentionPolicySpy,
             downloadStored: downloadStoredSpy,
             deleteStored: deleteStoredSpy,
           },
@@ -81,6 +93,7 @@ describe('HistoryPageComponent', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent;
     expect(text).toContain('Histórico de Documentos');
+    expect(text).toContain('Remoção automática desativada');
     expect(text).toContain('contrato-joao.pdf');
     expect(text).toContain('contrato-padrao');
 
@@ -141,6 +154,7 @@ describe('HistoryPageComponent', () => {
 
   it('should show empty state and notify snackbar when history load fails', async () => {
     listHistorySpy.mockReturnValueOnce(throwError(() => new Error('Falha ao listar histórico')));
+    getRetentionPolicySpy.mockReturnValueOnce(throwError(() => new Error('Falha retenção')));
 
     const fixture = TestBed.createComponent(HistoryPageComponent);
     fixture.detectChanges();

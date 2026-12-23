@@ -2,6 +2,7 @@ package br.com.rss.docgenerator.core.usecase;
 
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
+import br.com.rss.docgenerator.core.domain.enums.AuditEventType;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
 import br.com.rss.docgenerator.core.exception.TemplateNotFoundException;
@@ -29,6 +30,7 @@ public class UpdateTemplateUseCase implements UpdateTemplateInputPort {
     private final OpenDocumentTemplateEngineOutputPort openDocumentEnginePort;
     private final TextTemplateEngineOutputPort textEnginePort;
     private final Validator<TemplateFileValidationContext> templateFileValidator;
+    private final AuditLogRecorder auditLogRecorder;
 
     @Override
     public DocumentTemplate execute(UpdateTemplateCommand command) {
@@ -65,7 +67,9 @@ public class UpdateTemplateUseCase implements UpdateTemplateInputPort {
             newFileContent = command.content();
         }
 
-        return persistencePort.update(builder.build(), newFileContent);
+        DocumentTemplate updated = persistencePort.update(builder.build(), newFileContent);
+        auditLogRecorder.recordTemplateEvent(AuditEventType.TEMPLATE_UPDATED, updated);
+        return updated;
     }
 
     private String resolveCode(String requestedCode, String currentCode) {
@@ -85,7 +89,7 @@ public class UpdateTemplateUseCase implements UpdateTemplateInputPort {
             case DOCX -> wordEnginePort.extractVariables(content);
             case XLSX -> excelEnginePort.extractVariables(content);
             case ODT, ODS -> openDocumentEnginePort.extractVariables(type, content);
-            case HTML, XML, JSON, CSV, TXT -> textEnginePort.extractVariables(type, content);
+            case HTML, XML, CSV, TXT -> textEnginePort.extractVariables(type, content);
         };
     }
 }

@@ -7,7 +7,7 @@
 .icon-btn-primary {
   @include mat.icon-button-overrides(
     (
-      icon-color: #2563eb,
+      icon-color: var(--mat-sys-primary),
     )
   );
 }
@@ -15,7 +15,7 @@
 .icon-btn-accent {
   @include mat.icon-button-overrides(
     (
-      icon-color: #0284c7,
+      icon-color: var(--mat-sys-tertiary),
     )
   );
 }
@@ -23,7 +23,7 @@
 .icon-btn-warn {
   @include mat.icon-button-overrides(
     (
-      icon-color: #dc2626,
+      icon-color: var(--mat-sys-error),
     )
   );
 }
@@ -31,7 +31,7 @@
 .icon-btn-neutral {
   @include mat.icon-button-overrides(
     (
-      icon-color: #475569,
+      icon-color: var(--mat-sys-on-surface-variant),
     )
   );
 }

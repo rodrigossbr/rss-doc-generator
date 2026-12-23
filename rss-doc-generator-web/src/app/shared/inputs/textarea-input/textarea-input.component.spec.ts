@@ -14,6 +14,7 @@ describe('TextareaInputComponent', () => {
     const touchSpy = vi.fn();
     fixture.componentInstance.touch.subscribe(touchSpy);
     fixture.componentRef.setInput('label', 'Descrição');
+    fixture.componentRef.setInput('placeholder', 'Descreva o template...');
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
@@ -21,10 +22,16 @@ describe('TextareaInputComponent', () => {
 
     const textarea = host.querySelector('textarea');
     expect(textarea).toBeTruthy();
+    expect(textarea?.getAttribute('placeholder')).toBeNull();
     if (textarea) {
+      textarea.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      expect(textarea.getAttribute('placeholder')).toBe('Descreva o template...');
+
       textarea.value = 'Texto de descrição';
       textarea.dispatchEvent(new Event('input'));
       textarea.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
     }
 
     expect(fixture.componentInstance.value()).toBe('Texto de descrição');

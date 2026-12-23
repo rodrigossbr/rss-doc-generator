@@ -1,4 +1,4 @@
-import { Component, input, model, output } from '@angular/core';
+import { Component, input, model, output, signal } from '@angular/core';
 import { FormValueControl } from '@angular/forms/signals';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,12 +22,19 @@ export class SearchInputComponent implements FormValueControl<string> {
   public readonly placeholder = input<string>('');
   public readonly submitted = output();
 
+  protected readonly isFocused = signal(false);
+
+  protected onFocus(): void {
+    this.isFocused.set(true);
+  }
+
   protected onInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.value.set(target.value);
   }
 
   protected onBlur(): void {
+    this.isFocused.set(false);
     this.touch.emit();
   }
 

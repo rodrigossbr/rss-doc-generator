@@ -14,6 +14,7 @@ describe('TextInputComponent', () => {
     const touchSpy = vi.fn();
     fixture.componentInstance.touch.subscribe(touchSpy);
     fixture.componentRef.setInput('label', 'Nome do template');
+    fixture.componentRef.setInput('placeholder', 'Ex.: Contrato Padrão');
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
@@ -21,10 +22,16 @@ describe('TextInputComponent', () => {
 
     const input = host.querySelector('input');
     expect(input).toBeTruthy();
+    expect(input?.getAttribute('placeholder')).toBeNull();
     if (input) {
+      input.dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+      expect(input.getAttribute('placeholder')).toBe('Ex.: Contrato Padrão');
+
       input.value = 'Contrato';
       input.dispatchEvent(new Event('input'));
       input.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
     }
 
     expect(fixture.componentInstance.value()).toBe('Contrato');

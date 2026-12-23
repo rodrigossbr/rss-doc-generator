@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
 import { DownloadedFileResult, TemplateExampleGuide, TemplateType } from '@core/models';
 import { FileDownloadUtil } from '@core/utils';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class TemplateExampleApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/template-examples`;

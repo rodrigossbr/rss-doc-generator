@@ -14,7 +14,6 @@ public enum TemplateType {
     ODS("ods", "application/vnd.oasis.opendocument.spreadsheet", true),
     HTML("html", "text/html", false),
     XML("xml", "application/xml", false),
-    JSON("json", "application/json", false),
     CSV("csv", "text/csv", false),
     TXT("txt", "text/plain", false);
 
@@ -36,7 +35,6 @@ public enum TemplateType {
             case ODS -> OutputFormat.ODS;
             case HTML -> OutputFormat.HTML;
             case XML -> OutputFormat.XML;
-            case JSON -> OutputFormat.JSON;
             case CSV -> OutputFormat.CSV;
             case TXT -> OutputFormat.TXT;
         };
@@ -51,6 +49,14 @@ public enum TemplateType {
             case HTML -> List.of(OutputFormat.HTML, OutputFormat.PDF, OutputFormat.PDFA);
             default -> List.of(defaultOutputFormat());
         };
+    }
+
+    public boolean supportsImages() {
+        return this == DOCX || this == ODT || this == XLSX || this == ODS || this == HTML;
+    }
+
+    public boolean supportsPageBreak() {
+        return this == DOCX || this == ODT || this == HTML;
     }
 
     public static Optional<TemplateType> fromExtension(String extension) {

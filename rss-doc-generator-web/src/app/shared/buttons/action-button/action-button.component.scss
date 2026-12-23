@@ -13,11 +13,11 @@
 .btn-warn {
   @include mat.button-overrides(
     (
-      filled-container-color: #dc2626,
-      filled-label-text-color: #fff,
-      outlined-label-text-color: #dc2626,
-      outlined-outline-color: #fca5a5,
-      text-label-text-color: #dc2626,
+      filled-container-color: var(--mat-sys-error),
+      filled-label-text-color: var(--mat-sys-on-error),
+      outlined-label-text-color: var(--mat-sys-error),
+      outlined-outline-color: var(--mat-sys-error),
+      text-label-text-color: var(--mat-sys-error),
     )
   );
 }
@@ -25,11 +25,11 @@
 .btn-accent {
   @include mat.button-overrides(
     (
-      filled-container-color: #0284c7,
-      filled-label-text-color: #fff,
-      outlined-label-text-color: #0284c7,
-      outlined-outline-color: #7dd3fc,
-      text-label-text-color: #0284c7,
+      filled-container-color: var(--mat-sys-tertiary),
+      filled-label-text-color: var(--mat-sys-on-tertiary),
+      outlined-label-text-color: var(--mat-sys-tertiary),
+      outlined-outline-color: var(--mat-sys-tertiary),
+      text-label-text-color: var(--mat-sys-tertiary),
     )
   );
 }
@@ -37,11 +37,11 @@
 .btn-neutral {
   @include mat.button-overrides(
     (
-      filled-container-color: #334155,
-      filled-label-text-color: #fff,
-      outlined-label-text-color: #1e293b,
-      outlined-outline-color: #cbd5e1,
-      text-label-text-color: #475569,
+      filled-container-color: var(--mat-sys-surface-container-highest),
+      filled-label-text-color: var(--mat-sys-on-surface),
+      outlined-label-text-color: var(--mat-sys-on-surface-variant),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+      text-label-text-color: var(--mat-sys-on-surface-variant),
     )
   );
 }

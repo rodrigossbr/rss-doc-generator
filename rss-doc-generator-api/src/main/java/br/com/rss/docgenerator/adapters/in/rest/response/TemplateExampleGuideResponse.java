@@ -29,7 +29,8 @@ public record TemplateExampleGuideResponse(
         @Schema(description = "Lista de marcações/sintaxes aceitas neste formato.")
         List<SyntaxRuleResponse> syntaxRules,
 
-        @Schema(description = "Conteúdo textual de exemplo (preenchido para HTML, XML, CSV e TXT; nulo para DOCX/XLSX).")
+        @Schema(description = "Conteúdo textual de exemplo (preenchido para HTML, XML, CSV e TXT; "
+                + "nulo para DOCX, ODT, XLSX e ODS).")
         String sampleContent,
 
         @Schema(description = "Objeto 'data' de exemplo compatível com este template de amostra.")

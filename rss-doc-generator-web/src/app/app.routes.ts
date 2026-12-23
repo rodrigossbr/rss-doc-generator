@@ -3,8 +3,14 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'templates',
+    redirectTo: 'home',
     pathMatch: 'full',
+  },
+  {
+    path: 'home',
+    loadComponent: () =>
+      import('@feature/home/home-page/home-page.component').then((m) => m.HomePageComponent),
+    title: 'Início • RSS Document Generator',
   },
   {
     path: 'templates',
@@ -31,6 +37,14 @@ export const routes: Routes = [
     title: 'Histórico • RSS Document Generator',
   },
   {
+    path: 'logs',
+    loadComponent: () =>
+      import('@feature/audit-logs/audit-logs-page/audit-logs-page.component').then(
+        (m) => m.AuditLogsPageComponent,
+      ),
+    title: 'Logs de Auditoria • RSS Document Generator',
+  },
+  {
     path: 'examples',
     loadComponent: () =>
       import('@feature/examples/examples-page/examples-page.component').then(
@@ -40,6 +54,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'templates',
+    redirectTo: 'home',
   },
 ];

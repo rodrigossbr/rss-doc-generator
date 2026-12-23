@@ -1,4 +1,4 @@
-import { Component, effect, input, model, output, viewChild } from '@angular/core';
+import { Component, effect, input, model, output, signal, viewChild } from '@angular/core';
 import { FormValueControl, ValidationError } from '@angular/forms/signals';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
 import { MatInput, MatInputModule } from '@angular/material/input';
@@ -30,6 +30,7 @@ export class TextareaInputComponent implements FormValueControl<string> {
   public readonly subscriptSizing = input<SubscriptSizing>('fixed');
 
   protected readonly errorStateMatcher = new SignalErrorStateMatcher(this.invalid, this.touched);
+  protected readonly isFocused = signal(false);
 
   private readonly matInput = viewChild.required(MatInput);
 
@@ -46,7 +47,12 @@ export class TextareaInputComponent implements FormValueControl<string> {
     this.value.set(target.value);
   }
 
+  protected onFocus(): void {
+    this.isFocused.set(true);
+  }
+
   protected onBlur(): void {
+    this.isFocused.set(false);
     this.touch.emit();
   }
 }

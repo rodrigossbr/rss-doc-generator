@@ -2,16 +2,28 @@
 @use '@angular/material' as mat;
 
 @mixin m3-env-badge($palette) {
-  background-color: light-dark(#{map.get($palette, 90)}, #{map.get($palette, 30)});
-  color: light-dark(#{map.get($palette, 30)}, #{map.get($palette, 90)});
+  background-color: map.get($palette, 30);
+  color: map.get($palette, 90);
+
+  :host-context(html.light-theme) & {
+    background-color: map.get($palette, 90);
+    color: map.get($palette, 30);
+  }
 }
 
 .app-shell {
   height: 100vh;
+
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+    )
+  );
 }
 
 .app-sidenav {
   width: 260px;
+  border-radius: 0;
   background: var(--app-card-bg);
   border-right: 1px solid var(--app-card-border);
   display: flex;
@@ -25,15 +37,10 @@
   padding: 20px 18px;
 }
 
-.brand-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
-  color: var(--mat-sys-on-primary);
-  display: grid;
-  place-items: center;
+.brand-logo {
+  display: block;
   flex-shrink: 0;
+  object-fit: contain;
 }
 
 .brand-text {
@@ -45,7 +52,9 @@
 .brand-title {
   font-weight: 700;
   font-size: 0.98rem;
-  color: var(--app-text-primary);
+  background: var(--app-brand-gradient);
+  background-clip: text;
+  color: transparent;
 }
 
 .brand-subtitle {
@@ -65,9 +74,10 @@
   a.nav-active {
     background-color: var(--app-nav-active-bg);
     color: var(--app-nav-active-text);
+    box-shadow: inset 3px 0 0 var(--mat-sys-tertiary);
 
     mat-icon {
-      color: var(--app-nav-active-text);
+      color: var(--mat-sys-primary);
     }
   }
 }
@@ -138,4 +148,76 @@
 .app-main {
   flex: 1;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-view {
+  flex: 1 0 auto;
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--app-card-border);
+  background: var(--app-card-bg);
+  font-size: 0.8rem;
+  color: var(--app-text-muted);
+}
+
+.footer-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+
+  strong {
+    color: var(--app-text-secondary);
+    font-weight: 600;
+  }
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--app-text-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+
+    mat-icon {
+      font-size: 15px;
+      width: 15px;
+      height: 15px;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: var(--mat-sys-primary);
+      outline: none;
+    }
+  }
+}
+
+@media (width <= 720px) {
+  .app-footer {
+    flex-direction: column;
+    text-align: center;
+    padding: 16px;
+  }
+
+  .footer-copy,
+  .footer-links {
+    justify-content: center;
+  }
 }

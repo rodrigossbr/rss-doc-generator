@@ -1,4 +1,8 @@
 export * from './app-environment.model';
+export * from './audit-event-type.model';
+export * from './audit-log-list-params.model';
+export * from './audit-log-response.model';
+export * from './audit-log-status.model';
 export * from './document-list-params.model';
 export * from './downloaded-file-result.model';
 export * from './generate-document-request.model';
@@ -8,6 +12,7 @@ export * from './output-format.model';
 export * from './page-metadata.model';
 export * from './paged-model.model';
 export * from './problem-detail.model';
+export * from './retention-policy-response.model';
 export * from './supported-document-type.model';
 export * from './syntax-rule.model';
 export * from './template-example-guide.model';

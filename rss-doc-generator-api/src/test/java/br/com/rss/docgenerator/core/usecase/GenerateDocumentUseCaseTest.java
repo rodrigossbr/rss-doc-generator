@@ -62,6 +62,9 @@ class GenerateDocumentUseCaseTest {
     @Mock
     private PdfConverterOutputPort pdfConverterPort;
 
+    @Mock
+    private AuditLogRecorder auditLogRecorder;
+
     private SimpleMeterRegistry meterRegistry;
     private GenerateDocumentUseCase useCase;
 
@@ -78,7 +81,8 @@ class GenerateDocumentUseCaseTest {
                 pdfConverterPort,
                 new GenerateDocumentCommandValidator(),
                 new OutputFormatValidator(),
-                meterRegistry);
+                meterRegistry,
+                auditLogRecorder);
     }
 
     @Test
@@ -113,6 +117,14 @@ class GenerateDocumentUseCaseTest {
         assertThat(result.size()).isEqualTo(renderedPdf.length);
         assertThat(result.contentStream().readAllBytes()).isEqualTo(renderedPdf);
         verifyNoInteractions(excelEnginePort, openDocumentEnginePort, generatedDocumentPersistencePort);
+        verify(auditLogRecorder).recordDocumentGenerated(
+                eq(template),
+                eq(OutputFormat.PDF),
+                eq("contrato-final.pdf"),
+                eq((long) renderedPdf.length),
+                any(Long.class),
+                eq(false),
+                eq(null));
     }
 
     @Test
@@ -195,6 +207,41 @@ class GenerateDocumentUseCaseTest {
         assertThat(savedRecord.getOutputFormat()).isEqualTo(OutputFormat.PDF);
         assertThat(savedRecord.getSize()).isEqualTo(renderedPdf.length);
         assertThat(savedRecord.getInputData()).isEqualTo(data);
+        verify(auditLogRecorder).recordDocumentGenerated(
+                eq(template),
+                eq(OutputFormat.PDF),
+                eq("contrato-salvo.pdf"),
+                eq((long) renderedPdf.length),
+                any(Long.class),
+                eq(true),
+                eq("gen-doc-99"));
+    }
+
+    @Test
+    void shouldRecordFailureAuditLogWhenRenderingFails() {
+        DocumentTemplate template = DocumentTemplate.builder()
+                .id("tpl-err")
+                .code("contrato-erro")
+                .name("Contrato Erro")
+                .type(TemplateType.DOCX)
+                .storageFileId("file-err")
+                .build();
+
+        when(persistencePort.findByCode("contrato-erro")).thenReturn(Optional.of(template));
+        when(persistencePort.loadFileContent("file-err")).thenReturn("raw".getBytes());
+        when(wordEnginePort.render(any(), any())).thenThrow(new RuntimeException("Erro no motor"));
+
+        assertThatThrownBy(() -> useCase.execute(new GenerateDocumentCommand(
+                null, "contrato-erro", OutputFormat.DOCX, "saida", Map.of(), false)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("Erro no motor");
+
+        verify(auditLogRecorder).recordDocumentGenerationFailed(
+                eq(template),
+                eq(OutputFormat.DOCX),
+                any(Long.class),
+                eq(false),
+                eq("Erro no motor"));
     }
 
     @Test

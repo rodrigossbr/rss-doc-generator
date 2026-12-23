@@ -32,7 +32,7 @@ class DomainEnumsAndModelsTest {
         assertThat(OutputFormat.TXT.mediaTypeWithCharset(TextEncoding.WINDOWS_1252))
                 .isEqualTo("text/plain; charset=windows-1252");
         assertThat(OutputFormat.PDFA.isPdf()).isTrue();
-        assertThat(OutputFormat.JSON.isTextBased()).isTrue();
+        assertThat(OutputFormat.XML.isTextBased()).isTrue();
 
         TemplateVariable varNullFields = new TemplateVariable("x", VariableKind.TEXT, false, null);
         assertThat(varNullFields.fields()).isEmpty();

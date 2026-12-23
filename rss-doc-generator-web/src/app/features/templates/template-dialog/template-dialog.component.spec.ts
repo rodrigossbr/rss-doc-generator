@@ -54,7 +54,7 @@ describe('TemplateDialogComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
 
     expect(host.textContent).toContain('Novo Template');
-    expect(host.textContent).toContain('.docx,.odt,.xlsx,.ods,.html,.xml,.json,.csv,.txt');
+    expect(host.textContent).toContain('.docx,.odt,.xlsx,.ods,.html,.xml,.csv,.txt');
 
     // Submit form without file -> marks form touched and does not upload
     const formEl = fixture.debugElement.query(By.css('form'));
@@ -101,15 +101,12 @@ describe('TemplateDialogComponent', () => {
     fixture.detectChanges();
 
     // Fill name, code, description
-    const nameInput = fixture.debugElement.query(
-      By.css('input[placeholder="Ex.: Contrato Padrão"]'),
-    ).nativeElement as HTMLInputElement;
+    const textInputs = fixture.debugElement.queryAll(By.css('app-text-input input'));
+    const nameInput = textInputs[0].nativeElement as HTMLInputElement;
     nameInput.value = 'Contrato Padrão';
     nameInput.dispatchEvent(new Event('input'));
 
-    const codeInput = fixture.debugElement.query(
-      By.css('input[placeholder="Ex.: contrato-padrao"]'),
-    ).nativeElement as HTMLInputElement;
+    const codeInput = textInputs[1].nativeElement as HTMLInputElement;
     codeInput.value = 'contrato-padrao';
     codeInput.dispatchEvent(new Event('input'));
 

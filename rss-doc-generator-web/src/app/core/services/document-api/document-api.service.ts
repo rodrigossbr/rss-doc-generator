@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
 import {
@@ -8,17 +8,22 @@ import {
   GenerateDocumentRequest,
   GeneratedDocumentResponse,
   PagedModel,
+  RetentionPolicyResponse,
   SupportedDocumentType,
 } from '@core/models';
 import { FileDownloadUtil } from '@core/utils';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class DocumentApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/documents`;
 
   public getSupportedTypes(): Observable<SupportedDocumentType[]> {
     return this.http.get<SupportedDocumentType[]>(`${this.baseUrl}/supported-types`);
+  }
+
+  public getRetentionPolicy(): Observable<RetentionPolicyResponse> {
+    return this.http.get<RetentionPolicyResponse>(`${this.baseUrl}/retention-policy`);
   }
 
   public generate(request: GenerateDocumentRequest): Observable<DownloadedFileResult> {

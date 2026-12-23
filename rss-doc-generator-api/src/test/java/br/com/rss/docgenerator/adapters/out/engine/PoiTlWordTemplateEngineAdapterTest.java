@@ -120,6 +120,38 @@ class PoiTlWordTemplateEngineAdapterTest {
     }
 
     @Test
+    void shouldReplacePageBreakMarkerInStandaloneAndInlineParagraphs() throws Exception {
+        byte[] templateBytes;
+        try (XWPFDocument doc = new XWPFDocument();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.createParagraph().createRun().setText("Capa: {{titulo}}");
+            XWPFParagraph splitMarker = doc.createParagraph();
+            splitMarker.createRun().setText("[[PAGE_");
+            splitMarker.createRun().setText("BREAK]]");
+            doc.createParagraph().createRun().setText("Antes [[PAGE_BREAK]] Depois");
+            doc.write(out);
+            templateBytes = out.toByteArray();
+        }
+
+        assertThat(adapter.extractVariables(templateBytes))
+                .extracting(TemplateVariable::name)
+                .containsExactly("titulo");
+
+        byte[] renderedBytes = adapter.render(templateBytes, Map.of("titulo", "Relatório"));
+
+        try (XWPFDocument result = new XWPFDocument(new ByteArrayInputStream(renderedBytes))) {
+            long breaks = result.getParagraphs().stream()
+                    .flatMap(p -> p.getRuns().stream())
+                    .mapToLong(r -> r.getCTR().sizeOfBrArray())
+                    .sum();
+            assertThat(breaks).isEqualTo(2);
+            assertThat(result.getParagraphs())
+                    .noneMatch(p -> p.getText().contains("[[PAGE_BREAK]]"));
+            assertThat(result.getParagraphs().get(2).getText()).contains("Antes").contains("Depois");
+        }
+    }
+
+    @Test
     void shouldRenderDynamicTableRowsWithLoopPolicy() throws Exception {
         byte[] templateBytes;
         try (XWPFDocument doc = new XWPFDocument();

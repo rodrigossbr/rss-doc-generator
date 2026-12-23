@@ -51,7 +51,7 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
 
         outputFormatValidator.validate(new OutputFormatValidationContext(template.getType(), effectiveFormat));
 
-        Map<String, Object> data = buildDataMap(resolveVariables(template));
+        Map<String, Object> data = buildDataMap(resolveVariables(template), template.getType());
 
         return new TemplateExamplePayload(
                 template.getId(),
@@ -67,7 +67,6 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
         TemplateType type = template.getType();
         boolean freeMarkerTemplate = type == TemplateType.HTML
                 || type == TemplateType.XML
-                || type == TemplateType.JSON
                 || type == TemplateType.CSV
                 || type == TemplateType.TXT;
         if (!freeMarkerTemplate || template.getStorageFileId() == null) {
@@ -84,31 +83,34 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
         }
     }
 
-    private Map<String, Object> buildDataMap(List<TemplateVariable> variables) {
-        return buildDataMap(variables, null);
+    private Map<String, Object> buildDataMap(List<TemplateVariable> variables, TemplateType templateType) {
+        return buildDataMap(variables, templateType, null);
     }
 
-    private Map<String, Object> buildDataMap(List<TemplateVariable> variables, Integer itemIndex) {
+    private Map<String, Object> buildDataMap(
+            List<TemplateVariable> variables,
+            TemplateType templateType,
+            Integer itemIndex) {
         Map<String, Object> root = new LinkedHashMap<>();
         if (variables == null || variables.isEmpty()) {
             return root;
         }
         for (TemplateVariable variable : variables) {
-            putNestedValue(root, variable.name(), buildExampleValue(variable, itemIndex));
+            putNestedValue(root, variable.name(), buildExampleValue(variable, templateType, itemIndex));
         }
         return root;
     }
 
-    private Object buildExampleValue(TemplateVariable variable, Integer itemIndex) {
+    private Object buildExampleValue(TemplateVariable variable, TemplateType templateType, Integer itemIndex) {
         String suffix = itemIndex != null ? " " + itemIndex : "";
         return switch (variable.kind()) {
             case TEXT -> "Exemplo " + leafName(variable.name()) + suffix;
-            case IMAGE -> buildImageExample();
+            case IMAGE -> buildImageExample(templateType);
             case LIST -> {
                 if (!variable.fields().isEmpty()) {
                     yield List.of(
-                            buildDataMap(variable.fields(), 1),
-                            buildDataMap(variable.fields(), 2)
+                            buildDataMap(variable.fields(), templateType, 1),
+                            buildDataMap(variable.fields(), templateType, 2)
                     );
                 }
                 yield List.of("Item 1", "Item 2");
@@ -116,8 +118,8 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
             case SECTION -> {
                 if (!variable.fields().isEmpty()) {
                     yield List.of(
-                            buildDataMap(variable.fields(), 1),
-                            buildDataMap(variable.fields(), 2)
+                            buildDataMap(variable.fields(), templateType, 1),
+                            buildDataMap(variable.fields(), templateType, 2)
                     );
                 }
                 yield true;
@@ -125,8 +127,8 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
             case TABLE -> {
                 if (!variable.fields().isEmpty()) {
                     yield List.of(
-                            buildDataMap(variable.fields(), 1),
-                            buildDataMap(variable.fields(), 2)
+                            buildDataMap(variable.fields(), templateType, 1),
+                            buildDataMap(variable.fields(), templateType, 2)
                     );
                 }
                 Map<String, Object> row1 = new LinkedHashMap<>();
@@ -140,7 +142,10 @@ public class GetTemplateExamplePayloadUseCase implements GetTemplateExamplePaylo
         };
     }
 
-    private Map<String, Object> buildImageExample() {
+    private Object buildImageExample(TemplateType templateType) {
+        if (templateType == TemplateType.HTML) {
+            return SampleLogoAsset.PNG_DATA_URI;
+        }
         Map<String, Object> image = new LinkedHashMap<>();
         image.put("base64", SampleLogoAsset.PNG_DATA_URI);
         image.put("width", 64);

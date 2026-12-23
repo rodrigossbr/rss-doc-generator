@@ -4,12 +4,13 @@
     matInput
     [rows]="rows()"
     [value]="value()"
-    [placeholder]="placeholder()"
+    [placeholder]="isFocused() ? placeholder() : ''"
     [disabled]="disabled()"
     [readonly]="readonly()"
     [required]="required()"
     [attr.maxlength]="maxLength() ?? null"
     [errorStateMatcher]="errorStateMatcher"
+    (focus)="onFocus()"
     (input)="onInput($event)"
     (blur)="onBlur()"
   ></textarea>

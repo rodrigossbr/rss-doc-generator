@@ -23,7 +23,7 @@ class GeneratedDocumentRetentionJobTest {
 
     @Test
     void shouldSkipCleanupWhenRetentionDaysIsZero() {
-        RetentionProperties props = new RetentionProperties(0, "0 0 3 * * *", 500);
+        RetentionProperties props = new RetentionProperties(0, 90, "0 0 3 * * *", 500);
         GeneratedDocumentRetentionJob job = new GeneratedDocumentRetentionJob(props, persistencePort);
 
         assertThat(job.cleanExpiredDocuments()).isZero();
@@ -36,7 +36,7 @@ class GeneratedDocumentRetentionJobTest {
         Instant expectedCutoff = Instant.parse("2026-11-16T03:00:00Z");
         Clock fixedClock = Clock.fixed(now, ZoneOffset.UTC);
 
-        RetentionProperties props = new RetentionProperties(30, "0 0 3 * * *", 250);
+        RetentionProperties props = new RetentionProperties(30, 90, "0 0 3 * * *", 250);
         GeneratedDocumentRetentionJob job = new GeneratedDocumentRetentionJob(props, persistencePort, fixedClock);
         when(persistencePort.deleteExpiredBefore(expectedCutoff, 250)).thenReturn(14L);
 

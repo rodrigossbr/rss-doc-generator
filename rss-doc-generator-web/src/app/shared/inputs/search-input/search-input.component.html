@@ -4,8 +4,9 @@
   <input
     matInput
     [value]="value()"
-    [placeholder]="placeholder()"
+    [placeholder]="isFocused() ? placeholder() : ''"
     [disabled]="disabled()"
+    (focus)="onFocus()"
     (input)="onInput($event)"
     (blur)="onBlur()"
     (keyup.enter)="submit()"

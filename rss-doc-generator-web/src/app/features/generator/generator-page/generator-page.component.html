@@ -40,6 +40,13 @@
         </div>
       </div>
 
+      <app-retention-notice
+        class="retention-box"
+        scope="generator"
+        [policy]="retentionPolicy()"
+        [storeCopyEnabled]="generatorModel().storeCopy"
+      />
+
       @if (isPdfOutput()) {
         <div class="controls-row options-row">
           <div class="toggle-box">
@@ -77,21 +84,23 @@
           <span class="editor-sub">Mapa enviado no campo <code>data</code> da API.</span>
         </div>
         <div class="editor-actions">
-          <input
-            #imgInput
-            type="file"
-            accept="image/*"
-            hidden
-            (change)="onPickImageForBase64($event)"
-          />
-          <app-action-button
-            text="Imagem → Base64"
-            icon="image"
-            appearance="outlined"
-            color="neutral"
-            tooltip="Converte uma imagem local em Data URI Base64 e copia para a área de transferência"
-            (clicked)="imgInput.click()"
-          />
+          @if (supportsImages()) {
+            <input
+              #imgInput
+              type="file"
+              accept="image/*"
+              hidden
+              (change)="onPickImageForBase64($event)"
+            />
+            <app-action-button
+              text="Imagem → Base64"
+              icon="image"
+              appearance="outlined"
+              color="neutral"
+              tooltip="Converte uma imagem local em Data URI Base64 e copia para a área de transferência"
+              (clicked)="imgInput.click()"
+            />
+          }
           <app-action-button
             text="Carregar exemplo"
             icon="auto_fix_high"

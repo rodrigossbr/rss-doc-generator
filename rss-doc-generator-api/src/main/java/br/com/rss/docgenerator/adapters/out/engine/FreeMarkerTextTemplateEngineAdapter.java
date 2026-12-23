@@ -29,7 +29,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.json.JsonMapper;
 
 @Component
 public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOutputPort {
@@ -48,6 +47,14 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                     + "(?:\\s*!\\s*(?i:true|false))?");
     private static final Pattern IDENTIFIER_PATH_PATTERN =
             Pattern.compile("\\b([a-zA-Z_][a-zA-Z0-9_]*(?:\\.[a-zA-Z_][a-zA-Z0-9_]*)*)\\b");
+    private static final String PAGE_BREAK_MARKER = "[[PAGE_BREAK]]";
+    private static final Pattern HTML_IMG_SRC_PATTERN = Pattern.compile(
+            "<img\\b[^>]*\\bsrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern HTML_PAGE_BREAK_PARAGRAPH_PATTERN =
+            Pattern.compile("<p\\b[^>]*>\\s*\\[\\[PAGE_BREAK]]\\s*</p>", Pattern.CASE_INSENSITIVE);
+    private static final String HTML_PAGE_BREAK_ELEMENT =
+            "<div style=\"page-break-before: always; break-before: page;\"></div>";
 
     private static final Set<String> FTL_KEYWORDS = Set.of(
             "true", "false", "null", "as", "in", "using", "gt", "lt", "gte", "lte",
@@ -55,15 +62,10 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
     );
 
     private final Map<TemplateType, Configuration> configurations = new EnumMap<>(TemplateType.class);
-    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     public FreeMarkerTextTemplateEngineAdapter() {
         configurations.put(TemplateType.HTML, buildConfiguration(HTMLOutputFormat.INSTANCE));
         configurations.put(TemplateType.XML, buildConfiguration(XMLOutputFormat.INSTANCE));
-        Configuration jsonConfig = buildConfiguration(PlainTextOutputFormat.INSTANCE);
-        jsonConfig.setNumberFormat("computer");
-        jsonConfig.setBooleanFormat("c");
-        configurations.put(TemplateType.JSON, jsonConfig);
         configurations.put(TemplateType.CSV, buildConfiguration(PlainTextOutputFormat.INSTANCE));
         configurations.put(TemplateType.TXT, buildConfiguration(PlainTextOutputFormat.INSTANCE));
     }
@@ -79,8 +81,8 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
             template.process(model, writer);
             String rendered = writer.toString();
 
-            if (type == TemplateType.JSON) {
-                validateRenderedJson(rendered);
+            if (type == TemplateType.HTML && rendered.contains(PAGE_BREAK_MARKER)) {
+                rendered = applyHtmlPageBreakMarkers(rendered);
             }
 
             return rendered.getBytes(StandardCharsets.UTF_8);
@@ -116,7 +118,7 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                     "Sintaxe inválida no template " + type.name() + ": " + ex.getMessage());
         }
 
-        return parseVariablesFromSource(source);
+        return parseVariablesFromSource(source, type);
     }
 
     public List<TemplateVariable> extractVariablesFromXmlSource(String xmlSource, TemplateType ownerType) {
@@ -129,19 +131,16 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
             throw new InvalidTemplateFileException(
                     "Sintaxe FreeMarker inválida no arquivo " + ownerType.name() + ": " + ex.getMessage());
         }
-        return parseVariablesFromSource(xmlSource);
+        return parseVariablesFromSource(xmlSource, ownerType);
     }
 
-    private void validateRenderedJson(String rendered) {
-        try {
-            jsonMapper.readTree(rendered);
-        } catch (RuntimeException ex) {
-            throw new DocumentGenerationException(
-                    "O template JSON produziu um documento JSON inválido: " + ex.getMessage(), ex);
-        }
+    private String applyHtmlPageBreakMarkers(String html) {
+        String replaced = HTML_PAGE_BREAK_PARAGRAPH_PATTERN.matcher(html)
+                .replaceAll(Matcher.quoteReplacement(HTML_PAGE_BREAK_ELEMENT));
+        return replaced.replace(PAGE_BREAK_MARKER, HTML_PAGE_BREAK_ELEMENT);
     }
 
-    private List<TemplateVariable> parseVariablesFromSource(String source) {
+    private List<TemplateVariable> parseVariablesFromSource(String source, TemplateType type) {
         String withoutComments = FTL_COMMENT_PATTERN.matcher(source).replaceAll("");
 
         Map<String, String> loopVarToCollection = new LinkedHashMap<>();
@@ -173,6 +172,7 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                 collectionFields,
                 localVariables,
                 rootVariables,
+                false,
                 false);
 
         collectExpressions(
@@ -181,7 +181,17 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
                 collectionFields,
                 localVariables,
                 rootVariables,
-                true);
+                true,
+                false);
+
+        if (type == TemplateType.HTML) {
+            collectHtmlImageExpressions(
+                    withoutComments,
+                    loopVarToCollection,
+                    collectionFields,
+                    localVariables,
+                    rootVariables);
+        }
 
         Map<String, TemplateVariable> result = new LinkedHashMap<>();
 
@@ -205,19 +215,44 @@ public class FreeMarkerTextTemplateEngineAdapter implements TextTemplateEngineOu
         return List.copyOf(result.values());
     }
 
+    private void collectHtmlImageExpressions(
+            String htmlSource,
+            Map<String, String> loopVarToCollection,
+            Map<String, Map<String, VariableKind>> collectionFields,
+            Set<String> localVariables,
+            Map<String, VariableKind> rootVariables) {
+
+        Matcher imgMatcher = HTML_IMG_SRC_PATTERN.matcher(htmlSource);
+        while (imgMatcher.find()) {
+            String srcValue = imgMatcher.group(1) != null ? imgMatcher.group(1) : imgMatcher.group(2);
+            if (srcValue == null || !srcValue.contains("${")) {
+                continue;
+            }
+            collectExpressions(
+                    FTL_INTERPOLATION_PATTERN.matcher(srcValue),
+                    loopVarToCollection,
+                    collectionFields,
+                    localVariables,
+                    rootVariables,
+                    false,
+                    true);
+        }
+    }
+
     private void collectExpressions(
             Matcher expressionMatcher,
             Map<String, String> loopVarToCollection,
             Map<String, Map<String, VariableKind>> collectionFields,
             Set<String> localVariables,
             Map<String, VariableKind> rootVariables,
-            boolean conditionExpression) {
+            boolean conditionExpression,
+            boolean forceImage) {
 
         while (expressionMatcher.find()) {
             String rawExpression = expressionMatcher.group(1).trim();
-            boolean isImage = rawExpression.startsWith("@");
+            boolean isImage = forceImage || rawExpression.startsWith("@");
             VariableKind kind = isImage ? VariableKind.IMAGE : VariableKind.TEXT;
-            String exprBody = isImage ? rawExpression.substring(1) : rawExpression;
+            String exprBody = rawExpression.startsWith("@") ? rawExpression.substring(1) : rawExpression;
             Set<String> booleanPaths = conditionExpression ? getBooleanVariablePaths(exprBody) : Set.of();
 
             String cleaned = QUOTED_LITERAL_PATTERN.matcher(exprBody).replaceAll(" ");

@@ -1,6 +1,5 @@
 package br.com.rss.docgenerator.adapters.out.engine;
 
-import br.com.rss.docgenerator.core.domain.SampleLogoAsset;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.exception.DocumentGenerationException;
 import br.com.rss.docgenerator.core.ports.out.TemplateSampleGeneratorOutputPort;
@@ -20,11 +19,10 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.apache.poi.xwpf.usermodel.BreakType;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.TableWidthType;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
@@ -38,6 +36,7 @@ import org.springframework.stereotype.Component;
 public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOutputPort {
 
     private static final String HINT_HEX_COLOR = "555555";
+    private static final String PAGE_BREAK_MARKER = "[[PAGE_BREAK]]";
 
     @Override
     public byte[] generateSampleFile(TemplateType type) {
@@ -56,8 +55,9 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             addDocxHint(document,
-                    "GUIA RÁPIDO: use chaves duplas para texto simples, prefixo @ para imagem Base64, "
-                            + "colchetes na linha da tabela para repetir registros e blocos com ? para listas.");
+                    "GUIA RÁPIDO: use chaves duplas para texto, prefixo @ para imagem Base64, "
+                            + "colchetes na linha da tabela para repetir registros e o marcador de quebra de página "
+                            + "onde desejar iniciar uma nova página.");
 
             addDocxHint(document,
                     "1. Cabeçalho — imagem em Base64 (prefixo @), título e texto centralizados:");
@@ -83,7 +83,7 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
 
             addDocxHint(document,
                     "2. Tabela dinâmica ('itens') — coloque a tag da lista junto ao cabeçalho "
-                            + "(sem criar linha vazia) e use colchetes na linha abaixo para repetir os dados:");
+                            + "(sem criar linha vazia) e use [campo] na linha abaixo:");
 
             XWPFTable table = document.createTable(2, 2);
             table.setWidth("100%");
@@ -114,20 +114,13 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
             bodyValCell.getParagraphArray(0).createRun().setText("[valor]");
 
             addDocxHint(document,
-                    "3. Lista simples ('lista') — COMO USAR: abra e feche o bloco repetível sem quebra de página. "
-                            + "Os itens (logo, título e texto) serão exibidos um abaixo do outro na mesma página:");
+                    "3. Lista ('lista') com quebra de página — cada item inicia em uma nova página "
+                            + "(remova o marcador logo abaixo para exibir os itens na mesma página):");
 
             document.createParagraph().createRun().setText("{{?lista}}");
-            addCenteredBlock(document, false);
+            document.createParagraph().createRun().setText(PAGE_BREAK_MARKER);
+            addCenteredBlock(document);
             document.createParagraph().createRun().setText("{{/lista}}");
-
-            addDocxHint(document,
-                    "4. Lista por páginas ('listaPaginas') — COMO USAR: insira uma Quebra de Página (Ctrl+Enter no "
-                            + "Word) no início do bloco repetível. Cada item do JSON gerará uma página nova:");
-
-            document.createParagraph().createRun().setText("{{?listaPaginas}}");
-            addCenteredBlock(document, true);
-            document.createParagraph().createRun().setText("{{/listaPaginas}}");
 
             document.write(out);
             return out.toByteArray();
@@ -163,12 +156,7 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
         run.setText(text);
     }
 
-    private void addCenteredBlock(XWPFDocument document, boolean pageBreakBefore) {
-        if (pageBreakBefore) {
-            XWPFParagraph pageBreak = document.createParagraph();
-            pageBreak.createRun().addBreak(BreakType.PAGE);
-        }
-
+    private void addCenteredBlock(XWPFDocument document) {
         XWPFParagraph blockLogo = document.createParagraph();
         blockLogo.setAlignment(ParagraphAlignment.CENTER);
         blockLogo.setSpacingBefore(220);
@@ -206,9 +194,6 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                     <style:style style:name="CenterParagraph" style:family="paragraph">
                       <style:paragraph-properties fo:text-align="center" fo:margin-bottom="0.3cm"/>
                     </style:style>
-                    <style:style style:name="CenterPageBreak" style:family="paragraph">
-                      <style:paragraph-properties fo:text-align="center" fo:break-before="page" fo:margin-bottom="0.3cm"/>
-                    </style:style>
                     <style:style style:name="CenterTitle" style:family="paragraph">
                       <style:paragraph-properties fo:text-align="center" fo:margin-top="0.3cm" fo:margin-bottom="0.2cm"/>
                       <style:text-properties fo:font-weight="bold" fo:font-size="16pt"/>
@@ -221,7 +206,8 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                   <office:body>
                     <office:text>
                       <text:p text:style-name="HintText">GUIA (ODT): use colchetes para listas (compatível com
-                        LibreOffice Writer) e prefixo @ para imagens Base64.</text:p>
+                        LibreOffice Writer), prefixo @ para imagens Base64 e o marcador de quebra de página
+                        onde desejar iniciar uma nova página.</text:p>
                       <text:p text:style-name="HintText">1. Cabeçalho — logo Base64, título e texto:</text:p>
                       <text:p text:style-name="CenterParagraph">${@logo}</text:p>
                       <text:h text:outline-level="1" text:style-name="CenterTitle">${titulo}</text:h>
@@ -232,19 +218,13 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                       <text:p>[#list itens as item]</text:p>
                       <text:p>- ${item.descricao}: ${item.valor}</text:p>
                       <text:p>[/#list]</text:p>
-                      <text:p text:style-name="HintText">3. Lista simples ('lista') — COMO USAR: repita blocos sem
-                        quebra de página para exibir um item abaixo do outro:</text:p>
+                      <text:p text:style-name="HintText">3. Lista ('lista') com quebra de página — cada item
+                        inicia em uma nova página (remova o marcador abaixo para mantê-los na mesma página):</text:p>
                       <text:p>[#list lista as trecho]</text:p>
+                      <text:p>[[PAGE_BREAK]]</text:p>
                       <text:p text:style-name="CenterParagraph">${@trecho.logo}</text:p>
                       <text:h text:outline-level="2" text:style-name="CenterSubtitle">${trecho.titulo}</text:h>
                       <text:p text:style-name="CenterParagraph">${trecho.texto}</text:p>
-                      <text:p>[/#list]</text:p>
-                      <text:p text:style-name="HintText">4. Lista por páginas ('listaPaginas') — COMO USAR: aplique
-                        Quebra de Página (Ctrl+Enter no LibreOffice) no início do bloco:</text:p>
-                      <text:p>[#list listaPaginas as pagina]</text:p>
-                      <text:p text:style-name="CenterPageBreak">${@pagina.logo}</text:p>
-                      <text:h text:outline-level="2" text:style-name="CenterSubtitle">${pagina.titulo}</text:h>
-                      <text:p text:style-name="CenterParagraph">${pagina.texto}</text:p>
                       <text:p>[/#list]</text:p>
                     </office:text>
                   </office:body>
@@ -277,57 +257,59 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
             titleFont.setFontHeightInPoints((short) 14);
             centerTitleStyle.setFont(titleFont);
             centerTitleStyle.setAlignment(HorizontalAlignment.CENTER);
-
-            XSSFCellStyle centerBoldStyle = workbook.createCellStyle();
-            centerBoldStyle.setFont(boldFont);
-            centerBoldStyle.setAlignment(HorizontalAlignment.CENTER);
+            centerTitleStyle.setVerticalAlignment(VerticalAlignment.CENTER);
 
             XSSFCellStyle centerTextStyle = workbook.createCellStyle();
             centerTextStyle.setAlignment(HorizontalAlignment.CENTER);
 
-            // Row 0: Logo + comentário jx:area delimitando todo o template (A1:C13)
-            Row logoRow = sheet.createRow(0);
-            logoRow.setHeightInPoints(36f);
-            Cell anchorCell = logoRow.createCell(0);
-            anchorCell.setCellValue("");
-            addComment(workbook, sheet, anchorCell, "jx:area(lastCell=\"C13\")");
-            addEmbeddedLogo(workbook, sheet);
+            XSSFCellStyle middleBoldStyle = workbook.createCellStyle();
+            middleBoldStyle.setFont(boldFont);
+            middleBoldStyle.setVerticalAlignment(VerticalAlignment.CENTER);
 
-            // Row 1: Dica objetiva sobre JXLS
-            Row hintRow = sheet.createRow(1);
+            XSSFCellStyle middleTextStyle = workbook.createCellStyle();
+            middleTextStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+            middleTextStyle.setWrapText(true);
+
+            // Row 0: Dica objetiva + comentário jx:area delimitando todo o template (A1:C11)
+            Row hintRow = sheet.createRow(0);
             Cell hintCell = hintRow.createCell(0);
             hintCell.setCellValue(
-                    "GUIA RÁPIDO (JXLS): o comentário em A1 delimita a área (jx:area) e "
-                            + "os comentários na 1ª coluna de cada lista repetem as linhas (jx:each).");
+                    "GUIA RÁPIDO (JXLS): A1 delimita a área (jx:area), use prefixo @ para imagens Base64 nativas "
+                            + "e jx:each para repetir linhas.");
             hintCell.setCellStyle(hintStyle);
-            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 2));
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 2));
+            addComment(workbook, sheet, hintCell, "jx:area(lastCell=\"C11\")");
 
-            // Row 2-4: Cabeçalho principal
-            Row titleRow = sheet.createRow(2);
-            Cell titleCell = titleRow.createCell(0);
+            // Row 1-3: Cabeçalho principal com imagem Base64 nativa
+            Row titleRow = sheet.createRow(1);
+            titleRow.setHeightInPoints(56f);
+            Cell logoCell = titleRow.createCell(0);
+            logoCell.setCellValue("${@logo}");
+            Cell titleCell = titleRow.createCell(1);
             titleCell.setCellValue("${titulo}");
             titleCell.setCellStyle(centerTitleStyle);
-            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 2));
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 1, 2));
 
-            Row centerTextRow = sheet.createRow(3);
+            Row centerTextRow = sheet.createRow(2);
             Cell centerTextCell = centerTextRow.createCell(0);
             centerTextCell.setCellValue("${textoCentral}");
             centerTextCell.setCellStyle(centerTextStyle);
-            sheet.addMergedRegion(new CellRangeAddress(3, 3, 0, 2));
+            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, 2));
 
-            Row companyRow = sheet.createRow(4);
+            Row companyRow = sheet.createRow(3);
             Cell empresaCell = companyRow.createCell(0);
             empresaCell.setCellValue("${empresa}");
             empresaCell.setCellStyle(boldStyle);
+            sheet.addMergedRegion(new CellRangeAddress(3, 3, 0, 2));
 
-            // Row 5-7: Tabela de itens
-            Row itemsHintRow = sheet.createRow(5);
+            // Row 4-6: Tabela de itens
+            Row itemsHintRow = sheet.createRow(4);
             Cell itemsHintCell = itemsHintRow.createCell(0);
             itemsHintCell.setCellValue("1. Tabela de itens ('itens') — repete 1 linha por item:");
             itemsHintCell.setCellStyle(hintStyle);
-            sheet.addMergedRegion(new CellRangeAddress(5, 5, 0, 2));
+            sheet.addMergedRegion(new CellRangeAddress(4, 4, 0, 2));
 
-            Row headerRow = sheet.createRow(6);
+            Row headerRow = sheet.createRow(5);
             Cell h1 = headerRow.createCell(0);
             h1.setCellValue("Produto");
             h1.setCellStyle(boldStyle);
@@ -335,76 +317,53 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
             h2.setCellValue("Valor");
             h2.setCellStyle(boldStyle);
 
-            Row itemRow = sheet.createRow(7);
+            Row itemRow = sheet.createRow(6);
             Cell prodCell = itemRow.createCell(0);
             prodCell.setCellValue("${item.produto}");
             Cell valorCell = itemRow.createCell(1);
             valorCell.setCellValue("${item.valor}");
-            addComment(workbook, sheet, prodCell, "jx:each(items=\"itens\" var=\"item\" lastCell=\"C8\")");
+            itemRow.createCell(2);
+            addComment(workbook, sheet, prodCell, "jx:each(items=\"itens\" var=\"item\" lastCell=\"C7\")");
 
-            // Row 8-10: Lista sequencial ('lista')
+            // Row 8-10: Lista visual ('lista') com imagem Base64 em cada item
             Row listaHintRow = sheet.createRow(8);
             Cell listaHintCell = listaHintRow.createCell(0);
-            listaHintCell.setCellValue("2. Lista sequencial ('lista') — repete cada trecho um abaixo do outro:");
+            listaHintCell.setCellValue("2. Lista visual ('lista') — repete logo Base64, título e texto por linha:");
             listaHintCell.setCellStyle(hintStyle);
             sheet.addMergedRegion(new CellRangeAddress(8, 8, 0, 2));
 
             Row listaHeaderRow = sheet.createRow(9);
-            createCenteredCells(listaHeaderRow, centerBoldStyle, "Logo (Lista)", "Título (Lista)", "Texto (Lista)");
+            Cell lh0 = listaHeaderRow.createCell(0);
+            lh0.setCellValue("Logo");
+            lh0.setCellStyle(boldStyle);
+            Cell lh1 = listaHeaderRow.createCell(1);
+            lh1.setCellValue("Título");
+            lh1.setCellStyle(boldStyle);
+            Cell lh2 = listaHeaderRow.createCell(2);
+            lh2.setCellValue("Descrição");
+            lh2.setCellStyle(boldStyle);
 
             Row listaRow = sheet.createRow(10);
+            listaRow.setHeightInPoints(60f);
             Cell listaLogo = listaRow.createCell(0);
-            listaLogo.setCellValue("${trecho.logo}");
-            listaLogo.setCellStyle(centerTextStyle);
+            listaLogo.setCellValue("${@trecho.logo}");
             Cell listaTitulo = listaRow.createCell(1);
             listaTitulo.setCellValue("${trecho.titulo}");
-            listaTitulo.setCellStyle(centerBoldStyle);
+            listaTitulo.setCellStyle(middleBoldStyle);
             Cell listaTexto = listaRow.createCell(2);
             listaTexto.setCellValue("${trecho.texto}");
-            listaTexto.setCellStyle(centerTextStyle);
+            listaTexto.setCellStyle(middleTextStyle);
             addComment(workbook, sheet, listaLogo, "jx:each(items=\"lista\" var=\"trecho\" lastCell=\"C11\")");
 
-            // Row 11-12: Lista paginada ('listaPaginas')
-            Row pagHintRow = sheet.createRow(11);
-            Cell pagHintCell = pagHintRow.createCell(0);
-            pagHintCell.setCellValue(
-                    "3. Lista paginada ('listaPaginas') — adicione multisheet no jx:each para gerar 1 aba por item:");
-            pagHintCell.setCellStyle(hintStyle);
-            sheet.addMergedRegion(new CellRangeAddress(11, 11, 0, 2));
-
-            Row pagRow = sheet.createRow(12);
-            Cell pagLogo = pagRow.createCell(0);
-            pagLogo.setCellValue("${pagina.logo}");
-            pagLogo.setCellStyle(centerTextStyle);
-            Cell pagTitulo = pagRow.createCell(1);
-            pagTitulo.setCellValue("${pagina.titulo}");
-            pagTitulo.setCellStyle(centerBoldStyle);
-            Cell pagTexto = pagRow.createCell(2);
-            pagTexto.setCellValue("${pagina.texto}");
-            pagTexto.setCellStyle(centerTextStyle);
-            addComment(workbook, sheet, pagLogo, "jx:each(items=\"listaPaginas\" var=\"pagina\" lastCell=\"C13\")");
-
-            sheet.setColumnWidth(0, 7500);
-            sheet.setColumnWidth(1, 7500);
-            sheet.setColumnWidth(2, 11500);
+            sheet.setColumnWidth(0, 6500);
+            sheet.setColumnWidth(1, 9500);
+            sheet.setColumnWidth(2, 14000);
 
             workbook.write(out);
             return out.toByteArray();
         } catch (IOException ex) {
             throw new DocumentGenerationException("Erro ao gerar arquivo de exemplo .xlsx.", ex);
         }
-    }
-
-    private void createCenteredCells(Row row, XSSFCellStyle style, String col0, String col1, String col2) {
-        Cell c0 = row.createCell(0);
-        c0.setCellValue(col0);
-        c0.setCellStyle(style);
-        Cell c1 = row.createCell(1);
-        c1.setCellValue(col1);
-        c1.setCellStyle(style);
-        Cell c2 = row.createCell(2);
-        c2.setCellValue(col2);
-        c2.setCellStyle(style);
     }
 
     private byte[] generateSampleOds() {
@@ -414,20 +373,20 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                     xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
                     xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
                     xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
-                    xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
-                    xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
                     xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
                     xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
                     office:version="1.3">
                   <office:automatic-styles>
+                    <style:style style:name="ImgRow" style:family="table-row">
+                      <style:table-row-properties style:row-height="2.0cm"/>
+                    </style:style>
                     <style:style style:name="HintCell" style:family="table-cell">
                       <style:text-properties fo:font-style="italic" fo:font-size="9pt" fo:color="#555555"/>
                     </style:style>
-                    <style:style style:name="CenterCell" style:family="table-cell">
-                      <style:paragraph-properties fo:text-align="center"/>
+                    <style:style style:name="BoldCell" style:family="table-cell">
+                      <style:text-properties fo:font-weight="bold"/>
                     </style:style>
-                    <style:style style:name="CenterTitleCell" style:family="table-cell">
-                      <style:paragraph-properties fo:text-align="center"/>
+                    <style:style style:name="TitleCell" style:family="table-cell">
                       <style:text-properties fo:font-weight="bold" fo:font-size="13pt"/>
                     </style:style>
                   </office:automatic-styles>
@@ -436,25 +395,30 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                       <table:table table:name="Balancete">
                         <table:table-row>
                           <table:table-cell table:style-name="HintCell" office:value-type="string">
-                            <text:p>GUIA (ODS): use colchetes para listas (compatível com Calc).</text:p>
+                            <text:p>GUIA (ODS): use colchetes para listas e o prefixo @ para converter imagens Base64
+                              em imagens nativas no LibreOffice Calc.</text:p>
                           </table:table-cell>
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                         </table:table-row>
-                        <table:table-row>
-                          <table:table-cell table:style-name="CenterCell" office:value-type="string">
+                        <table:table-row table:style-name="ImgRow">
+                          <table:table-cell office:value-type="string">
                             <text:p>${@logo}</text:p>
                           </table:table-cell>
-                          <table:table-cell table:style-name="CenterTitleCell" office:value-type="string">
+                          <table:table-cell table:style-name="TitleCell" office:value-type="string">
                             <text:p>${titulo}</text:p>
                           </table:table-cell>
-                          <table:table-cell table:style-name="CenterCell" office:value-type="string">
+                          <table:table-cell office:value-type="string">
                             <text:p>${textoCentral}</text:p>
                           </table:table-cell>
                         </table:table-row>
                         <table:table-row>
-                          <table:table-cell office:value-type="string"><text:p>${orgao}</text:p></table:table-cell>
-                          <table:table-cell office:value-type="string"><text:p>${exercicio}</text:p></table:table-cell>
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
+                            <text:p>${orgao}</text:p>
+                          </table:table-cell>
+                          <table:table-cell office:value-type="string">
+                            <text:p>${exercicio}</text:p>
+                          </table:table-cell>
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                         </table:table-row>
                         <table:table-row>
@@ -465,8 +429,12 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                         </table:table-row>
                         <table:table-row>
-                          <table:table-cell office:value-type="string"><text:p>Rubrica</text:p></table:table-cell>
-                          <table:table-cell office:value-type="string"><text:p>Valor</text:p></table:table-cell>
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
+                            <text:p>Rubrica</text:p>
+                          </table:table-cell>
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
+                            <text:p>Valor</text:p>
+                          </table:table-cell>
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                         </table:table-row>
                         <table:table-row>
@@ -484,20 +452,20 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                         </table:table-row>
                         <table:table-row>
                           <table:table-cell table:style-name="HintCell" office:value-type="string">
-                            <text:p>2. Lista simples ('lista') — repete trechos um abaixo do outro:</text:p>
+                            <text:p>2. Lista visual ('lista') — repete logo Base64, título e texto por linha:</text:p>
                           </table:table-cell>
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                           <table:table-cell office:value-type="string"><text:p/></table:table-cell>
                         </table:table-row>
                         <table:table-row>
-                          <table:table-cell table:style-name="CenterTitleCell" office:value-type="string">
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
                             <text:p>Logo</text:p>
                           </table:table-cell>
-                          <table:table-cell table:style-name="CenterTitleCell" office:value-type="string">
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
                             <text:p>Título</text:p>
                           </table:table-cell>
-                          <table:table-cell table:style-name="CenterTitleCell" office:value-type="string">
-                            <text:p>Texto Central</text:p>
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
+                            <text:p>Descrição</text:p>
                           </table:table-cell>
                         </table:table-row>
                         <table:table-row>
@@ -505,41 +473,15 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
                             <text:p>[#list lista as trecho]</text:p>
                           </table:table-cell>
                         </table:table-row>
-                        <table:table-row>
-                          <table:table-cell table:style-name="CenterCell" office:value-type="string">
+                        <table:table-row table:style-name="ImgRow">
+                          <table:table-cell office:value-type="string">
                             <text:p>${@trecho.logo}</text:p>
                           </table:table-cell>
-                          <table:table-cell table:style-name="CenterTitleCell" office:value-type="string">
+                          <table:table-cell table:style-name="BoldCell" office:value-type="string">
                             <text:p>${trecho.titulo}</text:p>
                           </table:table-cell>
-                          <table:table-cell table:style-name="CenterCell" office:value-type="string">
-                            <text:p>${trecho.texto}</text:p>
-                          </table:table-cell>
-                        </table:table-row>
-                        <table:table-row>
-                          <table:table-cell office:value-type="string"><text:p>[/#list]</text:p></table:table-cell>
-                        </table:table-row>
-                        <table:table-row>
-                          <table:table-cell table:style-name="HintCell" office:value-type="string">
-                            <text:p>3. Lista paginada ('listaPaginas') — seção dedicada:</text:p>
-                          </table:table-cell>
-                          <table:table-cell office:value-type="string"><text:p/></table:table-cell>
-                          <table:table-cell office:value-type="string"><text:p/></table:table-cell>
-                        </table:table-row>
-                        <table:table-row>
                           <table:table-cell office:value-type="string">
-                            <text:p>[#list listaPaginas as pagina]</text:p>
-                          </table:table-cell>
-                        </table:table-row>
-                        <table:table-row>
-                          <table:table-cell table:style-name="CenterCell" office:value-type="string">
-                            <text:p>${@pagina.logo}</text:p>
-                          </table:table-cell>
-                          <table:table-cell table:style-name="CenterTitleCell" office:value-type="string">
-                            <text:p>${pagina.titulo}</text:p>
-                          </table:table-cell>
-                          <table:table-cell table:style-name="CenterCell" office:value-type="string">
-                            <text:p>${pagina.texto}</text:p>
+                            <text:p>${trecho.texto}</text:p>
                           </table:table-cell>
                         </table:table-row>
                         <table:table-row>
@@ -629,19 +571,6 @@ public class TemplateSampleGeneratorAdapter implements TemplateSampleGeneratorOu
         zos.putNextEntry(new ZipEntry(name));
         zos.write(xml.getBytes(StandardCharsets.UTF_8));
         zos.closeEntry();
-    }
-
-    private void addEmbeddedLogo(XSSFWorkbook workbook, Sheet sheet) {
-        byte[] logoBytes = SampleLogoAsset.pngBytes();
-        int pictureIdx = workbook.addPicture(logoBytes, Workbook.PICTURE_TYPE_PNG);
-        CreationHelper helper = workbook.getCreationHelper();
-        Drawing<?> drawing = sheet.createDrawingPatriarch();
-        ClientAnchor anchor = helper.createClientAnchor();
-        anchor.setCol1(0);
-        anchor.setRow1(0);
-        anchor.setCol2(1);
-        anchor.setRow2(1);
-        drawing.createPicture(anchor, pictureIdx);
     }
 
     private void addComment(XSSFWorkbook workbook, Sheet sheet, Cell cell, String text) {

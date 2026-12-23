@@ -23,7 +23,7 @@ public record GenerateDocumentRequest(
         String code,
 
         @Schema(description = "Formato desejado de saída: DOCX, ODT, XLSX, ODS, PDF, PDFA (PDF/A-2b), "
-                + "HTML, XML, JSON, CSV ou TXT. PDF e PDFA são suportados para templates DOCX, ODT, XLSX, "
+                + "HTML, XML, CSV ou TXT. PDF e PDFA são suportados para templates DOCX, ODT, XLSX, "
                 + "ODS e HTML. Se omitido, usa o formato nativo.",
                 example = "PDFA")
         OutputFormat outputFormat,
@@ -44,12 +44,12 @@ public record GenerateDocumentRequest(
                 defaultValue = "false")
         Boolean pdfUa,
 
-        @Schema(description = "Codificação de saída para formatos textuais (CSV, TXT, HTML, XML, JSON): "
+        @Schema(description = "Codificação de saída para formatos textuais (CSV, TXT, HTML, XML): "
                 + "UTF_8, UTF_8_BOM (ideal para Excel abrir CSV com acentos), ISO_8859_1 ou WINDOWS_1252.",
                 example = "UTF_8_BOM")
         TextEncoding charset,
 
-        @Schema(description = "Quebra de linha para formatos textuais (CSV, TXT, XML, JSON, HTML): LF ou CRLF "
+        @Schema(description = "Quebra de linha para formatos textuais (CSV, TXT, XML, HTML): LF ou CRLF "
                 + "(recomendado para arquivos posicionais CNAB/SPED e sistemas legados Windows).",
                 example = "CRLF")
         LineEnding lineEnding,

@@ -33,7 +33,7 @@ public class TemplateExampleController {
     @GetMapping
     @Operation(summary = "Listar guias e exemplos de templates para todos os formatos suportados",
             description = "Retorna instruções de sintaxe, conteúdo de exemplo, dados de amostra e link de download "
-                    + "de arquivos de modelo para DOCX, ODT, XLSX, ODS, HTML, XML, JSON, CSV e TXT.")
+                    + "de arquivos de modelo para DOCX, ODT, XLSX, ODS, HTML, XML, CSV e TXT.")
     public ResponseEntity<List<TemplateExampleGuideResponse>> findAll() {
         List<TemplateExampleGuideResponse> response = getTemplateExamplesUseCase.findAll().stream()
                 .map(mapper::toExampleGuideResponse)
@@ -50,7 +50,7 @@ public class TemplateExampleController {
     @GetMapping("/{type}/download")
     @Operation(summary = "Baixar arquivo de template de exemplo funcional",
             description = "Retorna em streaming binário um arquivo de template pronto (.docx, .odt, .xlsx, .ods, "
-                    + ".html, .xml, .json, .csv ou .txt) para referência ou upload direto em POST /api/v1/templates.")
+                    + ".html, .xml, .csv ou .txt) para referência ou upload direto em POST /api/v1/templates.")
     public ResponseEntity<Resource> download(@PathVariable TemplateType type) {
         TemplateExampleFile example = getTemplateExamplesUseCase.downloadByType(type);
 

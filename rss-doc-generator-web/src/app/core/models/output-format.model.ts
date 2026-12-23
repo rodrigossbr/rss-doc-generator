@@ -1,2 +1,2 @@
 export type OutputFormat =
-  'DOCX' | 'ODT' | 'XLSX' | 'ODS' | 'PDF' | 'PDFA' | 'HTML' | 'XML' | 'JSON' | 'CSV' | 'TXT';
+  'DOCX' | 'ODT' | 'XLSX' | 'ODS' | 'PDF' | 'PDFA' | 'HTML' | 'XML' | 'CSV' | 'TXT';

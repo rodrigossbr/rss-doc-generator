@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import {
   DownloadedFileResult,
   PagedModel,
+  RetentionPolicyResponse,
   SupportedDocumentType,
   TemplateExamplePayload,
   TemplateResponse,
@@ -82,6 +83,15 @@ describe('GeneratorPageComponent', () => {
     data: { cliente: 'João' },
   };
 
+  const mockRetentionPolicy: RetentionPolicyResponse = {
+    generatedDocumentsDays: 30,
+    generatedDocumentsAutoCleanupEnabled: true,
+    auditLogsDays: 90,
+    auditLogsAutoCleanupEnabled: true,
+    cleanupCron: '0 0 3 * * *',
+    batchSize: 500,
+  };
+
   interface SetupOptions {
     templates?: TemplateResponse[];
     supportedTypes?: SupportedDocumentType[];
@@ -90,6 +100,7 @@ describe('GeneratorPageComponent', () => {
     exampleError?: Error;
     exampleResponse?: Subject<TemplateExamplePayload>;
     supportedTypesError?: Error;
+    retentionPolicyError?: Error;
   }
 
   const flushMicrotasks = async (): Promise<void> => {
@@ -141,6 +152,9 @@ describe('GeneratorPageComponent', () => {
             getSupportedTypes: options.supportedTypesError
               ? vi.fn().mockReturnValue(throwError(() => options.supportedTypesError))
               : vi.fn().mockReturnValue(of(supportedTypes)),
+            getRetentionPolicy: options.retentionPolicyError
+              ? vi.fn().mockReturnValue(throwError(() => options.retentionPolicyError))
+              : vi.fn().mockReturnValue(of(mockRetentionPolicy)),
             generate: generateSpy,
           },
         },
@@ -184,6 +198,7 @@ describe('GeneratorPageComponent', () => {
     expect(text).toContain('bloco');
     expect(text).toContain('Lista / Repetível');
     expect(text).toContain('descricao');
+    expect(text).toContain('Sem gravação de cópia (modo leve)');
 
     // Click reload example button
     const buttons = fixture.debugElement.queryAll(By.directive(ActionButtonComponent));
@@ -229,6 +244,7 @@ describe('GeneratorPageComponent', () => {
     expect(text).toContain('Nenhuma variável detectada neste template.');
     expect(text).toContain('Codificação (charset)');
     expect(text).toContain('Quebra de linha');
+    expect(text).not.toContain('Imagem → Base64');
   });
 
   it('should compute fallback formats when supportedTypes is empty for PDF-capable and text-only templates', async () => {
@@ -362,6 +378,9 @@ describe('GeneratorPageComponent', () => {
     }));
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Acessibilidade PDF/UA');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'remoção automática após 30 dias',
+    );
 
     const formEl = fixture.debugElement.query(By.css('form'));
     formEl.triggerEventHandler('submit', new Event('submit'));
@@ -413,7 +432,8 @@ describe('GeneratorPageComponent', () => {
     }));
     fixture.detectChanges();
 
-    const generateBtn = fixture.debugElement.queryAll(By.directive(ActionButtonComponent))[3];
+    const buttonsForCsv = fixture.debugElement.queryAll(By.directive(ActionButtonComponent));
+    const generateBtn = buttonsForCsv[buttonsForCsv.length - 1];
     generateBtn.triggerEventHandler('clicked', undefined);
     await flushMicrotasks();
     await fixture.whenStable();
@@ -479,12 +499,14 @@ describe('GeneratorPageComponent', () => {
     // 1) supportedTypes error fallback + pending generate Subject
     const { fixture, generateSpy } = await setup({
       supportedTypesError: new Error('Falha tipos'),
+      retentionPolicyError: new Error('Falha retenção'),
     });
 
     const pending$ = new Subject<DownloadedFileResult>();
     generateSpy.mockReturnValueOnce(pending$.asObservable());
 
-    const generateBtn = fixture.debugElement.queryAll(By.directive(ActionButtonComponent))[3];
+    const buttonsForCsv = fixture.debugElement.queryAll(By.directive(ActionButtonComponent));
+    const generateBtn = buttonsForCsv[buttonsForCsv.length - 1];
     generateBtn.triggerEventHandler('clicked', undefined);
     fixture.detectChanges();
 
@@ -514,7 +536,10 @@ describe('GeneratorPageComponent', () => {
       ],
     });
 
-    const genBtn2 = emptyFmtFixture.debugElement.queryAll(By.directive(ActionButtonComponent))[3];
+    const emptyFmtButtons = emptyFmtFixture.debugElement.queryAll(
+      By.directive(ActionButtonComponent),
+    );
+    const genBtn2 = emptyFmtButtons[emptyFmtButtons.length - 1];
     genBtn2.triggerEventHandler('clicked', undefined);
     await flushMicrotasks();
     await emptyFmtFixture.whenStable();

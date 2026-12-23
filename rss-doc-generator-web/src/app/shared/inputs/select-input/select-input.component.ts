@@ -13,7 +13,7 @@ import { SignalErrorStateMatcher } from '../models/signal-error-state-matcher';
 })
 export class SelectInputComponent<T = string | null> implements FormValueControl<T> {
   // Contrato FormValueControl / FormUiControl
-  public readonly value = model.required<T>();
+  public readonly value = model<T>(undefined as T);
   public readonly disabled = input<boolean>(false);
   public readonly required = input<boolean>(false);
   public readonly invalid = input<boolean>(false);

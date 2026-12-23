@@ -11,7 +11,8 @@ describe('App', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('rss-doc-generator:theme');
-    document.documentElement.classList.remove('dark-theme');
+    document.documentElement.classList.remove('dark-theme', 'light-theme');
+    document.documentElement.style.colorScheme = '';
     breakpoint$ = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
 
     await TestBed.configureTestingModule({
@@ -41,10 +42,14 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('RSS Doc Generator');
+    expect(compiled.textContent).toContain('Início');
     expect(compiled.textContent).toContain('Templates');
     expect(compiled.textContent).toContain('Gerar Documento');
     expect(compiled.textContent).toContain('Histórico');
     expect(compiled.textContent).toContain('Exemplos & Sintaxe');
+    expect(compiled.textContent).toContain('Todos os direitos reservados.');
+    expect(compiled.textContent).toContain('Rodrigo S. Santos');
+    expect(compiled.textContent).toContain('Licença MIT');
 
     breakpoint$.next({ matches: true, breakpoints: {} });
     fixture.detectChanges();
@@ -61,25 +66,28 @@ describe('App', () => {
     await fixture.whenStable();
   });
 
-  it('should toggle between light and dark themes via toolbar button', async () => {
+  it('should default to dark theme and toggle between dark and light via toolbar button', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const themeBtn = fixture.debugElement.query(By.directive(IconButtonComponent));
     expect(themeBtn).toBeTruthy();
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
+    expect(document.documentElement.classList.contains('light-theme')).toBe(false);
+
+    themeBtn.triggerEventHandler('clicked', new MouseEvent('click'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
     expect(document.documentElement.classList.contains('dark-theme')).toBe(false);
+    expect(document.documentElement.classList.contains('light-theme')).toBe(true);
 
     themeBtn.triggerEventHandler('clicked', new MouseEvent('click'));
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
-
-    themeBtn.triggerEventHandler('clicked', new MouseEvent('click'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(document.documentElement.classList.contains('dark-theme')).toBe(false);
+    expect(document.documentElement.classList.contains('light-theme')).toBe(false);
   });
 });

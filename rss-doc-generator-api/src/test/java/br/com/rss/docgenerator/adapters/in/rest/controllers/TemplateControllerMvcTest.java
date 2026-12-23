@@ -95,9 +95,9 @@ class TemplateControllerMvcTest {
                 .id("tpl-100")
                 .code("oficio-padrao")
                 .name("Ofício Padrão")
-                .type(TemplateType.JSON)
-                .originalFileName("oficio.json")
-                .contentType("application/json")
+                .type(TemplateType.XML)
+                .originalFileName("oficio.xml")
+                .contentType("application/xml")
                 .size(24)
                 .variables(List.of(new TemplateVariable(
                         "itens", VariableKind.LIST, true,
@@ -108,7 +108,7 @@ class TemplateControllerMvcTest {
         when(updateTemplateUseCase.execute(any())).thenReturn(saved.toBuilder().variables(null).build());
 
         MockMultipartFile file = new MockMultipartFile(
-                "file", "oficio.json", "application/json", "{\"a\":1}".getBytes(StandardCharsets.UTF_8));
+                "file", "oficio.xml", "application/xml", "<doc/>".getBytes(StandardCharsets.UTF_8));
 
         mockMvc.perform(multipart("/api/v1/templates")
                         .file(file)
@@ -208,7 +208,7 @@ class TemplateControllerMvcTest {
                 .thenThrow(new TemplateAlreadyExistsException("Código duplicado."));
 
         MockMultipartFile file = new MockMultipartFile(
-                "file", "oficio.json", "application/json", "{\"a\":1}".getBytes(StandardCharsets.UTF_8));
+                "file", "oficio.xml", "application/xml", "<doc/>".getBytes(StandardCharsets.UTF_8));
 
         mockMvc.perform(multipart("/api/v1/templates")
                         .file(file)

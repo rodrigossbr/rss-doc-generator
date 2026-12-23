@@ -34,7 +34,8 @@ class OpenDocumentTemplateEngineAdapterTest {
         List<TemplateVariable> variables = adapter.extractVariables(TemplateType.ODT, sampleOdt);
         assertThat(variables).extracting(TemplateVariable::name)
                 .contains("logo", "titulo", "textoCentral", "numero", "orgao", "interessado",
-                        "itens", "lista", "listaPaginas");
+                        "itens", "lista")
+                .doesNotContain("listaPaginas", "PAGE_BREAK");
         assertThat(variables).filteredOn(v -> "logo".equals(v.name()))
                 .extracting(TemplateVariable::kind)
                 .containsExactly(VariableKind.IMAGE);
@@ -47,19 +48,30 @@ class OpenDocumentTemplateEngineAdapterTest {
         data.put("orgao", "Secretaria de Fazenda & Planejamento");
         data.put("interessado", "Diretoria <Geral>");
         data.put("itens", List.of(Map.of("descricao", "Licença Livre", "valor", "R$ 0,00")));
-        data.put("lista", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
-                "titulo", "Trecho 1", "texto", "Texto 1")));
-        data.put("listaPaginas", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
-                "titulo", "Página 1", "texto", "Texto Pag 1")));
+        data.put("lista", List.of(
+                Map.of("logo", SampleLogoAsset.PNG_DATA_URI, "titulo", "Trecho 1", "texto", "Texto 1"),
+                Map.of("logo", SampleLogoAsset.PNG_DATA_URI, "titulo", "Trecho 2", "texto", "Texto 2")));
 
         byte[] rendered = adapter.render(TemplateType.ODT, sampleOdt, data);
         assertAllXmlEntriesWellFormed(rendered);
 
-        String contentXml = extractContentXmlAndAssertMimetype(rendered, "application/vnd.oasis.opendocument.text");
+        Map<String, byte[]> renderedEntries = readAllZipEntriesAndAssertMimetype(
+                rendered, "application/vnd.oasis.opendocument.text");
+        String contentXml = new String(renderedEntries.get("content.xml"), StandardCharsets.UTF_8);
+        String manifestXml = new String(renderedEntries.get("META-INF/manifest.xml"), StandardCharsets.UTF_8);
+
         assertThat(contentXml).contains("Secretaria de Fazenda &amp; Planejamento");
         assertThat(contentXml).contains("Diretoria &lt;Geral&gt;");
         assertThat(contentXml).contains("Licença Livre");
-        assertThat(contentXml).contains("<office:binary-data>" + SampleLogoAsset.PNG_BASE64 + "</office:binary-data>");
+        assertThat(contentXml).contains("xlink:href=\"Pictures/rss_img_");
+        assertThat(contentXml).doesNotContain("<rss-img-marker");
+        assertThat(contentXml).contains("style:name=\"RssPageBreak\"");
+        assertThat(contentXml).contains("<text:p text:style-name=\"RssPageBreak\"/>");
+        assertThat(contentXml).doesNotContain("[[PAGE_BREAK]]");
+        assertThat(renderedEntries.keySet()).anyMatch(name -> name.startsWith("Pictures/rss_img_")
+                && name.endsWith(".png"));
+        assertThat(manifestXml).contains("manifest:full-path=\"Pictures/rss_img_");
+        assertThat(manifestXml).contains("manifest:media-type=\"image/png\"");
     }
 
     @Test
@@ -69,32 +81,45 @@ class OpenDocumentTemplateEngineAdapterTest {
 
         List<TemplateVariable> variables = adapter.extractVariables(TemplateType.ODS, sampleOds);
         assertThat(variables).extracting(TemplateVariable::name)
-                .contains("logo", "titulo", "textoCentral", "orgao", "exercicio", "itens", "lista", "listaPaginas");
+                .contains("logo", "titulo", "textoCentral", "orgao", "exercicio", "itens", "lista")
+                .doesNotContain("listaPaginas", "PAGE_BREAK");
+        assertThat(variables).filteredOn(v -> "logo".equals(v.name()))
+                .extracting(TemplateVariable::kind)
+                .containsExactly(VariableKind.IMAGE);
 
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("logo", SampleLogoAsset.PNG_DATA_URI);
+        data.put("logo", Map.of("base64", SampleLogoAsset.PNG_DATA_URI, "width", 64, "height", 64));
         data.put("titulo", "Balancete");
         data.put("textoCentral", "Resumo");
         data.put("orgao", "Secretaria de Educação");
         data.put("exercicio", "2026");
         data.put("itens", List.of(Map.of("rubrica", "Serviço A & B", "valor", "1500.00")));
-        data.put("lista", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
-                "titulo", "Trecho 1", "texto", "Texto 1")));
-        data.put("listaPaginas", List.of(Map.of("logo", SampleLogoAsset.PNG_DATA_URI,
-                "titulo", "Página 1", "texto", "Texto Pag 1")));
+        data.put("lista", List.of(
+                Map.of("logo", SampleLogoAsset.PNG_DATA_URI, "titulo", "Trecho 1", "texto", "Texto 1"),
+                Map.of("logo", SampleLogoAsset.PNG_DATA_URI, "titulo", "Trecho 2", "texto", "Texto 2")));
 
         byte[] rendered = adapter.render(TemplateType.ODS, sampleOds, data);
         assertAllXmlEntriesWellFormed(rendered);
 
-        String contentXml = extractContentXmlAndAssertMimetype(
+        Map<String, byte[]> renderedEntries = readAllZipEntriesAndAssertMimetype(
                 rendered, "application/vnd.oasis.opendocument.spreadsheet");
+        String contentXml = new String(renderedEntries.get("content.xml"), StandardCharsets.UTF_8);
+        String manifestXml = new String(renderedEntries.get("META-INF/manifest.xml"), StandardCharsets.UTF_8);
+
         assertThat(contentXml).contains("Secretaria de Educação");
         assertThat(contentXml).contains("Serviço A &amp; B");
-        assertThat(contentXml).contains("<office:binary-data>" + SampleLogoAsset.PNG_BASE64 + "</office:binary-data>");
+        assertThat(contentXml).contains("<draw:frame ");
+        assertThat(contentXml).contains("xlink:href=\"Pictures/rss_img_");
+        assertThat(contentXml).doesNotContain("<rss-img-marker");
+        assertThat(contentXml).doesNotContain("RssPageBreak");
+        assertThat(renderedEntries.keySet()).anyMatch(name -> name.startsWith("Pictures/rss_img_")
+                && name.endsWith(".png"));
+        assertThat(manifestXml).contains("manifest:full-path=\"Pictures/rss_img_");
     }
 
-    private String extractContentXmlAndAssertMimetype(byte[] zipBytes, String expectedMime) throws Exception {
-        String contentXml = null;
+    private Map<String, byte[]> readAllZipEntriesAndAssertMimetype(byte[] zipBytes, String expectedMime)
+            throws Exception {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
             ZipEntry firstEntry = zis.getNextEntry();
             assertThat(firstEntry).isNotNull();
@@ -104,13 +129,13 @@ class OpenDocumentTemplateEngineAdapterTest {
 
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                if ("content.xml".equals(entry.getName())) {
-                    contentXml = new String(zis.readAllBytes(), StandardCharsets.UTF_8);
+                if (!entry.isDirectory()) {
+                    entries.put(entry.getName(), zis.readAllBytes());
                 }
             }
         }
-        assertThat(contentXml).isNotNull();
-        return contentXml;
+        assertThat(entries).containsKey("content.xml");
+        return entries;
     }
 
     private void assertAllXmlEntriesWellFormed(byte[] zipBytes) throws Exception {

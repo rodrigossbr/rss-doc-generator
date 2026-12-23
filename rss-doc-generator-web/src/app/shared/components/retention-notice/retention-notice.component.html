@@ -1,0 +1,19 @@
+<aside
+  class="retention-notice"
+  [class.tone-info]="content().tone === 'info'"
+  [class.tone-warn]="content().tone === 'warn'"
+  [class.tone-neutral]="content().tone === 'neutral'"
+  role="note"
+>
+  <mat-icon class="notice-icon" aria-hidden="true">{{ content().icon }}</mat-icon>
+
+  <div class="notice-body">
+    <div class="notice-header">
+      <strong class="notice-title">{{ content().title }}</strong>
+      @if (content().meta; as metaText) {
+        <span class="notice-meta mono">{{ metaText }}</span>
+      }
+    </div>
+    <p class="notice-description">{{ content().description }}</p>
+  </div>
+</aside>

@@ -13,6 +13,10 @@ public record RetentionProperties(
         @Min(value = 0, message = "A propriedade 'app.retention.generated-documents-days' não pode ser negativa.")
         int generatedDocumentsDays,
 
+        @DefaultValue("90")
+        @Min(value = 0, message = "A propriedade 'app.retention.audit-logs-days' não pode ser negativa.")
+        int auditLogsDays,
+
         @DefaultValue("0 0 3 * * *")
         @NotBlank(message = "A propriedade 'app.retention.cleanup-cron' é obrigatória.")
         String cleanupCron,

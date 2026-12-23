@@ -33,7 +33,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.apache.poi.xwpf.usermodel.BreakType;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
@@ -44,6 +46,7 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
 
     private static final int MAX_INSPECTION_CACHE_SIZE = 256;
     private static final int MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+    private static final String PAGE_BREAK_MARKER = "[[PAGE_BREAK]]";
     private static final Pattern DATA_URI_IMAGE_PATTERN =
             Pattern.compile("^data:image/([a-zA-Z0-9.+-]+);base64,(.+)$", Pattern.DOTALL);
     private static final Pattern TABLE_LOOP_TAG_PATTERN =
@@ -82,6 +85,7 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
                             .render(preparedData);
                     ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
 
+                applyPageBreakMarkers(template.getXWPFDocument());
                 template.write(outputStream);
                 return outputStream.toByteArray();
             }
@@ -491,6 +495,32 @@ public class PoiTlWordTemplateEngineAdapter implements WordTemplateEngineOutputP
             }
         }
         return null;
+    }
+
+    private void applyPageBreakMarkers(XWPFDocument document) {
+        for (XWPFParagraph paragraph : document.getParagraphs()) {
+            String text = paragraph.getText();
+            if (text == null || !text.contains(PAGE_BREAK_MARKER)) {
+                continue;
+            }
+            while (!paragraph.getRuns().isEmpty()) {
+                paragraph.removeRun(0);
+            }
+            String trimmed = text.trim();
+            if (PAGE_BREAK_MARKER.equals(trimmed)) {
+                paragraph.createRun().addBreak(BreakType.PAGE);
+                continue;
+            }
+            String[] parts = text.split(Pattern.quote(PAGE_BREAK_MARKER), -1);
+            for (int i = 0; i < parts.length; i++) {
+                if (!parts[i].isEmpty()) {
+                    paragraph.createRun().setText(parts[i]);
+                }
+                if (i < parts.length - 1) {
+                    paragraph.createRun().addBreak(BreakType.PAGE);
+                }
+            }
+        }
     }
 
     private record TemplateInspection(

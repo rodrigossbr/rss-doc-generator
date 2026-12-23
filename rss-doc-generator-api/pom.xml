@@ -10,7 +10,7 @@
     </parent>
     <groupId>br.com.rss</groupId>
     <artifactId>rss-doc-generator-api</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>rss-doc-generator-api</name>
     <description>RSS Document Generator API</description>
     <url>https://github.com/rodrigossbr/rss-doc-generator</url>

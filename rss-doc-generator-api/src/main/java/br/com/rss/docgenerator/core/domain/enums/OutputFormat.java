@@ -13,7 +13,6 @@ public enum OutputFormat {
     PDFA("pdf", "application/pdf"),
     HTML("html", "text/html; charset=UTF-8"),
     XML("xml", "application/xml; charset=UTF-8"),
-    JSON("json", "application/json; charset=UTF-8"),
     CSV("csv", "text/csv; charset=UTF-8"),
     TXT("txt", "text/plain; charset=UTF-8");
 
@@ -30,7 +29,7 @@ public enum OutputFormat {
     }
 
     public boolean isTextBased() {
-        return this == HTML || this == XML || this == JSON || this == CSV || this == TXT;
+        return this == HTML || this == XML || this == CSV || this == TXT;
     }
 
     public String mediaTypeWithCharset(TextEncoding encoding) {

@@ -1,10 +1,11 @@
 <div align="center">
+  <img src="./public/img/logo-with-name.png" alt="RSS Doc Generator" width="220" />
   <h1>RSS Document Generator — Web</h1>
-  <p><strong>Interface web em Angular + Angular Material para gestão de templates, geração dinâmica de documentos, histórico e exemplos de sintaxe</strong></p>
+  <p><strong>Interface web em Angular + Angular Material para gestão de templates, geração dinâmica de documentos, histórico, logs de auditoria e exemplos de sintaxe</strong></p>
 
   <p><a href="./README.md">Read in English</a></p>
 
-  [![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=flat-square)](#)
+  [![Version](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-brightgreen?style=flat-square)](../CHANGELOG.md)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
   [![Angular Material](https://img.shields.io/badge/Angular%20Material-22.3.3%20(M3)-3F51B5?style=flat-square&logo=angular)](https://material.angular.dev/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
@@ -13,9 +14,6 @@
 </div>
 
 ---
-
-> [!WARNING]
-> **Projeto em desenvolvimento ativo (WIP):** esta interface web ainda está em fase de desenvolvimento e validação. Embora possua testes unitários, ainda não foi testada de ponta a ponta integrada à API em ambiente real/produção e pode sofrer alterações sem aviso prévio.
 
 Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints REST do [`rss-doc-generator-api`](../rss-doc-generator-api/README.pt-br.md).
 
@@ -39,25 +37,29 @@ Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints R
 
 ## Funcionalidades
 
-- **Tema Claro / Escuro (Material Design 3)**:
-  - Alternância instantânea pela barra superior usando 100% da paleta oficial do Angular Material M3 (`--mat-sys-*`), persistida no `localStorage` e sincronizada entre abas com `@rssbr/state-store`.
+- **Tema Escuro (padrão) / Claro (Material Design 3)**:
+  - Inicia no tema escuro por padrão com alternância instantânea pela barra superior usando 100% da paleta oficial do Angular Material M3 (`--mat-sys-*`), persistida no `localStorage` e sincronizada entre abas com `@rssbr/state-store`.
+- **Início (`/home`)**:
+  - Visão geral da plataforma com logo oficial, resumo do fluxo em 3 passos, matriz visual dos 8 formatos suportados (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `CSV`, `TXT`) e atalhos rápidos para cada módulo.
 - **Templates (`/templates`)**:
-  - Listagem paginada com filtro por tipo (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`) e busca textual.
+  - Listagem paginada com filtro por tipo (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `CSV`, `TXT`) e busca textual.
   - Upload de novo template e edição de metadados/substituição de arquivo via diálogo Material.
   - Exibição automática das variáveis extraídas pela API (texto, imagem, lista/tabela, bloco condicional).
   - Download do arquivo original, atalho direto para geração e exclusão com confirmação.
 - **Gerar Documento (`/generate`)**:
   - Seleção do template (ou abertura direta por código via query param `?code=...`).
   - Seleção dinâmica do formato de saída suportado pelo template (ex.: `DOCX`/`ODT`/`XLSX`/`ODS`/`HTML` → nativo, `PDF` ou `PDF/A-2b`).
-  - Opções contextuais via Signal Forms: toggle de **acessibilidade PDF/UA (ISO 14289)** ao gerar `PDF`/`PDF/A`, e seletores de **codificação (`charset`)** e **quebra de linha (`LF`/`CRLF`)** para formatos textuais (`HTML`, `XML`, `JSON`, `CSV`, `TXT`).
+  - Opções contextuais via Signal Forms: toggle de **acessibilidade PDF/UA (ISO 14289)** ao gerar `PDF`/`PDF/A`, e seletores de **codificação (`charset`)** e **quebra de linha (`LF`/`CRLF`)** para formatos textuais (`HTML`, `XML`, `CSV`, `TXT`).
   - Carregamento automático do JSON de exemplo (`/example-payload`), validação e formatação de JSON.
-  - Auxiliar integrado para converter imagens locais em Data URI Base64 direto para a área de transferência (para campos `{{@logo}}`).
-  - Opção **"Salvar cópia no histórico"** (`storeCopy`) e download em streaming respeitando `Content-Disposition`.
+  - Auxiliar integrado para converter imagens locais em Data URI Base64 direto para a área de transferência (exibido automaticamente para formatos com suporte a imagens: `DOCX`, `ODT`, `XLSX`, `ODS` e `HTML`).
+  - Opção **"Armazenar cópia no histórico"** (`storeCopy`) com aviso dinâmico exibindo a política ativa de remoção configurada na API e download em streaming respeitando `Content-Disposition`.
 - **Histórico (`/history`)**:
-  - Consulta paginada das cópias geradas e salvas no MongoDB/GridFS com filtro por código do template.
+  - Consulta paginada das cópias geradas e salvas no MongoDB/GridFS com filtro por código do template e banner da política ativa de retenção/remoção.
   - Visualização do payload JSON usado na geração (auditoria), novo download em streaming e exclusão.
+- **Logs de Auditoria (`/logs`)**:
+  - Trilha paginada de eventos de templates (`TEMPLATE_CREATED`, `TEMPLATE_UPDATED`, `TEMPLATE_DELETED`) e gerações de documentos (`DOCUMENT_GENERATED` com ou sem `storeCopy`, e `DOCUMENT_GENERATION_FAILED`), com filtros por evento, status e código do template, banner de retenção dos logs e cópia rápida do `requestId`.
 - **Exemplos & Sintaxe (`/examples`)**:
-  - Guia interativo em abas para os 9 tipos de template suportados (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `JSON`, `CSV`, `TXT`), exibindo regras de sintaxe, conteúdo de exemplo, payload JSON pronto para cópia e download direto do arquivo de exemplo.
+  - Guia interativo em abas para os 8 tipos de template suportados (`DOCX`, `ODT`, `XLSX`, `ODS`, `HTML`, `XML`, `CSV`, `TXT`), exibindo regras de sintaxe, conteúdo de exemplo, payload JSON pronto para cópia e download direto do arquivo de exemplo.
 
 ---
 
@@ -148,6 +150,7 @@ src/
     │   ├── models/                    # 1 arquivo por interface/tipo + index.ts
     │   ├── services/
     │   │   ├── index.ts
+    │   │   ├── audit-log-api/         # AuditLogApiService + spec
     │   │   ├── document-api/          # DocumentApiService + spec
     │   │   ├── template-api/          # TemplateApiService + spec
     │   │   ├── template-example-api/  # TemplateExampleApiService + spec
@@ -174,8 +177,11 @@ src/
     │   └── components/
     │       ├── confirm-dialog/        # Diálogo Material de confirmação + spec
     │       ├── empty-state/           # Estado vazio reutilizável com slot de ação + spec
+    │       ├── retention-notice/      # Aviso dinâmico da política de retenção e remoção + spec
     │       └── type-badge/            # Badge colorido por formato de documento + spec
     ├── features/
+    │   ├── home/
+    │   │   └── home-page/             # Visão geral da plataforma, fluxo, formatos suportados e atalhos + spec
     │   ├── templates/
     │   │   ├── templates-page/        # Listagem, filtros, variáveis e ações + spec
     │   │   └── template-dialog/       # Modal de upload/edição de template + spec
@@ -184,6 +190,8 @@ src/
     │   ├── history/
     │   │   ├── history-page/          # Histórico paginado de documentos + spec
     │   │   └── audit-data-dialog/     # Modal de auditoria (inputData) + spec
+    │   ├── audit-logs/
+    │   │   └── audit-logs-page/       # Logs de auditoria paginados com filtros e cópia de requestId + spec
     │   └── examples/
     │       └── examples-page/         # Guia interativo de sintaxe e download de exemplos + spec
     ├── app.ts / app.html / app.scss   # Shell responsivo (MatSidenav + MatToolbar + toggle de tema)

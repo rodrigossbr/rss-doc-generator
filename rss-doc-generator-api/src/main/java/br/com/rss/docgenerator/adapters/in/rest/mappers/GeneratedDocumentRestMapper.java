@@ -2,8 +2,10 @@ package br.com.rss.docgenerator.adapters.in.rest.mappers;
 
 import br.com.rss.docgenerator.adapters.in.rest.request.GenerateDocumentRequest;
 import br.com.rss.docgenerator.adapters.in.rest.response.GeneratedDocumentResponse;
+import br.com.rss.docgenerator.adapters.in.rest.response.RetentionPolicyResponse;
 import br.com.rss.docgenerator.adapters.in.rest.response.SupportedDocumentTypeResponse;
 import br.com.rss.docgenerator.core.domain.GeneratedDocumentRecord;
+import br.com.rss.docgenerator.core.domain.RetentionPolicy;
 import br.com.rss.docgenerator.core.domain.SupportedDocumentType;
 import br.com.rss.docgenerator.core.ports.in.GenerateDocumentInputPort.GenerateDocumentCommand;
 import org.springframework.data.domain.Page;
@@ -54,6 +56,17 @@ public class GeneratedDocumentRestMapper {
                 domain.mediaType(),
                 domain.defaultOutputFormat(),
                 domain.supportedOutputFormats()
+        );
+    }
+
+    public RetentionPolicyResponse toRetentionPolicyResponse(RetentionPolicy domain) {
+        return new RetentionPolicyResponse(
+                domain.generatedDocumentsDays(),
+                domain.isGeneratedDocumentsAutoCleanupEnabled(),
+                domain.auditLogsDays(),
+                domain.isAuditLogsAutoCleanupEnabled(),
+                domain.cleanupCron(),
+                domain.batchSize()
         );
     }
 }

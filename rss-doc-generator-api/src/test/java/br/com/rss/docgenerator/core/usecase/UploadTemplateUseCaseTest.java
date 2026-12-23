@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
+import br.com.rss.docgenerator.core.domain.enums.AuditEventType;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.domain.enums.VariableKind;
 import br.com.rss.docgenerator.core.exception.InvalidTemplateFileException;
@@ -48,6 +49,9 @@ class UploadTemplateUseCaseTest {
     @Mock
     private TextTemplateEngineOutputPort textEnginePort;
 
+    @Mock
+    private AuditLogRecorder auditLogRecorder;
+
     private UploadTemplateUseCase useCase;
 
     @BeforeEach
@@ -58,7 +62,8 @@ class UploadTemplateUseCaseTest {
                 excelEnginePort,
                 openDocumentEnginePort,
                 textEnginePort,
-                new TemplateFileValidator());
+                new TemplateFileValidator(),
+                auditLogRecorder);
     }
 
     @Test
@@ -88,6 +93,7 @@ class UploadTemplateUseCaseTest {
         assertThat(saved.getType()).isEqualTo(TemplateType.DOCX);
         assertThat(saved.getVariables()).isEqualTo(extracted);
         verify(wordEnginePort).extractVariables(VALID_ZIP_BYTES);
+        verify(auditLogRecorder).recordTemplateEvent(AuditEventType.TEMPLATE_CREATED, saved);
     }
 
     @Test
@@ -142,7 +148,7 @@ class UploadTemplateUseCaseTest {
                 .isInstanceOf(InvalidTemplateFileException.class)
                 .hasMessageContaining(".docx")
                 .hasMessageContaining(".odt")
-                .hasMessageContaining(".json");
+                .hasMessageContaining(".xml");
     }
 
     @Test

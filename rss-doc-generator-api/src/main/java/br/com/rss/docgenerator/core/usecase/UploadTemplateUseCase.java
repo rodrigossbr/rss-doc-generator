@@ -2,6 +2,7 @@ package br.com.rss.docgenerator.core.usecase;
 
 import br.com.rss.docgenerator.core.domain.DocumentTemplate;
 import br.com.rss.docgenerator.core.domain.TemplateVariable;
+import br.com.rss.docgenerator.core.domain.enums.AuditEventType;
 import br.com.rss.docgenerator.core.domain.enums.TemplateType;
 import br.com.rss.docgenerator.core.exception.TemplateAlreadyExistsException;
 import br.com.rss.docgenerator.core.ports.in.UploadTemplateInputPort;
@@ -28,6 +29,7 @@ public class UploadTemplateUseCase implements UploadTemplateInputPort {
     private final OpenDocumentTemplateEngineOutputPort openDocumentEnginePort;
     private final TextTemplateEngineOutputPort textEnginePort;
     private final Validator<TemplateFileValidationContext> templateFileValidator;
+    private final AuditLogRecorder auditLogRecorder;
 
     @Override
     public DocumentTemplate execute(UploadTemplateCommand command) {
@@ -56,7 +58,9 @@ public class UploadTemplateUseCase implements UploadTemplateInputPort {
                 .variables(extractedVariables)
                 .build();
 
-        return persistencePort.save(template, command.content());
+        DocumentTemplate saved = persistencePort.save(template, command.content());
+        auditLogRecorder.recordTemplateEvent(AuditEventType.TEMPLATE_CREATED, saved);
+        return saved;
     }
 
     private TemplateType resolveTemplateType(String fileName) {
@@ -69,7 +73,7 @@ public class UploadTemplateUseCase implements UploadTemplateInputPort {
             case DOCX -> wordEnginePort.extractVariables(content);
             case XLSX -> excelEnginePort.extractVariables(content);
             case ODT, ODS -> openDocumentEnginePort.extractVariables(type, content);
-            case HTML, XML, JSON, CSV, TXT -> textEnginePort.extractVariables(type, content);
+            case HTML, XML, CSV, TXT -> textEnginePort.extractVariables(type, content);
         };
     }
 
