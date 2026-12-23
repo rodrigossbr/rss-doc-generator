@@ -1,10 +1,25 @@
 <div align="center">
   <img src="../rss-doc-generator-web/public/img/logo-with-name.png" alt="RSS Doc Generator" width="220" />
-  <h1>RSS Document Generator API (<code>rss-doc-generator-api</code>)</h1>
+  <h1>RSS Document Generator — API</h1>
+  <p><strong>API REST em Java + Spring Boot com Arquitetura Hexagonal para gestão de templates multi-formato, geração em streaming binário, conversão PDF/A e PDF/UA, histórico GridFS e logs de auditoria</strong></p>
+
   <p><a href="./README.md">Read in English</a></p>
 
   [![Version](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-brightgreen?style=flat-square)](../CHANGELOG.md)
+  [![Demo Online](https://img.shields.io/badge/Demo%20Online-GitHub%20Pages-005cbb?style=flat-square&logo=githubpages)](https://rodrigossbr.github.io/rss-doc-generator/)
+  [![Swagger API](https://img.shields.io/badge/Swagger%20API-Cloud%20Run-85EA2D?style=flat-square&logo=swagger&logoColor=black)](https://rss-doc-generator-api-906174670519.us-central1.run.app/swagger-ui.html)
+  [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
+  [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
+  [![MongoDB](https://img.shields.io/badge/MongoDB-8%20%2B%20GridFS-47A248?style=flat-square&logo=mongodb)](https://www.mongodb.com/)
+  [![Gotenberg](https://img.shields.io/badge/Gotenberg-8-2496ED?style=flat-square&logo=docker)](https://gotenberg.dev/)
+  [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](../LICENSE)
 </div>
+
+---
+
+> [!TIP]
+> **API & Demo Online:** explore a documentação OpenAPI interativa em **[Swagger UI (Google Cloud Run)](https://rss-doc-generator-api-906174670519.us-central1.run.app/swagger-ui.html)** ou utilize a interface web em **[rodrigossbr.github.io/rss-doc-generator](https://rodrigossbr.github.io/rss-doc-generator/)**.
+> *(Hospedada no Google Cloud Run com scale-to-zero; a primeira requisição após inatividade pode levar alguns segundos para aquecer.)*
 
 Microsserviço Java com Spring Boot para upload de templates **Word (`.docx`)**, **OpenDocument Text (`.odt`)**, **Excel (`.xlsx`)**, **OpenDocument Calc (`.ods`)**, **HTML (`.html`)**, **XML (`.xml`)**, **CSV (`.csv`)** e **TXT (`.txt`)** e geração síncrona de documentos em **DOCX**, **ODT**, **XLSX**, **ODS**, **PDF**, **PDF/A-2b (`PDFA`)** *(com opção `pdfUa` ISO 14289)*, **HTML**, **XML**, **CSV** e **TXT** *(com `charset` e `lineEnding` configuráveis)*, construído com Arquitetura Hexagonal (Ports & Adapters).
 

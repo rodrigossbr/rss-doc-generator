@@ -6,6 +6,8 @@
   <p><a href="./README.md">Read in English</a></p>
 
   [![Version](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-brightgreen?style=flat-square)](./CHANGELOG.md)
+  [![Demo Online](https://img.shields.io/badge/Demo%20Online-GitHub%20Pages-005cbb?style=flat-square&logo=githubpages)](https://rodrigossbr.github.io/rss-doc-generator/)
+  [![Swagger API](https://img.shields.io/badge/Swagger%20API-Cloud%20Run-85EA2D?style=flat-square&logo=swagger&logoColor=black)](https://rss-doc-generator-api-906174670519.us-central1.run.app/swagger-ui.html)
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
@@ -19,6 +21,10 @@
 ---
 
 O **RSS Document Generator** é um monorepo full-stack projetado para cadastro de templates corporativos com **extração automática de variáveis**, geração dinâmica em **streaming binário**, suporte a **imagens em Base64** (convertidas para formato nativo em `DOCX`, `ODT`, `XLSX`, `ODS` e `HTML`) e **quebra de página com `[[PAGE_BREAK]]`** (`DOCX`, `ODT`, `HTML`), **histórico opcional auditável** no MongoDB GridFS e **interface web moderna** em Angular 22 + Angular Material (Material Design 3 com tema escuro padrão / claro persistido via `@rssbr/state-store`).
+
+> [!TIP]
+> **Demo Online:** teste a aplicação em **[rodrigossbr.github.io/rss-doc-generator](https://rodrigossbr.github.io/rss-doc-generator/)** e explore os endpoints no **[Swagger UI (Google Cloud Run)](https://rss-doc-generator-api-906174670519.us-central1.run.app/swagger-ui.html)**.
+> *(A API da demo escala para zero quando ociosa, então a primeira requisição pode levar alguns segundos para acordar. Cópias salvas são removidas automaticamente após 1 dia e logs de auditoria após 7 dias.)*
 
 ---
 

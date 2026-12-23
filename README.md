@@ -6,6 +6,8 @@
   <p><a href="./README.pt-br.md">Leia em Português (PT-BR)</a></p>
 
   [![Version](https://img.shields.io/badge/Version-1.0.0-brightgreen?style=flat-square)](./CHANGELOG.md)
+  [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-005cbb?style=flat-square&logo=githubpages)](https://rodrigossbr.github.io/rss-doc-generator/)
+  [![Swagger API](https://img.shields.io/badge/Swagger%20API-Cloud%20Run-85EA2D?style=flat-square&logo=swagger&logoColor=black)](https://rss-doc-generator-api-906174670519.us-central1.run.app/swagger-ui.html)
   [![Java](https://img.shields.io/badge/Java-26-orange?style=flat-square&logo=openjdk)](https://openjdk.org/)
   [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.4-brightgreen?style=flat-square&logo=springboot)](https://spring.io/projects/spring-boot)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
@@ -19,6 +21,10 @@
 ---
 
 **RSS Document Generator** is a full-stack monorepo designed for managing enterprise document templates with **automatic variable extraction**, dynamic **binary streaming** generation, **Base64 image embedding** (converted natively for `DOCX`, `ODT`, `XLSX`, `ODS`, and `HTML`) and **`[[PAGE_BREAK]]` page breaks** (`DOCX`, `ODT`, `HTML`), optional **auditable history** stored in MongoDB GridFS, and a **modern web interface** built with Angular 22 + Angular Material (Material Design 3 with dark/light theme persisted via `@rssbr/state-store`).
+
+> [!TIP]
+> **Live Demo:** try the web interface at **[rodrigossbr.github.io/rss-doc-generator](https://rodrigossbr.github.io/rss-doc-generator/)** and inspect the interactive REST API at **[Swagger UI (Google Cloud Run)](https://rss-doc-generator-api-906174670519.us-central1.run.app/swagger-ui.html)**.
+> *(The demo backend scales to zero when idle, so the very first request may take a few seconds to wake up. Stored copies are cleaned up automatically after 1 day and audit logs after 7 days.)*
 
 ---
 

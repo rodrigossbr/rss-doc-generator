@@ -6,6 +6,7 @@
   <p><a href="./README.md">Read in English</a></p>
 
   [![Version](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-brightgreen?style=flat-square)](../CHANGELOG.md)
+  [![Demo Online](https://img.shields.io/badge/Demo%20Online-GitHub%20Pages-005cbb?style=flat-square&logo=githubpages)](https://rodrigossbr.github.io/rss-doc-generator/)
   [![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?style=flat-square&logo=angular)](https://angular.dev/)
   [![Angular Material](https://img.shields.io/badge/Angular%20Material-22.3.3%20(M3)-3F51B5?style=flat-square&logo=angular)](https://material.angular.dev/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
@@ -16,6 +17,9 @@
 ---
 
 Frontend oficial do **RSS Document Generator**, integrado a todos os endpoints REST do [`rss-doc-generator-api`](../rss-doc-generator-api/README.pt-br.md).
+
+> [!TIP]
+> **Demo Online:** acesse a interface publicada em **[rodrigossbr.github.io/rss-doc-generator](https://rodrigossbr.github.io/rss-doc-generator/)** (conectada à API demo no Google Cloud Run; a primeira requisição após inatividade pode levar alguns segundos para acordar).
 
 ---
 
