@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
 # Provisionamento 1-click da API + Gotenberg Sidecar (rss-doc-generator-api) no Google Cloud Run
 # Execute na raiz do repositório clonado no Google Cloud Shell.
@@ -63,9 +64,12 @@ for _ in $(seq 1 12); do
 done
 
 for ROLE in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser roles/cloudbuild.builds.editor; do
-  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
-    --member="serviceAccount:${SA_EMAIL}" \
-    --role="${ROLE}" --quiet >/dev/null
+  for ATTEMPT in 1 2 3 4 5 6; do
+    gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+      --member="serviceAccount:${SA_EMAIL}" \
+      --role="${ROLE}" --quiet >/dev/null 2>&1 && break
+    sleep 5
+  done
 done
 
 echo "5) Configurando Workload Identity Federation (OIDC GitHub Actions)..."
