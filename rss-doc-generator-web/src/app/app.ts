@@ -9,6 +9,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { I18nService } from '@core';
 import { ThemeStoreService } from '@core/services';
 import { environment } from '@env/environment';
 import { IconButtonComponent } from '@shared';
@@ -39,6 +40,7 @@ interface NavItem {
   styleUrl: './app.scss',
 })
 export class App {
+  protected readonly i18n = inject(I18nService);
   protected readonly isHandset = signal(false);
   protected readonly isDarkTheme = computed(() => this.themeStore.isDark());
   protected readonly envBadge = environment.production ? null : environment.name.toUpperCase();
@@ -47,14 +49,17 @@ export class App {
   protected readonly currentYear = new Date().getFullYear();
   protected readonly appVersion = appVersion;
 
-  protected readonly navItems: NavItem[] = [
-    { label: 'Início', route: '/home', icon: 'home' },
-    { label: 'Templates', route: '/templates', icon: 'description' },
-    { label: 'Gerar Documento', route: '/generate', icon: 'bolt' },
-    { label: 'Histórico', route: '/history', icon: 'history' },
-    { label: 'Logs de Auditoria', route: '/logs', icon: 'receipt_long' },
-    { label: 'Exemplos & Sintaxe', route: '/examples', icon: 'menu_book' },
-  ];
+  protected readonly navItems = computed<readonly NavItem[]>(() => {
+    const nav = this.i18n.t().shell.nav;
+    return [
+      { label: nav.home, route: '/home', icon: 'home' },
+      { label: nav.templates, route: '/templates', icon: 'description' },
+      { label: nav.generate, route: '/generate', icon: 'bolt' },
+      { label: nav.history, route: '/history', icon: 'history' },
+      { label: nav.logs, route: '/logs', icon: 'receipt_long' },
+      { label: nav.examples, route: '/examples', icon: 'menu_book' },
+    ];
+  });
 
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly themeStore = inject(ThemeStoreService);

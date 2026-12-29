@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
+import { I18nService } from '@core';
 import { GeneratedDocumentResponse, PagedModel, RetentionPolicyResponse } from '@core/models';
 import { DocumentApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
@@ -72,6 +73,7 @@ describe('HistoryPageComponent', () => {
       .overrideProvider(MatDialog, { useValue: { open: dialogOpenSpy } })
       .overrideProvider(MatSnackBar, { useValue: { open: snackBarOpenSpy } })
       .compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
   });
 
   afterEach(() => {

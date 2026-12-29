@@ -63,7 +63,7 @@ for _ in $(seq 1 12); do
   sleep 2
 done
 
-for ROLE in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser roles/cloudbuild.builds.editor; do
+for ROLE in roles/run.admin roles/artifactregistry.writer roles/iam.serviceAccountUser roles/cloudbuild.builds.editor roles/storage.admin roles/serviceusage.serviceUsageConsumer roles/logging.viewer; do
   for ATTEMPT in 1 2 3 4 5 6; do
     gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
       --member="serviceAccount:${SA_EMAIL}" \

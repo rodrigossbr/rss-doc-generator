@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
+import { I18nService } from '@core';
 import { ActionButtonComponent } from '@shared';
 import { vi } from 'vitest';
 import { HomePageComponent } from './home-page.component';
@@ -11,6 +12,7 @@ describe('HomePageComponent', () => {
       imports: [HomePageComponent],
       providers: [provideRouter([{ path: '**', children: [] }])],
     }).compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
   });
 
   it('should render overview, workflow steps, all 8 formats, and navigate via CTA buttons', () => {

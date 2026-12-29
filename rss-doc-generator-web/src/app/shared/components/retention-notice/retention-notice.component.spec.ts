@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { I18nService } from '@core';
 import { RetentionPolicyResponse } from '@core/models';
 import { RetentionNoticeComponent, RetentionNoticeScope } from './retention-notice.component';
 
@@ -11,6 +12,7 @@ describe('RetentionNoticeComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RetentionNoticeComponent],
     }).compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
 
     const fixture = TestBed.createComponent(RetentionNoticeComponent);
     fixture.componentRef.setInput('scope', scope);

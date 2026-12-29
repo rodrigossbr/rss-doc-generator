@@ -1,10 +1,8 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>Exemplos &amp; Sintaxe de Templates</h1>
-      <p>
-        Consulte a sintaxe aceita em cada formato e baixe arquivos prontos para testar o upload.
-      </p>
+      <h1>{{ t().examples.title }}</h1>
+      <p>{{ t().examples.subtitle }}</p>
     </div>
   </header>
 
@@ -16,11 +14,11 @@
     @if (!examplesResource.isLoading() && examples().length === 0) {
       <app-empty-state
         icon="menu_book"
-        title="Não foi possível carregar os exemplos"
-        description="Verifique se a API está acessível e tente novamente."
+        [title]="t().examples.emptyTitle"
+        [description]="t().examples.emptyDesc"
       >
         <app-action-button
-          text="Tentar novamente"
+          [text]="t().examples.retryBtn"
           icon="refresh"
           appearance="outlined"
           color="neutral"
@@ -36,20 +34,22 @@
                 <div>
                   <div class="guide-title">
                     <app-type-badge [type]="guide.type" />
-                    <span class="engine-chip">Motor: {{ guide.engine }}</span>
+                    <span class="engine-chip"
+                      >{{ t().examples.enginePrefix }}{{ guide.engine }}</span
+                    >
                   </div>
                   <p class="guide-summary">{{ guide.summary }}</p>
                 </div>
                 <app-action-button
-                  [text]="'Baixar ' + guide.fileName"
+                  [text]="t().examples.downloadBtnPrefix + guide.fileName"
                   icon="download"
                   color="primary"
-                  tooltip="Baixar arquivo de exemplo pronto para upload"
+                  [tooltip]="t().examples.downloadTooltip"
                   (clicked)="downloadSample(guide)"
                 />
               </div>
 
-              <h3>Regras de sintaxe</h3>
+              <h3>{{ t().examples.syntaxRulesHeading }}</h3>
               <div class="rules-grid">
                 @for (rule of guide.syntaxRules; track rule.syntax) {
                   <div class="rule-item">
@@ -63,14 +63,14 @@
                 @if (guide.sampleContent) {
                   <div class="code-panel">
                     <div class="panel-head">
-                      <h4>Conteúdo do template ({{ guide.fileName }})</h4>
+                      <h4>{{ t().examples.templateContentPrefix }} ({{ guide.fileName }})</h4>
                       <app-action-button
-                        text="Copiar"
+                        [text]="t().common.copy"
                         icon="content_copy"
                         appearance="text"
                         color="primary"
-                        tooltip="Copiar conteúdo do template"
-                        (clicked)="copyText(guide.sampleContent, 'Template copiado!')"
+                        [tooltip]="t().examples.copyTemplateTooltip"
+                        (clicked)="copyText(guide.sampleContent, t().examples.templateCopiedToast)"
                       />
                     </div>
                     <pre class="code-block mono">{{ guide.sampleContent }}</pre>
@@ -79,13 +79,13 @@
 
                 <div class="code-panel">
                   <div class="panel-head">
-                    <h4>JSON de exemplo (<code>data</code>)</h4>
+                    <h4>{{ t().examples.sampleJsonHeading }} (<code>data</code>)</h4>
                     <app-action-button
-                      text="Copiar JSON"
+                      [text]="t().examples.copyJsonBtn"
                       icon="content_copy"
                       appearance="text"
                       color="primary"
-                      tooltip="Copiar JSON de exemplo"
+                      [tooltip]="t().examples.copyJsonTooltip"
                       (clicked)="copyJson(guide.sampleData)"
                     />
                   </div>

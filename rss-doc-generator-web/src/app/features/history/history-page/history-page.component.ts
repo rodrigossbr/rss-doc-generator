@@ -9,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
+import { I18nService } from '@core';
 import { GeneratedDocumentResponse } from '@core/models';
 import { DocumentApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -45,6 +46,9 @@ import { AuditDataDialogComponent } from '../audit-data-dialog/audit-data-dialog
   styleUrl: './history-page.component.scss',
 })
 export class HistoryPageComponent {
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
+
   protected readonly displayedColumns = [
     'fileName',
     'template',
@@ -91,11 +95,10 @@ export class HistoryPageComponent {
     effect(() => {
       const err: unknown = this.historyResource.error();
       if (err) {
-        void ErrorUtil.extractErrorMessage(err, 'Erro ao carregar histórico de documentos.').then(
-          (msg) => {
-            this.snackBar.open(msg, 'Fechar', { duration: 5000 });
-          },
-        );
+        const dict = this.t();
+        void ErrorUtil.extractErrorMessage(err, dict.history.loadError).then((msg) => {
+          this.snackBar.open(msg, dict.common.close, { duration: 5000 });
+        });
       }
     });
   }
@@ -123,19 +126,21 @@ export class HistoryPageComponent {
       const file = await firstValueFrom(this.documentApi.downloadStored(doc.id, doc.fileName));
       FileDownloadUtil.triggerBrowserDownload(file.blob, file.fileName);
     } catch (err) {
-      const msg = await ErrorUtil.extractErrorMessage(err, 'Erro ao baixar documento armazenado.');
-      this.snackBar.open(msg, 'Fechar', { duration: 5000 });
+      const dict = this.t();
+      const msg = await ErrorUtil.extractErrorMessage(err, dict.history.downloadError);
+      this.snackBar.open(msg, dict.common.close, { duration: 5000 });
     }
   }
 
   protected async remove(doc: GeneratedDocumentResponse): Promise<void> {
+    const dict = this.t();
     const dialogRef = this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
       ConfirmDialogComponent,
       {
         data: {
-          title: 'Excluir cópia armazenada',
-          message: `Tem certeza que deseja excluir permanentemente "${doc.fileName}"? O arquivo no GridFS e o JSON de entrada serão removidos, mantendo o registro leve nos Logs de Auditoria.`,
-          confirmLabel: 'Excluir',
+          title: dict.history.deleteDialogTitle,
+          message: `${dict.history.deleteDialogBefore}${doc.fileName}${dict.history.deleteDialogAfter}`,
+          confirmLabel: dict.common.delete,
           confirmColor: 'warn',
         },
       },
@@ -147,11 +152,12 @@ export class HistoryPageComponent {
     }
     try {
       await firstValueFrom(this.documentApi.deleteStored(doc.id));
-      this.snackBar.open('Cópia removida com sucesso.', 'OK', { duration: 3000 });
+      this.snackBar.open(this.t().history.deletedToast, 'OK', { duration: 3000 });
       this.historyResource.reload();
     } catch (err) {
-      const msg = await ErrorUtil.extractErrorMessage(err, 'Erro ao remover cópia.');
-      this.snackBar.open(msg, 'Fechar', { duration: 5000 });
+      const current = this.t();
+      const msg = await ErrorUtil.extractErrorMessage(err, current.history.deleteError);
+      this.snackBar.open(msg, current.common.close, { duration: 5000 });
     }
   }
 

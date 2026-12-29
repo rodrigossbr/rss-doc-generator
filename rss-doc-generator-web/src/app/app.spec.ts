@@ -2,6 +2,7 @@ import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { I18nService } from '@core';
 import { IconButtonComponent } from '@shared';
 import { BehaviorSubject } from 'rxjs';
 import { version as appVersion } from '../../package.json';
@@ -12,6 +13,7 @@ describe('App', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('rss-doc-generator:theme');
+    localStorage.removeItem('rss-doc-generator:lang');
     document.documentElement.classList.remove('dark-theme', 'light-theme');
     document.documentElement.style.colorScheme = '';
     breakpoint$ = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
@@ -28,6 +30,7 @@ describe('App', () => {
         },
       ],
     }).compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
   });
 
   it('should create the app shell', () => {
@@ -91,5 +94,29 @@ describe('App', () => {
 
     expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
     expect(document.documentElement.classList.contains('light-theme')).toBe(false);
+  });
+
+  it('should toggle language between PT and EN via toolbar pill', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const langBtn = compiled.querySelector<HTMLButtonElement>('.lang-btn');
+    expect(langBtn).toBeTruthy();
+    expect(compiled.textContent).toContain('Início');
+
+    langBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(compiled.textContent).toContain('Home');
+    expect(compiled.textContent).toContain('Generate Document');
+
+    langBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(compiled.textContent).toContain('Início');
   });
 });

@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Observable, firstValueFrom } from 'rxjs';
+import { I18nService } from '@core';
 import { SupportedDocumentType, TemplateResponse } from '@core/models';
 import { TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -37,6 +38,7 @@ interface TemplateFormModel {
   styleUrl: './template-dialog.component.scss',
 })
 export class TemplateDialogComponent {
+  protected readonly i18n = inject(I18nService);
   protected readonly dialogRef = inject(MatDialogRef<TemplateDialogComponent>);
   protected readonly data = inject<TemplateDialogData>(MAT_DIALOG_DATA);
   protected readonly isEdit = Boolean(this.data.template);
@@ -49,13 +51,14 @@ export class TemplateDialogComponent {
   });
 
   protected readonly templateForm = form(this.templateModel, (schemaPath) => {
-    required(schemaPath.name, { message: 'O nome é obrigatório.' });
-    maxLength(schemaPath.name, 120, { message: 'Máximo de 120 caracteres.' });
-    maxLength(schemaPath.code, 80, { message: 'Máximo de 80 caracteres.' });
+    const d = this.i18n.t().templates.dialog;
+    required(schemaPath.name, { message: d.nameRequired });
+    maxLength(schemaPath.name, 120, { message: d.nameMax });
+    maxLength(schemaPath.code, 80, { message: d.codeMax });
     pattern(schemaPath.code, /^$|^[a-zA-Z0-9._-]+$/, {
-      message: 'Use apenas letras, números, ponto, hífen ou underscore.',
+      message: d.codePattern,
     });
-    maxLength(schemaPath.description, 500, { message: 'Máximo de 500 caracteres.' });
+    maxLength(schemaPath.description, 500, { message: d.descMax });
   });
 
   private readonly templateApi = inject(TemplateApiService);
@@ -109,8 +112,9 @@ export class TemplateDialogComponent {
         const result = await firstValueFrom(requestFactory(this.templateModel()));
         this.dialogRef.close(result);
       } catch (err) {
-        const message = await ErrorUtil.extractErrorMessage(err, 'Erro ao salvar template.');
-        this.snackBar.open(message, 'Fechar', { duration: 5000 });
+        const t = this.i18n.t();
+        const message = await ErrorUtil.extractErrorMessage(err, t.templates.dialog.saveError);
+        this.snackBar.open(message, t.common.close, { duration: 5000 });
       }
     });
   }

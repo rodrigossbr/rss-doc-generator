@@ -8,6 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { I18nService } from '@core';
 import { AuditEventType, AuditLogStatus } from '@core/models';
 import { AuditLogApiService, DocumentApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -60,20 +61,29 @@ export class AuditLogsPageComponent {
     'requestId',
   ];
 
-  protected readonly eventTypeOptions: SelectOption<AuditEventType | ''>[] = [
-    { value: '', label: 'Todos os eventos' },
-    { value: 'TEMPLATE_CREATED', label: 'Template criado' },
-    { value: 'TEMPLATE_UPDATED', label: 'Template atualizado' },
-    { value: 'TEMPLATE_DELETED', label: 'Template excluído' },
-    { value: 'DOCUMENT_GENERATED', label: 'Documento gerado' },
-    { value: 'DOCUMENT_GENERATION_FAILED', label: 'Falha na geração' },
-  ];
+  protected readonly i18n = inject(I18nService);
+  protected readonly t = this.i18n.t;
 
-  protected readonly statusOptions: SelectOption<AuditLogStatus | ''>[] = [
-    { value: '', label: 'Todos os status' },
-    { value: 'SUCCESS', label: 'Sucesso' },
-    { value: 'ERROR', label: 'Erro' },
-  ];
+  protected readonly eventTypeOptions = computed<SelectOption<AuditEventType | ''>[]>(() => {
+    const logs = this.t().auditLogs;
+    return [
+      { value: '', label: logs.allEvents },
+      { value: 'TEMPLATE_CREATED', label: logs.eventCreated },
+      { value: 'TEMPLATE_UPDATED', label: logs.eventUpdated },
+      { value: 'TEMPLATE_DELETED', label: logs.eventDeleted },
+      { value: 'DOCUMENT_GENERATED', label: logs.eventGenerated },
+      { value: 'DOCUMENT_GENERATION_FAILED', label: logs.eventFailed },
+    ];
+  });
+
+  protected readonly statusOptions = computed<SelectOption<AuditLogStatus | ''>[]>(() => {
+    const logs = this.t().auditLogs;
+    return [
+      { value: '', label: logs.allStatuses },
+      { value: 'SUCCESS', label: logs.statusSuccess },
+      { value: 'ERROR', label: logs.statusError },
+    ];
+  });
 
   protected readonly filterModel = signal<AuditLogsFilterModel>({
     eventType: '',
@@ -124,11 +134,10 @@ export class AuditLogsPageComponent {
     effect(() => {
       const err: unknown = this.logsResource.error();
       if (err) {
-        void ErrorUtil.extractErrorMessage(err, 'Erro ao carregar logs de auditoria.').then(
-          (msg) => {
-            this.snackBar.open(msg, 'Fechar', { duration: 5000 });
-          },
-        );
+        const dict = this.t();
+        void ErrorUtil.extractErrorMessage(err, dict.auditLogs.loadError).then((msg) => {
+          this.snackBar.open(msg, dict.common.close, { duration: 5000 });
+        });
       }
     });
   }
@@ -155,17 +164,18 @@ export class AuditLogsPageComponent {
   }
 
   protected eventLabel(eventType: AuditEventType): string {
+    const logs = this.t().auditLogs;
     switch (eventType) {
       case 'TEMPLATE_CREATED':
-        return 'Template criado';
+        return logs.eventCreated;
       case 'TEMPLATE_UPDATED':
-        return 'Template atualizado';
+        return logs.eventUpdated;
       case 'TEMPLATE_DELETED':
-        return 'Template excluído';
+        return logs.eventDeleted;
       case 'DOCUMENT_GENERATED':
-        return 'Documento gerado';
+        return logs.eventGenerated;
       case 'DOCUMENT_GENERATION_FAILED':
-        return 'Falha na geração';
+        return logs.eventFailed;
     }
   }
 
@@ -189,11 +199,12 @@ export class AuditLogsPageComponent {
   }
 
   protected async copyRequestId(requestId: string): Promise<void> {
+    const dict = this.t();
     try {
       await navigator.clipboard.writeText(requestId);
-      this.snackBar.open('Request ID copiado!', 'OK', { duration: 2500 });
+      this.snackBar.open(dict.auditLogs.requestIdCopiedToast, 'OK', { duration: 2500 });
     } catch {
-      this.snackBar.open('Não foi possível copiar o Request ID.', 'Fechar', { duration: 3000 });
+      this.snackBar.open(dict.auditLogs.requestIdCopyError, dict.common.close, { duration: 3000 });
     }
   }
 }

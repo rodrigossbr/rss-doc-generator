@@ -1,8 +1,8 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>Gerar Documento</h1>
-      <p>Escolha um template cadastrado, preencha o JSON de dados e baixe o documento gerado.</p>
+      <h1>{{ i18n.t().generator.title }}</h1>
+      <p>{{ i18n.t().generator.subtitle }}</p>
     </div>
   </header>
 
@@ -11,14 +11,14 @@
       <div class="controls-row">
         <app-select-input
           class="grow"
-          label="Template"
+          [label]="i18n.t().generator.templateLabel"
           [options]="templateOptions()"
           [formField]="generatorForm.templateId"
         />
 
         <app-select-input
           class="format-field"
-          label="Formato de saída"
+          [label]="i18n.t().generator.outputFormatLabel"
           [options]="formatOptions()"
           [formField]="generatorForm.outputFormat"
         />
@@ -27,14 +27,14 @@
       <div class="controls-row">
         <app-text-input
           class="grow"
-          label="Nome do arquivo de saída (opcional)"
-          placeholder="Ex.: contrato-cliente"
+          [label]="i18n.t().generator.fileNameLabel"
+          [placeholder]="i18n.t().generator.fileNamePlaceholder"
           [formField]="generatorForm.fileName"
         />
 
         <div class="toggle-box">
           <app-toggle-input
-            label="Armazenar cópia no histórico"
+            [label]="i18n.t().generator.storeCopyLabel"
             [formField]="generatorForm.storeCopy"
           />
         </div>
@@ -51,7 +51,7 @@
         <div class="controls-row options-row">
           <div class="toggle-box">
             <app-toggle-input
-              label="Acessibilidade PDF/UA (ISO 14289)"
+              [label]="i18n.t().generator.pdfUaLabel"
               [formField]="generatorForm.pdfUa"
             />
           </div>
@@ -62,15 +62,15 @@
         <div class="controls-row options-row">
           <app-select-input
             class="grow"
-            label="Codificação (charset)"
-            [options]="charsetOptions"
+            [label]="i18n.t().generator.charsetLabel"
+            [options]="charsetOptions()"
             [formField]="generatorForm.charset"
           />
 
           <app-select-input
             class="grow"
-            label="Quebra de linha"
-            [options]="lineEndingOptions"
+            [label]="i18n.t().generator.lineEndingLabel"
+            [options]="lineEndingOptions()"
             [formField]="generatorForm.lineEnding"
           />
         </div>
@@ -80,8 +80,11 @@
 
       <div class="editor-header">
         <div>
-          <h3>Dados do template (JSON)</h3>
-          <span class="editor-sub">Mapa enviado no campo <code>data</code> da API.</span>
+          <h3>{{ i18n.t().generator.dataHeading }}</h3>
+          <span class="editor-sub"
+            >{{ i18n.t().generator.dataSubBefore }}<code>data</code
+            >{{ i18n.t().generator.dataSubAfter }}</span
+          >
         </div>
         <div class="editor-actions">
           @if (supportsImages()) {
@@ -93,30 +96,30 @@
               (change)="onPickImageForBase64($event)"
             />
             <app-action-button
-              text="Imagem → Base64"
+              [text]="i18n.t().generator.imageToBase64Btn"
               icon="image"
               appearance="outlined"
               color="neutral"
-              tooltip="Converte uma imagem local em Data URI Base64 e copia para a área de transferência"
+              [tooltip]="i18n.t().generator.imageToBase64Tooltip"
               (clicked)="imgInput.click()"
             />
           }
           <app-action-button
-            text="Carregar exemplo"
+            [text]="i18n.t().generator.loadExampleBtn"
             icon="auto_fix_high"
             appearance="outlined"
             color="neutral"
-            tooltip="Preenche o editor com o JSON de exemplo do template"
+            [tooltip]="i18n.t().generator.loadExampleTooltip"
             [loading]="examplePayloadResource.isLoading()"
             [disabled]="!selectedTemplate()"
             (clicked)="reloadExamplePayload()"
           />
           <app-action-button
-            text="Formatar"
+            [text]="i18n.t().generator.formatBtn"
             icon="code"
             appearance="outlined"
             color="neutral"
-            tooltip="Identa e valida o JSON atual"
+            [tooltip]="i18n.t().generator.formatTooltip"
             (clicked)="formatJson()"
           />
         </div>
@@ -139,7 +142,11 @@
 
       <div class="submit-row">
         <app-action-button
-          [text]="generatorForm().submitting() ? 'Gerando documento...' : 'Gerar e Baixar'"
+          [text]="
+            generatorForm().submitting()
+              ? i18n.t().generator.generatingBtn
+              : i18n.t().generator.generateBtn
+          "
           icon="bolt"
           color="primary"
           [loading]="generatorForm().submitting()"
@@ -150,7 +157,7 @@
     </form>
 
     <aside class="surface-card sidebar-card">
-      <h3>Variáveis do template</h3>
+      <h3>{{ i18n.t().generator.varsHeading }}</h3>
 
       @if (selectedTemplate(); as tpl) {
         <div class="tpl-summary">
@@ -159,7 +166,7 @@
         </div>
 
         @if (tpl.variables.length === 0) {
-          <p class="muted">Nenhuma variável detectada neste template.</p>
+          <p class="muted">{{ i18n.t().generator.noVarsDetected }}</p>
         } @else {
           <div class="var-cards">
             @for (v of tpl.variables; track v.name) {
@@ -170,7 +177,7 @@
                   <span class="var-kind">{{ v.kind }}</span>
                 </div>
                 @if (v.repeatable) {
-                  <span class="var-tag">Lista / Repetível</span>
+                  <span class="var-tag">{{ i18n.t().generator.repeatableTag }}</span>
                 }
                 @if (v.fields.length > 0) {
                   <div class="var-fields">
@@ -186,9 +193,7 @@
           </div>
         }
       } @else {
-        <p class="muted">
-          Selecione um template para ver as variáveis esperadas e os formatos compatíveis.
-        </p>
+        <p class="muted">{{ i18n.t().generator.selectTemplateHint }}</p>
       }
     </aside>
   </div>

@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { firstValueFrom } from 'rxjs';
+import { I18nService } from '@core';
 import { TemplateExampleGuide } from '@core/models';
 import { TemplateExampleApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -26,6 +27,8 @@ import { ActionButtonComponent, EmptyStateComponent, TypeBadgeComponent } from '
   styleUrl: './examples-page.component.scss',
 })
 export class ExamplesPageComponent {
+  protected readonly t = inject(I18nService).t;
+
   protected readonly examplesResource = rxResource({
     defaultValue: [],
     stream: () => this.templateExampleApi.list(),
@@ -42,11 +45,10 @@ export class ExamplesPageComponent {
     effect(() => {
       const err: unknown = this.examplesResource.error();
       if (err) {
-        void ErrorUtil.extractErrorMessage(err, 'Erro ao carregar guias de exemplo.').then(
-          (msg) => {
-            this.snackBar.open(msg, 'Fechar', { duration: 5000 });
-          },
-        );
+        const dict = this.t();
+        void ErrorUtil.extractErrorMessage(err, dict.examples.loadError).then((msg) => {
+          this.snackBar.open(msg, dict.common.close, { duration: 5000 });
+        });
       }
     });
   }
@@ -62,8 +64,9 @@ export class ExamplesPageComponent {
       );
       FileDownloadUtil.triggerBrowserDownload(file.blob, file.fileName);
     } catch (err) {
-      const msg = await ErrorUtil.extractErrorMessage(err, 'Erro ao baixar arquivo de exemplo.');
-      this.snackBar.open(msg, 'Fechar', { duration: 5000 });
+      const dict = this.t();
+      const msg = await ErrorUtil.extractErrorMessage(err, dict.examples.downloadError);
+      this.snackBar.open(msg, dict.common.close, { duration: 5000 });
     }
   }
 
@@ -72,13 +75,14 @@ export class ExamplesPageComponent {
       await navigator.clipboard.writeText(text);
       this.snackBar.open(feedback, 'OK', { duration: 2500 });
     } catch {
-      this.snackBar.open('Não foi possível copiar para a área de transferência.', 'Fechar', {
+      const dict = this.t();
+      this.snackBar.open(dict.examples.copyError, dict.common.close, {
         duration: 3000,
       });
     }
   }
 
   protected async copyJson(data: Record<string, unknown>): Promise<void> {
-    await this.copyText(JSON.stringify(data, null, 2), 'JSON de exemplo copiado!');
+    await this.copyText(JSON.stringify(data, null, 2), this.t().examples.jsonCopiedToast);
   }
 }

@@ -141,6 +141,40 @@
   flex: 1 1 auto;
 }
 
+.lang-btn {
+  height: 36px;
+  padding: 0 10px;
+  margin-right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  border: 1px solid var(--app-card-border);
+  background: var(--app-card-bg);
+  color: var(--app-text-muted);
+  font-family: 'Fira Code', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--mat-sys-primary);
+    color: var(--mat-sys-primary);
+    outline: none;
+  }
+}
+
+.lang-sep {
+  opacity: 0.35;
+}
+
+.lang-active {
+  color: var(--mat-sys-primary);
+}
+
 .theme-toggle-btn {
   margin-right: 8px;
 }

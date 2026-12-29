@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '@core';
 import { ActionButtonComponent } from '../../buttons';
 import { ConfirmDialogData } from './confirm-dialog-data.model';
 
@@ -11,6 +12,7 @@ import { ConfirmDialogData } from './confirm-dialog-data.model';
   styleUrl: './confirm-dialog.component.scss',
 })
 export class ConfirmDialogComponent {
+  protected readonly i18n = inject(I18nService);
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
   protected readonly confirmColor = this.data.confirmColor ?? 'warn';
 

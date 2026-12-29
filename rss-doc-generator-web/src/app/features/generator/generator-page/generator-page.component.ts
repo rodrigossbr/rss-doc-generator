@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { I18nService } from '@core';
 import { LineEnding, OutputFormat, TextEncoding, VariableKind } from '@core/models';
 import { DocumentApiService, TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -54,6 +55,8 @@ const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'CSV', 'TXT'])
   styleUrl: './generator-page.component.scss',
 })
 export class GeneratorPageComponent {
+  protected readonly i18n = inject(I18nService);
+
   protected readonly supportedTypesResource = rxResource({
     defaultValue: [],
     stream: () => this.documentApi.getSupportedTypes(),
@@ -82,17 +85,23 @@ export class GeneratorPageComponent {
     })),
   );
 
-  protected readonly charsetOptions: SelectOption<TextEncoding>[] = [
-    { value: 'UTF_8', label: 'UTF-8 (Padrão)' },
-    { value: 'UTF_8_BOM', label: 'UTF-8 com BOM (Excel)' },
-    { value: 'ISO_8859_1', label: 'ISO-8859-1 (Latin-1)' },
-    { value: 'WINDOWS_1252', label: 'Windows-1252 (CP1252)' },
-  ];
+  protected readonly charsetOptions = computed<SelectOption<TextEncoding>[]>(() => {
+    const g = this.i18n.t().generator;
+    return [
+      { value: 'UTF_8', label: g.charsetUtf8 },
+      { value: 'UTF_8_BOM', label: g.charsetUtf8Bom },
+      { value: 'ISO_8859_1', label: g.charsetLatin1 },
+      { value: 'WINDOWS_1252', label: g.charsetWin1252 },
+    ];
+  });
 
-  protected readonly lineEndingOptions: SelectOption<LineEnding>[] = [
-    { value: 'LF', label: 'LF (Linux / macOS)' },
-    { value: 'CRLF', label: 'CRLF (Windows / Legado)' },
-  ];
+  protected readonly lineEndingOptions = computed<SelectOption<LineEnding>[]>(() => {
+    const g = this.i18n.t().generator;
+    return [
+      { value: 'LF', label: g.lineEndingLf },
+      { value: 'CRLF', label: g.lineEndingCrlf },
+    ];
+  });
 
   protected readonly generatorModel = signal<GeneratorFormModel>({
     templateId: '',
@@ -106,7 +115,7 @@ export class GeneratorPageComponent {
   });
 
   protected readonly generatorForm = form(this.generatorModel, (schemaPath) => {
-    required(schemaPath.templateId, { message: 'Selecione um template.' });
+    required(schemaPath.templateId, { message: this.i18n.t().generator.selectTemplateError });
     disabled(schemaPath.outputFormat, { when: () => !this.selectedTemplate() });
     validate(schemaPath.jsonData, ({ value }) => {
       try {
@@ -114,12 +123,12 @@ export class GeneratorPageComponent {
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
           return {
             kind: 'jsonObject',
-            message: 'O campo de dados deve ser um objeto JSON ({ ... }).',
+            message: this.i18n.t().generator.jsonObjectError,
           };
         }
         return null;
       } catch {
-        return { kind: 'jsonSyntax', message: 'Sintaxe JSON inválida.' };
+        return { kind: 'jsonSyntax', message: this.i18n.t().generator.jsonSyntaxError };
       }
     });
   });
@@ -147,7 +156,7 @@ export class GeneratorPageComponent {
   protected readonly formatOptions = computed<SelectOption<OutputFormat | ''>[]>(() =>
     this.availableFormats().map((fmt) => ({
       value: fmt,
-      label: fmt === 'PDFA' ? 'PDF/A-2b (Arquivamento)' : fmt,
+      label: fmt === 'PDFA' ? this.i18n.t().generator.pdfaLabel : fmt,
     })),
   );
 
@@ -225,22 +234,19 @@ export class GeneratorPageComponent {
     effect(() => {
       const err: unknown = this.templatesResource.error();
       if (err) {
-        void ErrorUtil.extractErrorMessage(err, 'Erro ao carregar templates para geração.').then(
-          (msg) => {
-            this.snackBar.open(msg, 'Fechar', { duration: 5000 });
-          },
-        );
+        const t = this.i18n.t();
+        void ErrorUtil.extractErrorMessage(err, t.generator.loadTemplatesError).then((msg) => {
+          this.snackBar.open(msg, t.common.close, { duration: 5000 });
+        });
       }
     });
 
     effect(() => {
       const err: unknown = this.examplePayloadResource.error();
       if (err) {
-        void ErrorUtil.extractErrorMessage(
-          err,
-          'Não foi possível carregar o JSON de exemplo.',
-        ).then((msg) => {
-          this.snackBar.open(msg, 'Fechar', { duration: 4000 });
+        const t = this.i18n.t();
+        void ErrorUtil.extractErrorMessage(err, t.generator.loadExampleError).then((msg) => {
+          this.snackBar.open(msg, t.common.close, { duration: 4000 });
         });
       }
     });
@@ -258,7 +264,8 @@ export class GeneratorPageComponent {
         jsonData: JSON.stringify(parsed, null, 2),
       }));
     } catch {
-      this.snackBar.open('JSON inválido. Verifique aspas e vírgulas.', 'Fechar', {
+      const t = this.i18n.t();
+      this.snackBar.open(t.generator.invalidJsonToast, t.common.close, {
         duration: 3500,
       });
     }
@@ -271,16 +278,17 @@ export class GeneratorPageComponent {
     if (!file) {
       return;
     }
+    const t = this.i18n.t();
     try {
       const dataUri = await FileDownloadUtil.fileToDataUri(file);
       await navigator.clipboard.writeText(dataUri);
       this.snackBar.open(
-        `Imagem "${file.name}" convertida para Base64 e copiada para a área de transferência!`,
+        `${t.generator.imageCopiedBefore}${file.name}${t.generator.imageCopiedAfter}`,
         'OK',
         { duration: 4500 },
       );
     } catch {
-      this.snackBar.open('Não foi possível converter/copiar a imagem.', 'Fechar', {
+      this.snackBar.open(t.generator.imageCopyError, t.common.close, {
         duration: 4000,
       });
     }
@@ -299,6 +307,7 @@ export class GeneratorPageComponent {
 
     await submit(this.generatorForm, async () => {
       const model = this.generatorModel();
+      const t = this.i18n.t();
       try {
         const data = JSON.parse(model.jsonData) as Record<string, unknown>;
         const result = await firstValueFrom(
@@ -317,14 +326,18 @@ export class GeneratorPageComponent {
         FileDownloadUtil.triggerBrowserDownload(result.blob, result.fileName);
 
         const copyInfo = result.storedDocumentId
-          ? ` • Cópia salva (ID: ${result.storedDocumentId})`
+          ? `${t.generator.copySavedPrefix}${result.storedDocumentId})`
           : '';
-        this.snackBar.open(`Documento "${result.fileName}" gerado!${copyInfo}`, 'OK', {
-          duration: 5000,
-        });
+        this.snackBar.open(
+          `${t.generator.docGeneratedBefore}${result.fileName}${t.generator.docGeneratedAfter}${copyInfo}`,
+          'OK',
+          {
+            duration: 5000,
+          },
+        );
       } catch (err) {
-        const msg = await ErrorUtil.extractErrorMessage(err, 'Falha ao gerar o documento.');
-        this.snackBar.open(msg, 'Fechar', { duration: 6000 });
+        const msg = await ErrorUtil.extractErrorMessage(err, t.generator.generateError);
+        this.snackBar.open(msg, t.common.close, { duration: 6000 });
       }
     });
   }

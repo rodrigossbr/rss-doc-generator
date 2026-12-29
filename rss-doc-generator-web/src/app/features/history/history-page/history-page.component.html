@@ -1,15 +1,17 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>Histórico de Documentos</h1>
-      <p>Cópias geradas com <code>storeCopy = true</code> armazenadas no MongoDB GridFS.</p>
+      <h1>{{ t().history.title }}</h1>
+      <p>
+        {{ t().history.subtitleBefore }}<code>storeCopy = true</code>{{ t().history.subtitleAfter }}
+      </p>
     </div>
     <app-action-button
-      text="Atualizar"
+      [text]="t().common.refresh"
       icon="refresh"
       appearance="outlined"
       color="neutral"
-      tooltip="Recarregar histórico"
+      [tooltip]="t().history.reloadTooltip"
       (clicked)="reloadHistory()"
     />
   </header>
@@ -19,14 +21,14 @@
   <section class="surface-card filters-bar">
     <app-search-input
       class="filter-field"
-      label="Filtrar por código do template"
-      placeholder="Ex.: contrato-padrao"
+      [label]="t().history.filterCodeLabel"
+      [placeholder]="t().history.filterCodePlaceholder"
       [formField]="codeFilterField"
       (submitted)="applyFilter()"
     />
 
     <app-action-button
-      text="Filtrar"
+      [text]="t().common.filter"
       icon="filter_list"
       appearance="outlined"
       color="neutral"
@@ -42,14 +44,14 @@
     @if (!historyResource.isLoading() && documents().length === 0) {
       <app-empty-state
         icon="history"
-        title="Nenhuma cópia armazenada"
-        description='Ative a opção "Armazenar cópia no histórico" ao gerar um documento para mantê-lo disponível aqui.'
+        [title]="t().history.emptyTitle"
+        [description]="t().history.emptyDesc"
       />
     } @else {
       <div class="table-wrapper">
         <table mat-table [dataSource]="documents()">
           <ng-container matColumnDef="fileName">
-            <th mat-header-cell *matHeaderCellDef>Arquivo gerado</th>
+            <th mat-header-cell *matHeaderCellDef>{{ t().history.colFile }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="doc-cell">
                 <strong>{{ item.fileName }}</strong>
@@ -59,7 +61,7 @@
           </ng-container>
 
           <ng-container matColumnDef="template">
-            <th mat-header-cell *matHeaderCellDef>Template</th>
+            <th mat-header-cell *matHeaderCellDef>{{ t().history.colTemplate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="doc-cell">
                 <span>{{ item.templateName }}</span>
@@ -69,42 +71,42 @@
           </ng-container>
 
           <ng-container matColumnDef="outputFormat">
-            <th mat-header-cell *matHeaderCellDef>Formato</th>
+            <th mat-header-cell *matHeaderCellDef>{{ t().history.colFormat }}</th>
             <td mat-cell *matCellDef="let item">
               <app-type-badge [type]="item.outputFormat" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="size">
-            <th mat-header-cell *matHeaderCellDef>Tamanho</th>
+            <th mat-header-cell *matHeaderCellDef>{{ t().history.colSize }}</th>
             <td mat-cell *matCellDef="let item">{{ formatSize(item.size) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>Gerado em</th>
+            <th mat-header-cell *matHeaderCellDef>{{ t().history.colCreatedAt }}</th>
             <td mat-cell *matCellDef="let item">
               {{ item.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="actions-col">Ações</th>
+            <th mat-header-cell *matHeaderCellDef class="actions-col">{{ t().common.actions }}</th>
             <td mat-cell *matCellDef="let item" class="actions-col">
               <app-icon-button
                 icon="data_object"
-                tooltip="Ver dados de auditoria (inputData)"
+                [tooltip]="t().history.viewAuditTooltip"
                 (clicked)="openAuditData(item)"
               />
               <app-icon-button
                 icon="download"
                 color="primary"
-                tooltip="Baixar cópia armazenada"
+                [tooltip]="t().history.downloadTooltip"
                 (clicked)="download(item)"
               />
               <app-icon-button
                 icon="delete_outline"
                 color="warn"
-                tooltip="Remover cópia"
+                [tooltip]="t().history.removeTooltip"
                 (clicked)="remove(item)"
               />
             </td>

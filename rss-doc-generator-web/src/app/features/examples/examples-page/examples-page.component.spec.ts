@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
+import { I18nService } from '@core';
 import { TemplateExampleGuide } from '@core/models';
 import { TemplateExampleApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
@@ -58,6 +59,7 @@ describe('ExamplesPageComponent', () => {
     })
       .overrideProvider(MatSnackBar, { useValue: { open: snackBarOpenSpy } })
       .compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
   });
 
   afterEach(() => {

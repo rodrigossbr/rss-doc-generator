@@ -16,14 +16,14 @@
       />
       <div class="brand-text">
         <span class="brand-title">RSS Doc Generator</span>
-        <span class="brand-subtitle">Templates &amp; Documentos</span>
+        <span class="brand-subtitle">{{ i18n.t().shell.brandSubtitle }}</span>
       </div>
     </div>
 
     <mat-divider />
 
     <mat-nav-list class="nav-list">
-      @for (item of navItems; track item.route) {
+      @for (item of navItems(); track item.route) {
         <a
           mat-list-item
           [routerLink]="item.route"
@@ -44,7 +44,12 @@
   <mat-sidenav-content class="app-content">
     <mat-toolbar class="app-toolbar">
       @if (isHandset()) {
-        <button mat-icon-button type="button" (click)="drawer.toggle()" aria-label="Abrir menu">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="drawer.toggle()"
+          [attr.aria-label]="i18n.t().shell.openMenuAria"
+        >
           <mat-icon>menu</mat-icon>
         </button>
       }
@@ -56,11 +61,23 @@
 
       <span class="toolbar-spacer"></span>
 
+      <button
+        type="button"
+        class="lang-btn"
+        (click)="i18n.toggleLang()"
+        [attr.aria-label]="i18n.t().langToggleAria"
+        [title]="i18n.t().langToggleTitle"
+      >
+        <span [class.lang-active]="i18n.isPt()">PT</span>
+        <span class="lang-sep" aria-hidden="true">|</span>
+        <span [class.lang-active]="!i18n.isPt()">EN</span>
+      </button>
+
       <app-icon-button
         class="theme-toggle-btn"
         [icon]="isDarkTheme() ? 'light_mode' : 'dark_mode'"
-        [tooltip]="isDarkTheme() ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
-        [ariaLabel]="isDarkTheme() ? 'Alternar para tema claro' : 'Alternar para tema escuro'"
+        [tooltip]="isDarkTheme() ? i18n.t().shell.themeToLight : i18n.t().shell.themeToDark"
+        [ariaLabel]="isDarkTheme() ? i18n.t().shell.themeToLight : i18n.t().shell.themeToDark"
         (clicked)="toggleTheme()"
       />
 
@@ -81,11 +98,11 @@
         <div class="footer-copy">
           <span
             >&copy; {{ currentYear }} <strong>RSS Document Generator</strong>
-            <span class="footer-version mono">v{{ appVersion }}</span> &bull; Todos os direitos
-            reservados.</span
+            <span class="footer-version mono">v{{ appVersion }}</span> &bull;
+            {{ i18n.t().shell.allRightsReserved }}</span
           >
           <span class="footer-author">
-            Desenvolvido por <strong>Rodrigo S. Santos</strong> &bull; Imbé, RS
+            {{ i18n.t().shell.developedBy }} <strong>Rodrigo S. Santos</strong> &bull; Imbé, RS
           </span>
         </div>
 
@@ -104,7 +121,7 @@
             rel="noopener"
           >
             <mat-icon>gavel</mat-icon>
-            Licença MIT
+            {{ i18n.t().shell.mitLicense }}
           </a>
         </div>
       </footer>

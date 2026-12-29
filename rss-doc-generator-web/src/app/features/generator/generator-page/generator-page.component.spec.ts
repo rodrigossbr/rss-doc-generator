@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { I18nService } from '@core';
 import {
   DownloadedFileResult,
   PagedModel,
@@ -169,6 +170,7 @@ describe('GeneratorPageComponent', () => {
     })
       .overrideProvider(MatSnackBar, { useValue: { open: snackOpenSpy } })
       .compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
 
     const fixture = TestBed.createComponent(GeneratorPageComponent);
     fixture.detectChanges();

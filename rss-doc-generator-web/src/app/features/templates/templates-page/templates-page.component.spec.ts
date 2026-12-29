@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter, Router } from '@angular/router';
+import { I18nService } from '@core';
 import { PagedModel, SupportedDocumentType, TemplateResponse } from '@core/models';
 import { DocumentApiService, TemplateApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
@@ -113,6 +114,7 @@ describe('TemplatesPageComponent', () => {
       .overrideProvider(MatDialog, { useValue: { open: dialogOpenSpy } })
       .overrideProvider(MatSnackBar, { useValue: { open: snackOpenSpy } })
       .compileComponents();
+    TestBed.inject(I18nService).setLang('pt');
   });
 
   afterEach(() => {

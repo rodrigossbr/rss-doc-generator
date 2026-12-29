@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { I18nService } from '@core';
 import { RetentionPolicyResponse } from '@core/models';
 
 export type RetentionNoticeScope = 'history' | 'audit-logs' | 'generator';
@@ -37,14 +38,16 @@ export class RetentionNoticeComponent {
     }
   });
 
+  private readonly i18n = inject(I18nService);
+
   private buildHistoryContent(policy: RetentionPolicyResponse | null): RetentionNoticeContent {
+    const r = this.i18n.t().retention;
     if (!policy) {
       return {
         tone: 'neutral',
         icon: 'info',
-        title: 'Regra de remoção das cópias armazenadas',
-        description:
-          'Cópias salvas gravam o arquivo completo no MongoDB GridFS e só expiram automaticamente quando APP_RETENTION_GENERATED_DOCUMENTS_DAYS está configurado (> 0). Caso contrário, permanecem até exclusão manual.',
+        title: r.historyNullTitle,
+        description: r.historyNullDesc,
         meta: null,
       };
     }
@@ -54,30 +57,29 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'auto_delete',
-        title: `Remoção automática ativa • retenção de ${period}`,
-        description: `Cópias salvas no histórico (arquivo binário no GridFS + JSON de entrada) são removidas automaticamente após ${period}. Você também pode excluir qualquer item manualmente a qualquer momento — o registro leve é preservado nos Logs de Auditoria.`,
-        meta: `Rotina agendada: ${policy.cleanupCron} • até ${policy.batchSize} registros por lote`,
+        title: `${r.historyAutoTitlePrefix}${period}`,
+        description: `${r.historyAutoDescBefore}${period}${r.historyAutoDescAfter}`,
+        meta: `${r.scheduledRoutinePrefix}${policy.cleanupCron}${r.batchSizeMiddle}${policy.batchSize}${r.batchSizeSuffix}`,
       };
     }
 
     return {
       tone: 'warn',
       icon: 'warning_amber',
-      title: 'Remoção automática desativada • retenção permanente',
-      description:
-        'As cópias armazenadas no MongoDB GridFS não expiram automaticamente e permanecem salvas até exclusão manual. Em produção, recomenda-se configurar APP_RETENTION_GENERATED_DOCUMENTS_DAYS (ex.: 30 dias) para evitar crescimento contínuo do banco.',
+      title: r.historyOffTitle,
+      description: r.historyOffDesc,
       meta: 'APP_RETENTION_GENERATED_DOCUMENTS_DAYS = 0',
     };
   }
 
   private buildAuditLogsContent(policy: RetentionPolicyResponse | null): RetentionNoticeContent {
+    const r = this.i18n.t().retention;
     if (!policy) {
       return {
         tone: 'neutral',
         icon: 'info',
-        title: 'Regra de remoção dos logs de auditoria',
-        description:
-          'Os logs de auditoria registram apenas metadados leves (sem o arquivo gerado) e seguem o prazo de limpeza definido em APP_RETENTION_AUDIT_LOGS_DAYS (padrão: 90 dias).',
+        title: r.logsNullTitle,
+        description: r.logsNullDesc,
         meta: null,
       };
     }
@@ -87,18 +89,17 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'schedule',
-        title: `Limpeza automática ativa • retenção de ${period}`,
-        description: `Os logs de auditoria armazenam apenas metadados leves (sem binários) e são removidos automaticamente após ${period} pela rotina agendada de limpeza.`,
-        meta: `Rotina agendada: ${policy.cleanupCron} • até ${policy.batchSize} registros por lote`,
+        title: `${r.logsAutoTitlePrefix}${period}`,
+        description: `${r.logsAutoDescBefore}${period}${r.logsAutoDescAfter}`,
+        meta: `${r.scheduledRoutinePrefix}${policy.cleanupCron}${r.batchSizeMiddle}${policy.batchSize}${r.batchSizeSuffix}`,
       };
     }
 
     return {
       tone: 'warn',
       icon: 'warning_amber',
-      title: 'Limpeza automática desativada • retenção permanente',
-      description:
-        'Os logs de auditoria não estão configurados para expiração automática e permanecem armazenados indefinidamente. Configure APP_RETENTION_AUDIT_LOGS_DAYS (> 0) para ativar a limpeza periódica.',
+      title: r.logsOffTitle,
+      description: r.logsOffDesc,
       meta: 'APP_RETENTION_AUDIT_LOGS_DAYS = 0',
     };
   }
@@ -107,15 +108,16 @@ export class RetentionNoticeComponent {
     policy: RetentionPolicyResponse | null,
     storeCopyEnabled: boolean,
   ): RetentionNoticeContent {
+    const r = this.i18n.t().retention;
     if (!storeCopyEnabled) {
       const auditSuffix = policy?.auditLogsAutoCleanupEnabled
-        ? ` (mantidos por ${this.formatDays(policy.auditLogsDays)}).`
+        ? `${r.genLightKeptPrefix}${this.formatDays(policy.auditLogsDays)}).`
         : '.';
       return {
         tone: 'neutral',
         icon: 'cloud_off',
-        title: 'Sem gravação de cópia (modo leve)',
-        description: `O documento é entregue em streaming sem ocupar espaço no GridFS. Apenas os metadados da geração ficam registrados nos Logs de Auditoria${auditSuffix}`,
+        title: r.genLightTitle,
+        description: `${r.genLightDescPrefix}${auditSuffix}`,
         meta: null,
       };
     }
@@ -124,9 +126,8 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'inventory_2',
-        title: 'Cópia será armazenada no Histórico (GridFS)',
-        description:
-          'O arquivo binário gerado e o JSON de entrada serão salvos no MongoDB GridFS, sujeitos à política de retenção configurada na API ou exclusão manual no Histórico.',
+        title: r.genCopyNullTitle,
+        description: r.genCopyNullDesc,
         meta: null,
       };
     }
@@ -136,23 +137,23 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'inventory_2',
-        title: `Cópia salva no Histórico • remoção automática após ${period}`,
-        description: `O arquivo binário completo e o JSON de entrada serão gravados no MongoDB GridFS e removidos automaticamente após ${period}, podendo também ser excluídos manualmente no Histórico.`,
-        meta: `Rotina agendada: ${policy.cleanupCron}`,
+        title: `${r.genCopyAutoTitlePrefix}${period}`,
+        description: `${r.genCopyAutoDescBefore}${period}${r.genCopyAutoDescAfter}`,
+        meta: `${r.scheduledRoutinePrefix}${policy.cleanupCron}`,
       };
     }
 
     return {
       tone: 'warn',
       icon: 'warning_amber',
-      title: 'Cópia salva no Histórico • sem remoção automática',
-      description:
-        'A expiração automática está desativada (APP_RETENTION_GENERATED_DOCUMENTS_DAYS = 0). O arquivo completo e o JSON de entrada permanecerão no MongoDB GridFS até exclusão manual na tela de Histórico.',
+      title: r.genCopyOffTitle,
+      description: r.genCopyOffDesc,
       meta: null,
     };
   }
 
   private formatDays(days: number): string {
-    return days === 1 ? '1 dia' : `${days} dias`;
+    const r = this.i18n.t().retention;
+    return days === 1 ? r.daySingular : `${days} ${r.dayPlural}`;
   }
 }
