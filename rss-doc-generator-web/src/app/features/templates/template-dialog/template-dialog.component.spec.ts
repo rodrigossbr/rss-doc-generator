@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { TemplateResponse } from '@core/models';
 import { TemplateApiService } from '@core/services';
 import { ActionButtonComponent } from '@shared';
@@ -34,6 +35,7 @@ describe('TemplateDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [TemplateDialogComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close: closeSpy } },
         { provide: TemplateApiService, useValue: { upload: uploadSpy, update: updateSpy } },
@@ -41,7 +43,7 @@ describe('TemplateDialogComponent', () => {
     })
       .overrideProvider(MatSnackBar, { useValue: { open: snackOpenSpy } })
       .compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
 
     const fixture = TestBed.createComponent(TemplateDialogComponent);
     fixture.detectChanges();

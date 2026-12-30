@@ -8,8 +8,8 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { RssI18nTranslatePipe, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { firstValueFrom } from 'rxjs';
-import { I18nService } from '@core';
 import { GeneratedDocumentResponse } from '@core/models';
 import { DocumentApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -39,6 +39,7 @@ import { AuditDataDialogComponent } from '../audit-data-dialog/audit-data-dialog
     MatSnackBarModule,
     MatTableModule,
     RetentionNoticeComponent,
+    RssI18nTranslatePipe,
     SearchInputComponent,
     TypeBadgeComponent,
   ],
@@ -46,9 +47,6 @@ import { AuditDataDialogComponent } from '../audit-data-dialog/audit-data-dialog
   styleUrl: './history-page.component.scss',
 })
 export class HistoryPageComponent {
-  protected readonly i18n = inject(I18nService);
-  protected readonly t = this.i18n.t;
-
   protected readonly displayedColumns = [
     'fileName',
     'template',
@@ -87,6 +85,7 @@ export class HistoryPageComponent {
     this.historyResource.hasValue() ? this.historyResource.value().page.totalElements : 0,
   );
 
+  private readonly i18n = inject(RssI18nTranslateService);
   private readonly documentApi = inject(DocumentApiService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -95,9 +94,8 @@ export class HistoryPageComponent {
     effect(() => {
       const err: unknown = this.historyResource.error();
       if (err) {
-        const dict = this.t();
-        void ErrorUtil.extractErrorMessage(err, dict.history.loadError).then((msg) => {
-          this.snackBar.open(msg, dict.common.close, { duration: 5000 });
+        void ErrorUtil.extractErrorMessage(err, this.i18n.t('history.loadError')).then((msg) => {
+          this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
         });
       }
     });
@@ -126,21 +124,19 @@ export class HistoryPageComponent {
       const file = await firstValueFrom(this.documentApi.downloadStored(doc.id, doc.fileName));
       FileDownloadUtil.triggerBrowserDownload(file.blob, file.fileName);
     } catch (err) {
-      const dict = this.t();
-      const msg = await ErrorUtil.extractErrorMessage(err, dict.history.downloadError);
-      this.snackBar.open(msg, dict.common.close, { duration: 5000 });
+      const msg = await ErrorUtil.extractErrorMessage(err, this.i18n.t('history.downloadError'));
+      this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
     }
   }
 
   protected async remove(doc: GeneratedDocumentResponse): Promise<void> {
-    const dict = this.t();
     const dialogRef = this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
       ConfirmDialogComponent,
       {
         data: {
-          title: dict.history.deleteDialogTitle,
-          message: `${dict.history.deleteDialogBefore}${doc.fileName}${dict.history.deleteDialogAfter}`,
-          confirmLabel: dict.common.delete,
+          title: this.i18n.t('history.deleteDialogTitle'),
+          message: this.i18n.t('history.deleteDialogMessage', { fileName: doc.fileName }),
+          confirmLabel: this.i18n.t('common.delete'),
           confirmColor: 'warn',
         },
       },
@@ -152,12 +148,11 @@ export class HistoryPageComponent {
     }
     try {
       await firstValueFrom(this.documentApi.deleteStored(doc.id));
-      this.snackBar.open(this.t().history.deletedToast, 'OK', { duration: 3000 });
+      this.snackBar.open(this.i18n.t('history.deletedToast'), 'OK', { duration: 3000 });
       this.historyResource.reload();
     } catch (err) {
-      const current = this.t();
-      const msg = await ErrorUtil.extractErrorMessage(err, current.history.deleteError);
-      this.snackBar.open(msg, current.common.close, { duration: 5000 });
+      const msg = await ErrorUtil.extractErrorMessage(err, this.i18n.t('history.deleteError'));
+      this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
     }
   }
 

@@ -11,13 +11,13 @@
 
 <mat-dialog-actions align="end">
   <app-action-button
-    [text]="data.cancelLabel ?? i18n.t().common.cancel"
+    [text]="data.cancelLabel ?? ('common.cancel' | i18nTranslate)"
     appearance="text"
     color="neutral"
     (clicked)="cancel()"
   />
   <app-action-button
-    [text]="data.confirmLabel ?? i18n.t().common.confirm"
+    [text]="data.confirmLabel ?? ('common.confirm' | i18nTranslate)"
     [color]="confirmColor"
     (clicked)="confirm()"
   />

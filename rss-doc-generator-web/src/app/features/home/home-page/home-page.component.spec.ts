@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { ActionButtonComponent } from '@shared';
 import { vi } from 'vitest';
 import { HomePageComponent } from './home-page.component';
@@ -10,9 +11,12 @@ describe('HomePageComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HomePageComponent],
-      providers: [provideRouter([{ path: '**', children: [] }])],
+      providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
+        provideRouter([{ path: '**', children: [] }]),
+      ],
     }).compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
   });
 
   it('should render overview, workflow steps, all 8 formats, and navigate via CTA buttons', () => {

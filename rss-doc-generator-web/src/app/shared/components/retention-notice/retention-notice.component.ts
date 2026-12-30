@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { I18nService } from '@core';
+import { RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { RetentionPolicyResponse } from '@core/models';
 
 export type RetentionNoticeScope = 'history' | 'audit-logs' | 'generator';
@@ -27,6 +27,7 @@ export class RetentionNoticeComponent {
   public readonly storeCopyEnabled = input(false);
 
   protected readonly content = computed<RetentionNoticeContent>(() => {
+    this.i18n.lang();
     const policy = this.policy();
     switch (this.scope()) {
       case 'history':
@@ -38,16 +39,15 @@ export class RetentionNoticeComponent {
     }
   });
 
-  private readonly i18n = inject(I18nService);
+  private readonly i18n = inject(RssI18nTranslateService);
 
   private buildHistoryContent(policy: RetentionPolicyResponse | null): RetentionNoticeContent {
-    const r = this.i18n.t().retention;
     if (!policy) {
       return {
         tone: 'neutral',
         icon: 'info',
-        title: r.historyNullTitle,
-        description: r.historyNullDesc,
+        title: this.i18n.t('retention.historyNullTitle'),
+        description: this.i18n.t('retention.historyNullDesc'),
         meta: null,
       };
     }
@@ -57,29 +57,31 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'auto_delete',
-        title: `${r.historyAutoTitlePrefix}${period}`,
-        description: `${r.historyAutoDescBefore}${period}${r.historyAutoDescAfter}`,
-        meta: `${r.scheduledRoutinePrefix}${policy.cleanupCron}${r.batchSizeMiddle}${policy.batchSize}${r.batchSizeSuffix}`,
+        title: this.i18n.t('retention.historyAutoTitle', { period }),
+        description: this.i18n.t('retention.historyAutoDesc', { period }),
+        meta: this.i18n.t('retention.scheduledRoutineWithBatch', {
+          cron: policy.cleanupCron,
+          batchSize: policy.batchSize,
+        }),
       };
     }
 
     return {
       tone: 'warn',
       icon: 'warning_amber',
-      title: r.historyOffTitle,
-      description: r.historyOffDesc,
+      title: this.i18n.t('retention.historyOffTitle'),
+      description: this.i18n.t('retention.historyOffDesc'),
       meta: 'APP_RETENTION_GENERATED_DOCUMENTS_DAYS = 0',
     };
   }
 
   private buildAuditLogsContent(policy: RetentionPolicyResponse | null): RetentionNoticeContent {
-    const r = this.i18n.t().retention;
     if (!policy) {
       return {
         tone: 'neutral',
         icon: 'info',
-        title: r.logsNullTitle,
-        description: r.logsNullDesc,
+        title: this.i18n.t('retention.logsNullTitle'),
+        description: this.i18n.t('retention.logsNullDesc'),
         meta: null,
       };
     }
@@ -89,17 +91,20 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'schedule',
-        title: `${r.logsAutoTitlePrefix}${period}`,
-        description: `${r.logsAutoDescBefore}${period}${r.logsAutoDescAfter}`,
-        meta: `${r.scheduledRoutinePrefix}${policy.cleanupCron}${r.batchSizeMiddle}${policy.batchSize}${r.batchSizeSuffix}`,
+        title: this.i18n.t('retention.logsAutoTitle', { period }),
+        description: this.i18n.t('retention.logsAutoDesc', { period }),
+        meta: this.i18n.t('retention.scheduledRoutineWithBatch', {
+          cron: policy.cleanupCron,
+          batchSize: policy.batchSize,
+        }),
       };
     }
 
     return {
       tone: 'warn',
       icon: 'warning_amber',
-      title: r.logsOffTitle,
-      description: r.logsOffDesc,
+      title: this.i18n.t('retention.logsOffTitle'),
+      description: this.i18n.t('retention.logsOffDesc'),
       meta: 'APP_RETENTION_AUDIT_LOGS_DAYS = 0',
     };
   }
@@ -108,16 +113,17 @@ export class RetentionNoticeComponent {
     policy: RetentionPolicyResponse | null,
     storeCopyEnabled: boolean,
   ): RetentionNoticeContent {
-    const r = this.i18n.t().retention;
     if (!storeCopyEnabled) {
-      const auditSuffix = policy?.auditLogsAutoCleanupEnabled
-        ? `${r.genLightKeptPrefix}${this.formatDays(policy.auditLogsDays)}).`
-        : '.';
+      const description = policy?.auditLogsAutoCleanupEnabled
+        ? this.i18n.t('retention.genLightDescWithRetention', {
+            period: this.formatDays(policy.auditLogsDays),
+          })
+        : this.i18n.t('retention.genLightDesc');
       return {
         tone: 'neutral',
         icon: 'cloud_off',
-        title: r.genLightTitle,
-        description: `${r.genLightDescPrefix}${auditSuffix}`,
+        title: this.i18n.t('retention.genLightTitle'),
+        description,
         meta: null,
       };
     }
@@ -126,8 +132,8 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'inventory_2',
-        title: r.genCopyNullTitle,
-        description: r.genCopyNullDesc,
+        title: this.i18n.t('retention.genCopyNullTitle'),
+        description: this.i18n.t('retention.genCopyNullDesc'),
         meta: null,
       };
     }
@@ -137,23 +143,24 @@ export class RetentionNoticeComponent {
       return {
         tone: 'info',
         icon: 'inventory_2',
-        title: `${r.genCopyAutoTitlePrefix}${period}`,
-        description: `${r.genCopyAutoDescBefore}${period}${r.genCopyAutoDescAfter}`,
-        meta: `${r.scheduledRoutinePrefix}${policy.cleanupCron}`,
+        title: this.i18n.t('retention.genCopyAutoTitle', { period }),
+        description: this.i18n.t('retention.genCopyAutoDesc', { period }),
+        meta: this.i18n.t('retention.scheduledRoutine', { cron: policy.cleanupCron }),
       };
     }
 
     return {
       tone: 'warn',
       icon: 'warning_amber',
-      title: r.genCopyOffTitle,
-      description: r.genCopyOffDesc,
+      title: this.i18n.t('retention.genCopyOffTitle'),
+      description: this.i18n.t('retention.genCopyOffDesc'),
       meta: null,
     };
   }
 
   private formatDays(days: number): string {
-    const r = this.i18n.t().retention;
-    return days === 1 ? r.daySingular : `${days} ${r.dayPlural}`;
+    return days === 1
+      ? this.i18n.t('retention.daySingular')
+      : this.i18n.t('retention.daysPlural', { days });
   }
 }

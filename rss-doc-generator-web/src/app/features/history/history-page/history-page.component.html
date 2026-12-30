@@ -1,17 +1,18 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>{{ t().history.title }}</h1>
+      <h1>{{ 'history.title' | i18nTranslate }}</h1>
       <p>
-        {{ t().history.subtitleBefore }}<code>storeCopy = true</code>{{ t().history.subtitleAfter }}
+        {{ 'history.subtitleBefore' | i18nTranslate }}<code>storeCopy = true</code
+        >{{ 'history.subtitleAfter' | i18nTranslate }}
       </p>
     </div>
     <app-action-button
-      [text]="t().common.refresh"
+      [text]="'common.refresh' | i18nTranslate"
       icon="refresh"
       appearance="outlined"
       color="neutral"
-      [tooltip]="t().history.reloadTooltip"
+      [tooltip]="'history.reloadTooltip' | i18nTranslate"
       (clicked)="reloadHistory()"
     />
   </header>
@@ -21,14 +22,14 @@
   <section class="surface-card filters-bar">
     <app-search-input
       class="filter-field"
-      [label]="t().history.filterCodeLabel"
-      [placeholder]="t().history.filterCodePlaceholder"
+      [label]="'history.filterCodeLabel' | i18nTranslate"
+      [placeholder]="'history.filterCodePlaceholder' | i18nTranslate"
       [formField]="codeFilterField"
       (submitted)="applyFilter()"
     />
 
     <app-action-button
-      [text]="t().common.filter"
+      [text]="'common.filter' | i18nTranslate"
       icon="filter_list"
       appearance="outlined"
       color="neutral"
@@ -44,14 +45,14 @@
     @if (!historyResource.isLoading() && documents().length === 0) {
       <app-empty-state
         icon="history"
-        [title]="t().history.emptyTitle"
-        [description]="t().history.emptyDesc"
+        [title]="'history.emptyTitle' | i18nTranslate"
+        [description]="'history.emptyDesc' | i18nTranslate"
       />
     } @else {
       <div class="table-wrapper">
         <table mat-table [dataSource]="documents()">
           <ng-container matColumnDef="fileName">
-            <th mat-header-cell *matHeaderCellDef>{{ t().history.colFile }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'history.colFile' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="doc-cell">
                 <strong>{{ item.fileName }}</strong>
@@ -61,7 +62,7 @@
           </ng-container>
 
           <ng-container matColumnDef="template">
-            <th mat-header-cell *matHeaderCellDef>{{ t().history.colTemplate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'history.colTemplate' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="doc-cell">
                 <span>{{ item.templateName }}</span>
@@ -71,42 +72,44 @@
           </ng-container>
 
           <ng-container matColumnDef="outputFormat">
-            <th mat-header-cell *matHeaderCellDef>{{ t().history.colFormat }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'history.colFormat' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <app-type-badge [type]="item.outputFormat" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="size">
-            <th mat-header-cell *matHeaderCellDef>{{ t().history.colSize }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'history.colSize' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">{{ formatSize(item.size) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>{{ t().history.colCreatedAt }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'history.colCreatedAt' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               {{ item.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="actions-col">{{ t().common.actions }}</th>
+            <th mat-header-cell *matHeaderCellDef class="actions-col">
+              {{ 'common.actions' | i18nTranslate }}
+            </th>
             <td mat-cell *matCellDef="let item" class="actions-col">
               <app-icon-button
                 icon="data_object"
-                [tooltip]="t().history.viewAuditTooltip"
+                [tooltip]="'history.viewAuditTooltip' | i18nTranslate"
                 (clicked)="openAuditData(item)"
               />
               <app-icon-button
                 icon="download"
                 color="primary"
-                [tooltip]="t().history.downloadTooltip"
+                [tooltip]="'history.downloadTooltip' | i18nTranslate"
                 (clicked)="download(item)"
               />
               <app-icon-button
                 icon="delete_outline"
                 color="warn"
-                [tooltip]="t().history.removeTooltip"
+                [tooltip]="'history.removeTooltip' | i18nTranslate"
                 (clicked)="remove(item)"
               />
             </td>

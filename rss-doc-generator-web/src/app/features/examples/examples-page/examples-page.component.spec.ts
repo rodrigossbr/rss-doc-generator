@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { TemplateExampleGuide } from '@core/models';
 import { TemplateExampleApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
@@ -48,6 +49,7 @@ describe('ExamplesPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ExamplesPageComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         {
           provide: TemplateExampleApiService,
           useValue: {
@@ -59,7 +61,7 @@ describe('ExamplesPageComponent', () => {
     })
       .overrideProvider(MatSnackBar, { useValue: { open: snackBarOpenSpy } })
       .compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
   });
 
   afterEach(() => {

@@ -1,6 +1,6 @@
 import { effect, inject, Injectable } from '@angular/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
-import { I18nService } from './i18n.service';
+import { RssI18nTranslateService } from '@rssbr/i18n-translate';
 
 @Injectable()
 export class PtBrMatPaginatorIntl extends MatPaginatorIntl {
@@ -10,29 +10,32 @@ export class PtBrMatPaginatorIntl extends MatPaginatorIntl {
   public override firstPageLabel = 'Primeira página';
   public override lastPageLabel = 'Última página';
 
-  private readonly i18n = inject(I18nService);
+  private readonly i18n = inject(RssI18nTranslateService);
 
   constructor() {
     super();
     effect(() => {
-      const p = this.i18n.t().paginator;
-      this.itemsPerPageLabel = p.itemsPerPage;
-      this.nextPageLabel = p.nextPage;
-      this.previousPageLabel = p.previousPage;
-      this.firstPageLabel = p.firstPage;
-      this.lastPageLabel = p.lastPage;
+      this.i18n.lang();
+      this.itemsPerPageLabel = this.i18n.t('paginator.itemsPerPage');
+      this.nextPageLabel = this.i18n.t('paginator.nextPage');
+      this.previousPageLabel = this.i18n.t('paginator.previousPage');
+      this.firstPageLabel = this.i18n.t('paginator.firstPage');
+      this.lastPageLabel = this.i18n.t('paginator.lastPage');
       this.changes.next();
     });
   }
 
   public override getRangeLabel = (page: number, pageSize: number, length: number): string => {
-    const ofWord = this.i18n.t().paginator.ofWord;
     if (length === 0 || pageSize === 0) {
-      return `0 ${ofWord} ${length}`;
+      return this.i18n.t('paginator.rangeEmpty', { length });
     }
     const startIndex = page * pageSize;
     const endIndex =
       startIndex < length ? Math.min(startIndex + pageSize, length) : startIndex + pageSize;
-    return `${startIndex + 1} – ${endIndex} ${ofWord} ${length}`;
+    return this.i18n.t('paginator.rangeLabel', {
+      start: startIndex + 1,
+      end: endIndex,
+      length,
+    });
   };
 }

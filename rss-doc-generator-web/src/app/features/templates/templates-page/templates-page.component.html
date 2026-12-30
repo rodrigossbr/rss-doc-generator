@@ -1,14 +1,14 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>{{ i18n.t().templates.title }}</h1>
-      <p>{{ i18n.t().templates.subtitle }}</p>
+      <h1>{{ 'templates.title' | i18nTranslate }}</h1>
+      <p>{{ 'templates.subtitle' | i18nTranslate }}</p>
     </div>
     <app-action-button
-      [text]="i18n.t().templates.newTemplateBtn"
+      [text]="'templates.newTemplateBtn' | i18nTranslate"
       icon="add"
       color="primary"
-      [tooltip]="i18n.t().templates.newTemplateTooltip"
+      [tooltip]="'templates.newTemplateTooltip' | i18nTranslate"
       (clicked)="openDialog()"
     />
   </header>
@@ -16,22 +16,22 @@
   <section class="surface-card filters-bar">
     <app-search-input
       class="search-field"
-      [label]="i18n.t().templates.searchLabel"
-      [placeholder]="i18n.t().templates.searchPlaceholder"
+      [label]="'templates.searchLabel' | i18nTranslate"
+      [placeholder]="'templates.searchPlaceholder' | i18nTranslate"
       [formField]="filterForm.search"
       (submitted)="applyFilters()"
     />
 
     <app-select-input
       class="type-field"
-      [label]="i18n.t().templates.typeLabel"
+      [label]="'templates.typeLabel' | i18nTranslate"
       subscriptSizing="dynamic"
       [options]="typeOptions()"
       [formField]="filterForm.type"
     />
 
     <app-action-button
-      [text]="i18n.t().common.filter"
+      [text]="'common.filter' | i18nTranslate"
       icon="filter_list"
       appearance="outlined"
       color="neutral"
@@ -47,14 +47,14 @@
     @if (!templatesResource.isLoading() && templates().length === 0) {
       <app-empty-state
         icon="description"
-        [title]="i18n.t().templates.emptyTitle"
-        [description]="i18n.t().templates.emptyDesc"
+        [title]="'templates.emptyTitle' | i18nTranslate"
+        [description]="'templates.emptyDesc' | i18nTranslate"
       />
     } @else {
       <div class="table-wrapper">
         <table mat-table [dataSource]="templates()">
           <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>{{ i18n.t().templates.colTemplate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'templates.colTemplate' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="template-cell">
                 <strong>{{ item.name }}</strong>
@@ -67,14 +67,16 @@
           </ng-container>
 
           <ng-container matColumnDef="type">
-            <th mat-header-cell *matHeaderCellDef>{{ i18n.t().templates.colType }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'templates.colType' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <app-type-badge [type]="item.type" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="variables">
-            <th mat-header-cell *matHeaderCellDef>{{ i18n.t().templates.colVariables }}</th>
+            <th mat-header-cell *matHeaderCellDef>
+              {{ 'templates.colVariables' | i18nTranslate }}
+            </th>
             <td mat-cell *matCellDef="let item">
               <div class="vars-list">
                 @for (v of item.variables.slice(0, 4); track v.name) {
@@ -87,14 +89,14 @@
                   <span class="var-pill more">+{{ item.variables.length - 4 }}</span>
                 }
                 @if (item.variables.length === 0) {
-                  <span class="muted">{{ i18n.t().templates.noVariables }}</span>
+                  <span class="muted">{{ 'templates.noVariables' | i18nTranslate }}</span>
                 }
               </div>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="size">
-            <th mat-header-cell *matHeaderCellDef>{{ i18n.t().templates.colFile }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'templates.colFile' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="file-meta">
                 <span>{{ item.originalFileName }}</span>
@@ -104,7 +106,9 @@
           </ng-container>
 
           <ng-container matColumnDef="updatedAt">
-            <th mat-header-cell *matHeaderCellDef>{{ i18n.t().templates.colUpdatedAt }}</th>
+            <th mat-header-cell *matHeaderCellDef>
+              {{ 'templates.colUpdatedAt' | i18nTranslate }}
+            </th>
             <td mat-cell *matCellDef="let item">
               {{ item.updatedAt || item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
             </td>
@@ -112,29 +116,29 @@
 
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef class="actions-col">
-              {{ i18n.t().common.actions }}
+              {{ 'common.actions' | i18nTranslate }}
             </th>
             <td mat-cell *matCellDef="let item" class="actions-col">
               <app-icon-button
                 icon="bolt"
                 color="primary"
-                [tooltip]="i18n.t().templates.generateTooltip"
+                [tooltip]="'templates.generateTooltip' | i18nTranslate"
                 (clicked)="goToGenerate(item)"
               />
               <app-icon-button
                 icon="download"
-                [tooltip]="i18n.t().templates.downloadTooltip"
+                [tooltip]="'templates.downloadTooltip' | i18nTranslate"
                 (clicked)="downloadOriginal(item)"
               />
               <app-icon-button
                 icon="edit"
-                [tooltip]="i18n.t().templates.editTooltip"
+                [tooltip]="'templates.editTooltip' | i18nTranslate"
                 (clicked)="openDialog(item)"
               />
               <app-icon-button
                 icon="delete_outline"
                 color="warn"
-                [tooltip]="i18n.t().templates.deleteTooltip"
+                [tooltip]="'templates.deleteTooltip' | i18nTranslate"
                 (clicked)="deleteTemplate(item)"
               />
             </td>

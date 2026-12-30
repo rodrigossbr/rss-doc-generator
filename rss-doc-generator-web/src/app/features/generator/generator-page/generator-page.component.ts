@@ -6,8 +6,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
+import { RssI18nTranslatePipe, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { firstValueFrom } from 'rxjs';
-import { I18nService } from '@core';
 import { LineEnding, OutputFormat, TextEncoding, VariableKind } from '@core/models';
 import { DocumentApiService, TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -46,6 +46,7 @@ const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'CSV', 'TXT'])
     MatIconModule,
     MatSnackBarModule,
     RetentionNoticeComponent,
+    RssI18nTranslatePipe,
     SelectInputComponent,
     TextInputComponent,
     ToggleInputComponent,
@@ -55,7 +56,7 @@ const TEXT_OUTPUT_FORMATS = new Set<OutputFormat>(['HTML', 'XML', 'CSV', 'TXT'])
   styleUrl: './generator-page.component.scss',
 })
 export class GeneratorPageComponent {
-  protected readonly i18n = inject(I18nService);
+  protected readonly i18n = inject(RssI18nTranslateService);
 
   protected readonly supportedTypesResource = rxResource({
     defaultValue: [],
@@ -86,20 +87,20 @@ export class GeneratorPageComponent {
   );
 
   protected readonly charsetOptions = computed<SelectOption<TextEncoding>[]>(() => {
-    const g = this.i18n.t().generator;
+    this.i18n.lang();
     return [
-      { value: 'UTF_8', label: g.charsetUtf8 },
-      { value: 'UTF_8_BOM', label: g.charsetUtf8Bom },
-      { value: 'ISO_8859_1', label: g.charsetLatin1 },
-      { value: 'WINDOWS_1252', label: g.charsetWin1252 },
+      { value: 'UTF_8', label: this.i18n.t('generator.charsetUtf8') },
+      { value: 'UTF_8_BOM', label: this.i18n.t('generator.charsetUtf8Bom') },
+      { value: 'ISO_8859_1', label: this.i18n.t('generator.charsetLatin1') },
+      { value: 'WINDOWS_1252', label: this.i18n.t('generator.charsetWin1252') },
     ];
   });
 
   protected readonly lineEndingOptions = computed<SelectOption<LineEnding>[]>(() => {
-    const g = this.i18n.t().generator;
+    this.i18n.lang();
     return [
-      { value: 'LF', label: g.lineEndingLf },
-      { value: 'CRLF', label: g.lineEndingCrlf },
+      { value: 'LF', label: this.i18n.t('generator.lineEndingLf') },
+      { value: 'CRLF', label: this.i18n.t('generator.lineEndingCrlf') },
     ];
   });
 
@@ -115,7 +116,7 @@ export class GeneratorPageComponent {
   });
 
   protected readonly generatorForm = form(this.generatorModel, (schemaPath) => {
-    required(schemaPath.templateId, { message: this.i18n.t().generator.selectTemplateError });
+    required(schemaPath.templateId, { message: this.i18n.t('generator.selectTemplateError') });
     disabled(schemaPath.outputFormat, { when: () => !this.selectedTemplate() });
     validate(schemaPath.jsonData, ({ value }) => {
       try {
@@ -123,12 +124,12 @@ export class GeneratorPageComponent {
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
           return {
             kind: 'jsonObject',
-            message: this.i18n.t().generator.jsonObjectError,
+            message: this.i18n.t('generator.jsonObjectError'),
           };
         }
         return null;
       } catch {
-        return { kind: 'jsonSyntax', message: this.i18n.t().generator.jsonSyntaxError };
+        return { kind: 'jsonSyntax', message: this.i18n.t('generator.jsonSyntaxError') };
       }
     });
   });
@@ -153,12 +154,13 @@ export class GeneratorPageComponent {
     return PDF_CAPABLE_TEMPLATE_TYPES.has(tpl.type) ? [tpl.type, 'PDF', 'PDFA'] : [tpl.type];
   });
 
-  protected readonly formatOptions = computed<SelectOption<OutputFormat | ''>[]>(() =>
-    this.availableFormats().map((fmt) => ({
+  protected readonly formatOptions = computed<SelectOption<OutputFormat | ''>[]>(() => {
+    this.i18n.lang();
+    return this.availableFormats().map((fmt) => ({
       value: fmt,
-      label: fmt === 'PDFA' ? this.i18n.t().generator.pdfaLabel : fmt,
-    })),
-  );
+      label: fmt === 'PDFA' ? this.i18n.t('generator.pdfaLabel') : fmt,
+    }));
+  });
 
   protected readonly isPdfOutput = computed(() => {
     const fmt = this.generatorModel().outputFormat;
@@ -234,20 +236,22 @@ export class GeneratorPageComponent {
     effect(() => {
       const err: unknown = this.templatesResource.error();
       if (err) {
-        const t = this.i18n.t();
-        void ErrorUtil.extractErrorMessage(err, t.generator.loadTemplatesError).then((msg) => {
-          this.snackBar.open(msg, t.common.close, { duration: 5000 });
-        });
+        void ErrorUtil.extractErrorMessage(err, this.i18n.t('generator.loadTemplatesError')).then(
+          (msg) => {
+            this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
+          },
+        );
       }
     });
 
     effect(() => {
       const err: unknown = this.examplePayloadResource.error();
       if (err) {
-        const t = this.i18n.t();
-        void ErrorUtil.extractErrorMessage(err, t.generator.loadExampleError).then((msg) => {
-          this.snackBar.open(msg, t.common.close, { duration: 4000 });
-        });
+        void ErrorUtil.extractErrorMessage(err, this.i18n.t('generator.loadExampleError')).then(
+          (msg) => {
+            this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 4000 });
+          },
+        );
       }
     });
   }
@@ -264,8 +268,7 @@ export class GeneratorPageComponent {
         jsonData: JSON.stringify(parsed, null, 2),
       }));
     } catch {
-      const t = this.i18n.t();
-      this.snackBar.open(t.generator.invalidJsonToast, t.common.close, {
+      this.snackBar.open(this.i18n.t('generator.invalidJsonToast'), this.i18n.t('common.close'), {
         duration: 3500,
       });
     }
@@ -278,17 +281,14 @@ export class GeneratorPageComponent {
     if (!file) {
       return;
     }
-    const t = this.i18n.t();
     try {
       const dataUri = await FileDownloadUtil.fileToDataUri(file);
       await navigator.clipboard.writeText(dataUri);
-      this.snackBar.open(
-        `${t.generator.imageCopiedBefore}${file.name}${t.generator.imageCopiedAfter}`,
-        'OK',
-        { duration: 4500 },
-      );
+      this.snackBar.open(this.i18n.t('generator.imageCopiedToast', { fileName: file.name }), 'OK', {
+        duration: 4500,
+      });
     } catch {
-      this.snackBar.open(t.generator.imageCopyError, t.common.close, {
+      this.snackBar.open(this.i18n.t('generator.imageCopyError'), this.i18n.t('common.close'), {
         duration: 4000,
       });
     }
@@ -307,7 +307,6 @@ export class GeneratorPageComponent {
 
     await submit(this.generatorForm, async () => {
       const model = this.generatorModel();
-      const t = this.i18n.t();
       try {
         const data = JSON.parse(model.jsonData) as Record<string, unknown>;
         const result = await firstValueFrom(
@@ -326,18 +325,24 @@ export class GeneratorPageComponent {
         FileDownloadUtil.triggerBrowserDownload(result.blob, result.fileName);
 
         const copyInfo = result.storedDocumentId
-          ? `${t.generator.copySavedPrefix}${result.storedDocumentId})`
+          ? this.i18n.t('generator.copySavedSuffix', { id: result.storedDocumentId })
           : '';
         this.snackBar.open(
-          `${t.generator.docGeneratedBefore}${result.fileName}${t.generator.docGeneratedAfter}${copyInfo}`,
+          this.i18n.t('generator.docGeneratedToast', {
+            fileName: result.fileName,
+            copyInfo,
+          }),
           'OK',
           {
             duration: 5000,
           },
         );
       } catch (err) {
-        const msg = await ErrorUtil.extractErrorMessage(err, t.generator.generateError);
-        this.snackBar.open(msg, t.common.close, { duration: 6000 });
+        const msg = await ErrorUtil.extractErrorMessage(
+          err,
+          this.i18n.t('generator.generateError'),
+        );
+        this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 6000 });
       }
     });
   }

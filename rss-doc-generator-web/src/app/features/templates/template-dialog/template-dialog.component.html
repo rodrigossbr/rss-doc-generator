@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>
-  {{ isEdit ? i18n.t().templates.dialog.editTitle : i18n.t().templates.dialog.newTitle }}
+  {{ (isEdit ? 'templates.dialog.editTitle' : 'templates.dialog.newTitle') | i18nTranslate }}
 </h2>
 
 @if (templateForm().submitting()) {
@@ -9,23 +9,23 @@
 <mat-dialog-content class="dialog-content">
   <form class="dialog-form" novalidate (submit)="onFormSubmit($event)">
     <app-text-input
-      [label]="i18n.t().templates.dialog.nameLabel"
-      [placeholder]="i18n.t().templates.dialog.namePlaceholder"
+      [label]="'templates.dialog.nameLabel' | i18nTranslate"
+      [placeholder]="'templates.dialog.namePlaceholder' | i18nTranslate"
       subscriptSizing="dynamic"
       [formField]="templateForm.name"
     />
 
     <app-text-input
-      [label]="i18n.t().templates.dialog.codeLabel"
-      [placeholder]="i18n.t().templates.dialog.codePlaceholder"
-      [hint]="i18n.t().templates.dialog.codeHint"
+      [label]="'templates.dialog.codeLabel' | i18nTranslate"
+      [placeholder]="'templates.dialog.codePlaceholder' | i18nTranslate"
+      [hint]="'templates.dialog.codeHint' | i18nTranslate"
       subscriptSizing="dynamic"
       [formField]="templateForm.code"
     />
 
     <app-textarea-input
-      [label]="i18n.t().templates.dialog.descLabel"
-      [placeholder]="i18n.t().templates.dialog.descPlaceholder"
+      [label]="'templates.dialog.descLabel' | i18nTranslate"
+      [placeholder]="'templates.dialog.descPlaceholder' | i18nTranslate"
       subscriptSizing="dynamic"
       [rows]="2"
       [formField]="templateForm.description"
@@ -41,11 +41,12 @@
       />
       <app-action-button
         [text]="
-          selectedFile()
-            ? i18n.t().templates.dialog.changeFileBtn
+          (selectedFile()
+            ? 'templates.dialog.changeFileBtn'
             : isEdit
-              ? i18n.t().templates.dialog.replaceFileBtn
-              : i18n.t().templates.dialog.selectFileBtn
+              ? 'templates.dialog.replaceFileBtn'
+              : 'templates.dialog.selectFileBtn'
+          ) | i18nTranslate
         "
         icon="upload_file"
         appearance="outlined"
@@ -62,14 +63,20 @@
       } @else if (isEdit && data.template) {
         <div class="file-info muted">
           <mat-icon>description</mat-icon>
-          <span
-            >{{ i18n.t().templates.dialog.currentFilePrefix
-            }}{{ data.template.originalFileName }} ({{ formatSize(data.template.size) }})</span
-          >
+          <span>{{
+            'templates.dialog.currentFile'
+              | i18nTranslate
+                : {
+                    fileName: data.template.originalFileName,
+                    size: formatSize(data.template.size),
+                  }
+          }}</span>
         </div>
       } @else {
         <div class="file-hint">
-          {{ i18n.t().templates.dialog.acceptedFormatsPrefix }}{{ acceptedExtensions() }}
+          {{
+            'templates.dialog.acceptedFormats' | i18nTranslate: { formats: acceptedExtensions() }
+          }}
         </div>
       }
     </div>
@@ -78,14 +85,16 @@
 
 <mat-dialog-actions align="end" class="dialog-actions">
   <app-action-button
-    [text]="i18n.t().common.cancel"
+    [text]="'common.cancel' | i18nTranslate"
     appearance="text"
     color="neutral"
     [disabled]="templateForm().submitting()"
     (clicked)="dialogRef.close()"
   />
   <app-action-button
-    [text]="isEdit ? i18n.t().templates.dialog.saveChangesBtn : i18n.t().templates.dialog.uploadBtn"
+    [text]="
+      (isEdit ? 'templates.dialog.saveChangesBtn' : 'templates.dialog.uploadBtn') | i18nTranslate
+    "
     [icon]="isEdit ? 'save' : 'cloud_upload'"
     color="primary"
     [loading]="templateForm().submitting()"

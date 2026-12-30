@@ -10,8 +10,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
+import { RssI18nTranslatePipe, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { firstValueFrom } from 'rxjs';
-import { I18nService } from '@core';
 import { TemplateResponse, TemplateType, TemplateVariable } from '@core/models';
 import { DocumentApiService, TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -47,6 +47,7 @@ interface TemplatesFilterModel {
     MatSnackBarModule,
     MatTableModule,
     MatTooltipModule,
+    RssI18nTranslatePipe,
     SearchInputComponent,
     SelectInputComponent,
     TypeBadgeComponent,
@@ -55,7 +56,6 @@ interface TemplatesFilterModel {
   styleUrl: './templates-page.component.scss',
 })
 export class TemplatesPageComponent {
-  protected readonly i18n = inject(I18nService);
   protected readonly displayedColumns = [
     'name',
     'type',
@@ -83,9 +83,10 @@ export class TemplatesPageComponent {
   });
 
   protected readonly typeOptions = computed<SelectOption<TemplateType | null>[]>(() => {
+    this.i18n.lang();
     const types = this.supportedTypesResource.hasValue() ? this.supportedTypesResource.value() : [];
     return [
-      { value: null, label: this.i18n.t().templates.allTypes },
+      { value: null, label: this.i18n.t('templates.allTypes') },
       ...types.map((docType) => ({
         value: docType.type,
         label: `${docType.type} (.${docType.extension})`,
@@ -110,6 +111,7 @@ export class TemplatesPageComponent {
     this.templatesResource.hasValue() ? this.templatesResource.value().page.totalElements : 0,
   );
 
+  private readonly i18n = inject(RssI18nTranslateService);
   private readonly templateApi = inject(TemplateApiService);
   private readonly documentApi = inject(DocumentApiService);
   private readonly dialog = inject(MatDialog);
@@ -120,9 +122,8 @@ export class TemplatesPageComponent {
     effect(() => {
       const err: unknown = this.templatesResource.error();
       if (err) {
-        const t = this.i18n.t();
-        void ErrorUtil.extractErrorMessage(err, t.templates.loadError).then((msg) => {
-          this.snackBar.open(msg, t.common.close, { duration: 5000 });
+        void ErrorUtil.extractErrorMessage(err, this.i18n.t('templates.loadError')).then((msg) => {
+          this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
         });
       }
     });
@@ -149,14 +150,10 @@ export class TemplatesPageComponent {
 
     ref.afterClosed().subscribe((saved?: TemplateResponse) => {
       if (saved) {
-        const txt = this.i18n.t().templates;
-        this.snackBar.open(
-          template
-            ? `${txt.updatedToastPrefix}${saved.name}${txt.updatedToastSuffix}`
-            : `${txt.updatedToastPrefix}${saved.name}${txt.uploadedToastSuffix}`,
-          'OK',
-          { duration: 3500 },
-        );
+        const message = template
+          ? this.i18n.t('templates.updatedToast', { name: saved.name })
+          : this.i18n.t('templates.uploadedToast', { name: saved.name });
+        this.snackBar.open(message, 'OK', { duration: 3500 });
         this.templatesResource.reload();
       }
     });
@@ -173,21 +170,22 @@ export class TemplatesPageComponent {
       );
       FileDownloadUtil.triggerBrowserDownload(file.blob, file.fileName);
     } catch (err) {
-      const t = this.i18n.t();
-      const msg = await ErrorUtil.extractErrorMessage(err, t.templates.downloadError);
-      this.snackBar.open(msg, t.common.close, { duration: 5000 });
+      const msg = await ErrorUtil.extractErrorMessage(err, this.i18n.t('templates.downloadError'));
+      this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
     }
   }
 
   protected async deleteTemplate(template: TemplateResponse): Promise<void> {
-    const t = this.i18n.t();
     const dialogRef = this.dialog.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
       ConfirmDialogComponent,
       {
         data: {
-          title: t.templates.deleteDialogTitle,
-          message: `${t.templates.deleteDialogBefore}${template.name}" (${template.code}${t.templates.deleteDialogAfter}`,
-          confirmLabel: t.common.delete,
+          title: this.i18n.t('templates.deleteDialogTitle'),
+          message: this.i18n.t('templates.deleteDialogMessage', {
+            name: template.name,
+            code: template.code,
+          }),
+          confirmLabel: this.i18n.t('common.delete'),
           confirmColor: 'warn',
         },
       },
@@ -199,11 +197,11 @@ export class TemplatesPageComponent {
     }
     try {
       await firstValueFrom(this.templateApi.delete(template.id));
-      this.snackBar.open(t.templates.deletedToast, 'OK', { duration: 3000 });
+      this.snackBar.open(this.i18n.t('templates.deletedToast'), 'OK', { duration: 3000 });
       this.templatesResource.reload();
     } catch (err) {
-      const msg = await ErrorUtil.extractErrorMessage(err, t.templates.deleteError);
-      this.snackBar.open(msg, t.common.close, { duration: 5000 });
+      const msg = await ErrorUtil.extractErrorMessage(err, this.i18n.t('templates.deleteError'));
+      this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
     }
   }
 
@@ -212,11 +210,13 @@ export class TemplatesPageComponent {
   }
 
   protected describeVariable(variable: TemplateVariable): string {
-    const txt = this.i18n.t().templates;
     const fields =
       variable.fields.length > 0
-        ? `${txt.fieldsPrefix}${variable.fields.map((f) => `${f.name} (${f.kind})`).join(', ')}`
+        ? this.i18n.t('templates.fieldsSuffix', {
+            fields: variable.fields.map((f) => `${f.name} (${f.kind})`).join(', '),
+          })
         : '';
-    return `${variable.name} [${variable.kind}]${variable.repeatable ? txt.repeatableTag : ''}${fields}`;
+    const repeatable = variable.repeatable ? this.i18n.t('templates.repeatableTag') : '';
+    return `${variable.name} [${variable.kind}]${repeatable}${fields}`;
   }
 }

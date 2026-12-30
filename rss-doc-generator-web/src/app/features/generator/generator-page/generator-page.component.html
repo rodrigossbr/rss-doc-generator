@@ -1,8 +1,8 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>{{ i18n.t().generator.title }}</h1>
-      <p>{{ i18n.t().generator.subtitle }}</p>
+      <h1>{{ 'generator.title' | i18nTranslate }}</h1>
+      <p>{{ 'generator.subtitle' | i18nTranslate }}</p>
     </div>
   </header>
 
@@ -11,14 +11,14 @@
       <div class="controls-row">
         <app-select-input
           class="grow"
-          [label]="i18n.t().generator.templateLabel"
+          [label]="'generator.templateLabel' | i18nTranslate"
           [options]="templateOptions()"
           [formField]="generatorForm.templateId"
         />
 
         <app-select-input
           class="format-field"
-          [label]="i18n.t().generator.outputFormatLabel"
+          [label]="'generator.outputFormatLabel' | i18nTranslate"
           [options]="formatOptions()"
           [formField]="generatorForm.outputFormat"
         />
@@ -27,14 +27,14 @@
       <div class="controls-row">
         <app-text-input
           class="grow"
-          [label]="i18n.t().generator.fileNameLabel"
-          [placeholder]="i18n.t().generator.fileNamePlaceholder"
+          [label]="'generator.fileNameLabel' | i18nTranslate"
+          [placeholder]="'generator.fileNamePlaceholder' | i18nTranslate"
           [formField]="generatorForm.fileName"
         />
 
         <div class="toggle-box">
           <app-toggle-input
-            [label]="i18n.t().generator.storeCopyLabel"
+            [label]="'generator.storeCopyLabel' | i18nTranslate"
             [formField]="generatorForm.storeCopy"
           />
         </div>
@@ -51,7 +51,7 @@
         <div class="controls-row options-row">
           <div class="toggle-box">
             <app-toggle-input
-              [label]="i18n.t().generator.pdfUaLabel"
+              [label]="'generator.pdfUaLabel' | i18nTranslate"
               [formField]="generatorForm.pdfUa"
             />
           </div>
@@ -62,14 +62,14 @@
         <div class="controls-row options-row">
           <app-select-input
             class="grow"
-            [label]="i18n.t().generator.charsetLabel"
+            [label]="'generator.charsetLabel' | i18nTranslate"
             [options]="charsetOptions()"
             [formField]="generatorForm.charset"
           />
 
           <app-select-input
             class="grow"
-            [label]="i18n.t().generator.lineEndingLabel"
+            [label]="'generator.lineEndingLabel' | i18nTranslate"
             [options]="lineEndingOptions()"
             [formField]="generatorForm.lineEnding"
           />
@@ -80,10 +80,10 @@
 
       <div class="editor-header">
         <div>
-          <h3>{{ i18n.t().generator.dataHeading }}</h3>
+          <h3>{{ 'generator.dataHeading' | i18nTranslate }}</h3>
           <span class="editor-sub"
-            >{{ i18n.t().generator.dataSubBefore }}<code>data</code
-            >{{ i18n.t().generator.dataSubAfter }}</span
+            >{{ 'generator.dataSubBefore' | i18nTranslate }}<code>data</code
+            >{{ 'generator.dataSubAfter' | i18nTranslate }}</span
           >
         </div>
         <div class="editor-actions">
@@ -96,30 +96,30 @@
               (change)="onPickImageForBase64($event)"
             />
             <app-action-button
-              [text]="i18n.t().generator.imageToBase64Btn"
+              [text]="'generator.imageToBase64Btn' | i18nTranslate"
               icon="image"
               appearance="outlined"
               color="neutral"
-              [tooltip]="i18n.t().generator.imageToBase64Tooltip"
+              [tooltip]="'generator.imageToBase64Tooltip' | i18nTranslate"
               (clicked)="imgInput.click()"
             />
           }
           <app-action-button
-            [text]="i18n.t().generator.loadExampleBtn"
+            [text]="'generator.loadExampleBtn' | i18nTranslate"
             icon="auto_fix_high"
             appearance="outlined"
             color="neutral"
-            [tooltip]="i18n.t().generator.loadExampleTooltip"
+            [tooltip]="'generator.loadExampleTooltip' | i18nTranslate"
             [loading]="examplePayloadResource.isLoading()"
             [disabled]="!selectedTemplate()"
             (clicked)="reloadExamplePayload()"
           />
           <app-action-button
-            [text]="i18n.t().generator.formatBtn"
+            [text]="'generator.formatBtn' | i18nTranslate"
             icon="code"
             appearance="outlined"
             color="neutral"
-            [tooltip]="i18n.t().generator.formatTooltip"
+            [tooltip]="'generator.formatTooltip' | i18nTranslate"
             (clicked)="formatJson()"
           />
         </div>
@@ -143,9 +143,8 @@
       <div class="submit-row">
         <app-action-button
           [text]="
-            generatorForm().submitting()
-              ? i18n.t().generator.generatingBtn
-              : i18n.t().generator.generateBtn
+            (generatorForm().submitting() ? 'generator.generatingBtn' : 'generator.generateBtn')
+              | i18nTranslate
           "
           icon="bolt"
           color="primary"
@@ -157,7 +156,7 @@
     </form>
 
     <aside class="surface-card sidebar-card">
-      <h3>{{ i18n.t().generator.varsHeading }}</h3>
+      <h3>{{ 'generator.varsHeading' | i18nTranslate }}</h3>
 
       @if (selectedTemplate(); as tpl) {
         <div class="tpl-summary">
@@ -166,7 +165,7 @@
         </div>
 
         @if (tpl.variables.length === 0) {
-          <p class="muted">{{ i18n.t().generator.noVarsDetected }}</p>
+          <p class="muted">{{ 'generator.noVarsDetected' | i18nTranslate }}</p>
         } @else {
           <div class="var-cards">
             @for (v of tpl.variables; track v.name) {
@@ -177,7 +176,7 @@
                   <span class="var-kind">{{ v.kind }}</span>
                 </div>
                 @if (v.repeatable) {
-                  <span class="var-tag">{{ i18n.t().generator.repeatableTag }}</span>
+                  <span class="var-tag">{{ 'generator.repeatableTag' | i18nTranslate }}</span>
                 }
                 @if (v.fields.length > 0) {
                   <div class="var-fields">
@@ -193,7 +192,7 @@
           </div>
         }
       } @else {
-        <p class="muted">{{ i18n.t().generator.selectTemplateHint }}</p>
+        <p class="muted">{{ 'generator.selectTemplateHint' | i18nTranslate }}</p>
       }
     </aside>
   </div>

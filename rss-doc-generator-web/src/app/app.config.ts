@@ -10,8 +10,9 @@ import {
 } from '@angular/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter } from '@angular/router';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { provideStateStoreConfig } from '@rssbr/state-store';
-import { I18nService, PtBrMatPaginatorIntl } from '@core';
+import { DOC_GEN_I18N_CONFIG, PtBrMatPaginatorIntl } from '@core';
 
 import { routes } from './app.routes';
 
@@ -24,9 +25,8 @@ export const appConfig: ApplicationConfig = {
       storage: 'local',
       syncTabs: true,
     }),
-    provideAppInitializer(() => {
-      inject(I18nService);
-    }),
+    provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
+    provideAppInitializer(() => inject(RssI18nTranslateService).init()),
     provideRouter(routes),
     provideHttpClient(),
     { provide: LOCALE_ID, useValue: 'pt-BR' },

@@ -3,7 +3,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { GeneratedDocumentResponse, PagedModel, RetentionPolicyResponse } from '@core/models';
 import { DocumentApiService } from '@core/services';
 import { FileDownloadUtil } from '@core/utils';
@@ -59,6 +60,7 @@ describe('HistoryPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [HistoryPageComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         {
           provide: DocumentApiService,
           useValue: {
@@ -73,7 +75,7 @@ describe('HistoryPageComponent', () => {
       .overrideProvider(MatDialog, { useValue: { open: dialogOpenSpy } })
       .overrideProvider(MatSnackBar, { useValue: { open: snackBarOpenSpy } })
       .compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
   });
 
   afterEach(() => {

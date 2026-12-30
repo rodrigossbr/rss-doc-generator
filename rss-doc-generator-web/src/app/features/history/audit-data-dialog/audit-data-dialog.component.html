@@ -1,12 +1,18 @@
-<h2 mat-dialog-title>{{ t().history.auditDialogTitlePrefix }}{{ data.fileName }}</h2>
+<h2 mat-dialog-title>
+  {{ 'history.auditDialogTitle' | i18nTranslate: { fileName: data.fileName } }}
+</h2>
 <mat-dialog-content>
   <p class="subtitle">
-    {{ t().history.colTemplate }}: <strong class="mono">{{ data.code }}</strong> ({{
+    {{ 'history.colTemplate' | i18nTranslate }}: <strong class="mono">{{ data.code }}</strong> ({{
       data.outputFormat
     }})
   </p>
   <pre class="code-box mono">{{ data.inputData | json }}</pre>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <app-action-button [text]="t().common.close" color="primary" (clicked)="dialogRef.close()" />
+  <app-action-button
+    [text]="'common.close' | i18nTranslate"
+    color="primary"
+    (clicked)="dialogRef.close()"
+  />
 </mat-dialog-actions>

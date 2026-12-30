@@ -8,7 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { I18nService } from '@core';
+import { RssI18nKey, RssI18nTranslatePipe, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { AuditEventType, AuditLogStatus } from '@core/models';
 import { AuditLogApiService, DocumentApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -44,6 +44,7 @@ interface AuditLogsFilterModel {
     MatTableModule,
     MatTooltipModule,
     RetentionNoticeComponent,
+    RssI18nTranslatePipe,
     SearchInputComponent,
     SelectInputComponent,
     TypeBadgeComponent,
@@ -61,27 +62,24 @@ export class AuditLogsPageComponent {
     'requestId',
   ];
 
-  protected readonly i18n = inject(I18nService);
-  protected readonly t = this.i18n.t;
-
   protected readonly eventTypeOptions = computed<SelectOption<AuditEventType | ''>[]>(() => {
-    const logs = this.t().auditLogs;
+    this.i18n.lang();
     return [
-      { value: '', label: logs.allEvents },
-      { value: 'TEMPLATE_CREATED', label: logs.eventCreated },
-      { value: 'TEMPLATE_UPDATED', label: logs.eventUpdated },
-      { value: 'TEMPLATE_DELETED', label: logs.eventDeleted },
-      { value: 'DOCUMENT_GENERATED', label: logs.eventGenerated },
-      { value: 'DOCUMENT_GENERATION_FAILED', label: logs.eventFailed },
+      { value: '', label: this.i18n.t('auditLogs.allEvents') },
+      { value: 'TEMPLATE_CREATED', label: this.i18n.t('auditLogs.eventCreated') },
+      { value: 'TEMPLATE_UPDATED', label: this.i18n.t('auditLogs.eventUpdated') },
+      { value: 'TEMPLATE_DELETED', label: this.i18n.t('auditLogs.eventDeleted') },
+      { value: 'DOCUMENT_GENERATED', label: this.i18n.t('auditLogs.eventGenerated') },
+      { value: 'DOCUMENT_GENERATION_FAILED', label: this.i18n.t('auditLogs.eventFailed') },
     ];
   });
 
   protected readonly statusOptions = computed<SelectOption<AuditLogStatus | ''>[]>(() => {
-    const logs = this.t().auditLogs;
+    this.i18n.lang();
     return [
-      { value: '', label: logs.allStatuses },
-      { value: 'SUCCESS', label: logs.statusSuccess },
-      { value: 'ERROR', label: logs.statusError },
+      { value: '', label: this.i18n.t('auditLogs.allStatuses') },
+      { value: 'SUCCESS', label: this.i18n.t('auditLogs.statusSuccess') },
+      { value: 'ERROR', label: this.i18n.t('auditLogs.statusError') },
     ];
   });
 
@@ -126,6 +124,7 @@ export class AuditLogsPageComponent {
     this.logsResource.hasValue() ? this.logsResource.value().page.totalElements : 0,
   );
 
+  private readonly i18n = inject(RssI18nTranslateService);
   private readonly auditLogApi = inject(AuditLogApiService);
   private readonly documentApi = inject(DocumentApiService);
   private readonly snackBar = inject(MatSnackBar);
@@ -134,9 +133,8 @@ export class AuditLogsPageComponent {
     effect(() => {
       const err: unknown = this.logsResource.error();
       if (err) {
-        const dict = this.t();
-        void ErrorUtil.extractErrorMessage(err, dict.auditLogs.loadError).then((msg) => {
-          this.snackBar.open(msg, dict.common.close, { duration: 5000 });
+        void ErrorUtil.extractErrorMessage(err, this.i18n.t('auditLogs.loadError')).then((msg) => {
+          this.snackBar.open(msg, this.i18n.t('common.close'), { duration: 5000 });
         });
       }
     });
@@ -163,19 +161,18 @@ export class AuditLogsPageComponent {
     this.pageSize.set(event.pageSize);
   }
 
-  protected eventLabel(eventType: AuditEventType): string {
-    const logs = this.t().auditLogs;
+  protected eventLabelKey(eventType: AuditEventType): RssI18nKey {
     switch (eventType) {
       case 'TEMPLATE_CREATED':
-        return logs.eventCreated;
+        return 'auditLogs.eventCreated';
       case 'TEMPLATE_UPDATED':
-        return logs.eventUpdated;
+        return 'auditLogs.eventUpdated';
       case 'TEMPLATE_DELETED':
-        return logs.eventDeleted;
+        return 'auditLogs.eventDeleted';
       case 'DOCUMENT_GENERATED':
-        return logs.eventGenerated;
+        return 'auditLogs.eventGenerated';
       case 'DOCUMENT_GENERATION_FAILED':
-        return logs.eventFailed;
+        return 'auditLogs.eventFailed';
     }
   }
 
@@ -199,12 +196,13 @@ export class AuditLogsPageComponent {
   }
 
   protected async copyRequestId(requestId: string): Promise<void> {
-    const dict = this.t();
     try {
       await navigator.clipboard.writeText(requestId);
-      this.snackBar.open(dict.auditLogs.requestIdCopiedToast, 'OK', { duration: 2500 });
+      this.snackBar.open(this.i18n.t('auditLogs.requestIdCopiedToast'), 'OK', { duration: 2500 });
     } catch {
-      this.snackBar.open(dict.auditLogs.requestIdCopyError, dict.common.close, { duration: 3000 });
+      this.snackBar.open(this.i18n.t('auditLogs.requestIdCopyError'), this.i18n.t('common.close'), {
+        duration: 3000,
+      });
     }
   }
 }

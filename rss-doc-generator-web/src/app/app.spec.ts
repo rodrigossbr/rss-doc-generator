@@ -2,7 +2,8 @@ import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { IconButtonComponent } from '@shared';
 import { BehaviorSubject } from 'rxjs';
 import { version as appVersion } from '../../package.json';
@@ -21,6 +22,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         provideRouter([{ path: '**', children: [] }]),
         {
           provide: BreakpointObserver,
@@ -30,7 +32,7 @@ describe('App', () => {
         },
       ],
     }).compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
   });
 
   it('should create the app shell', () => {

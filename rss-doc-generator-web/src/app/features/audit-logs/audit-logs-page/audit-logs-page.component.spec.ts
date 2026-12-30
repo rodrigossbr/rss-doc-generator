@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { PageEvent } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { AuditLogResponse, PagedModel, RetentionPolicyResponse } from '@core/models';
 import { AuditLogApiService, DocumentApiService } from '@core/services';
 import { ActionButtonComponent, IconButtonComponent } from '@shared';
@@ -139,13 +140,14 @@ describe('AuditLogsPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AuditLogsPageComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         { provide: AuditLogApiService, useValue: { list: listSpy } },
         { provide: DocumentApiService, useValue: { getRetentionPolicy: retentionSpy } },
       ],
     })
       .overrideProvider(MatSnackBar, { useValue: { open: snackOpenSpy } })
       .compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
 
     const fixture = TestBed.createComponent(AuditLogsPageComponent);
     fixture.detectChanges();

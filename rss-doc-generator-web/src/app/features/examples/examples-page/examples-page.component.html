@@ -1,8 +1,8 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>{{ t().examples.title }}</h1>
-      <p>{{ t().examples.subtitle }}</p>
+      <h1>{{ 'examples.title' | i18nTranslate }}</h1>
+      <p>{{ 'examples.subtitle' | i18nTranslate }}</p>
     </div>
   </header>
 
@@ -14,11 +14,11 @@
     @if (!examplesResource.isLoading() && examples().length === 0) {
       <app-empty-state
         icon="menu_book"
-        [title]="t().examples.emptyTitle"
-        [description]="t().examples.emptyDesc"
+        [title]="'examples.emptyTitle' | i18nTranslate"
+        [description]="'examples.emptyDesc' | i18nTranslate"
       >
         <app-action-button
-          [text]="t().examples.retryBtn"
+          [text]="'examples.retryBtn' | i18nTranslate"
           icon="refresh"
           appearance="outlined"
           color="neutral"
@@ -34,22 +34,22 @@
                 <div>
                   <div class="guide-title">
                     <app-type-badge [type]="guide.type" />
-                    <span class="engine-chip"
-                      >{{ t().examples.enginePrefix }}{{ guide.engine }}</span
-                    >
+                    <span class="engine-chip">{{
+                      'examples.engineLabel' | i18nTranslate: { engine: guide.engine }
+                    }}</span>
                   </div>
                   <p class="guide-summary">{{ guide.summary }}</p>
                 </div>
                 <app-action-button
-                  [text]="t().examples.downloadBtnPrefix + guide.fileName"
+                  [text]="'examples.downloadBtn' | i18nTranslate: { fileName: guide.fileName }"
                   icon="download"
                   color="primary"
-                  [tooltip]="t().examples.downloadTooltip"
+                  [tooltip]="'examples.downloadTooltip' | i18nTranslate"
                   (clicked)="downloadSample(guide)"
                 />
               </div>
 
-              <h3>{{ t().examples.syntaxRulesHeading }}</h3>
+              <h3>{{ 'examples.syntaxRulesHeading' | i18nTranslate }}</h3>
               <div class="rules-grid">
                 @for (rule of guide.syntaxRules; track rule.syntax) {
                   <div class="rule-item">
@@ -63,14 +63,19 @@
                 @if (guide.sampleContent) {
                   <div class="code-panel">
                     <div class="panel-head">
-                      <h4>{{ t().examples.templateContentPrefix }} ({{ guide.fileName }})</h4>
+                      <h4>
+                        {{
+                          'examples.templateContentHeading'
+                            | i18nTranslate: { fileName: guide.fileName }
+                        }}
+                      </h4>
                       <app-action-button
-                        [text]="t().common.copy"
+                        [text]="'common.copy' | i18nTranslate"
                         icon="content_copy"
                         appearance="text"
                         color="primary"
-                        [tooltip]="t().examples.copyTemplateTooltip"
-                        (clicked)="copyText(guide.sampleContent, t().examples.templateCopiedToast)"
+                        [tooltip]="'examples.copyTemplateTooltip' | i18nTranslate"
+                        (clicked)="copyTemplate(guide.sampleContent)"
                       />
                     </div>
                     <pre class="code-block mono">{{ guide.sampleContent }}</pre>
@@ -79,13 +84,13 @@
 
                 <div class="code-panel">
                   <div class="panel-head">
-                    <h4>{{ t().examples.sampleJsonHeading }} (<code>data</code>)</h4>
+                    <h4>{{ 'examples.sampleJsonHeading' | i18nTranslate }} (<code>data</code>)</h4>
                     <app-action-button
-                      [text]="t().examples.copyJsonBtn"
+                      [text]="'examples.copyJsonBtn' | i18nTranslate"
                       icon="content_copy"
                       appearance="text"
                       color="primary"
-                      [tooltip]="t().examples.copyJsonTooltip"
+                      [tooltip]="'examples.copyJsonTooltip' | i18nTranslate"
                       (clicked)="copyJson(guide.sampleData)"
                     />
                   </div>

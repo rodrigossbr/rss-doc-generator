@@ -1,17 +1,18 @@
 <div class="page-container">
   <header class="page-header">
     <div>
-      <h1>{{ t().auditLogs.title }}</h1>
+      <h1>{{ 'auditLogs.title' | i18nTranslate }}</h1>
       <p>
-        {{ t().auditLogs.subtitleBefore }}<code>storeCopy</code>{{ t().auditLogs.subtitleAfter }}
+        {{ 'auditLogs.subtitleBefore' | i18nTranslate }}<code>storeCopy</code
+        >{{ 'auditLogs.subtitleAfter' | i18nTranslate }}
       </p>
     </div>
     <app-action-button
-      [text]="t().common.refresh"
+      [text]="'common.refresh' | i18nTranslate"
       icon="refresh"
       appearance="outlined"
       color="neutral"
-      [tooltip]="t().auditLogs.reloadTooltip"
+      [tooltip]="'auditLogs.reloadTooltip' | i18nTranslate"
       (clicked)="reloadLogs()"
     />
   </header>
@@ -21,36 +22,36 @@
   <section class="surface-card filters-bar">
     <app-select-input
       class="filter-select"
-      [label]="t().auditLogs.eventLabel"
+      [label]="'auditLogs.eventLabel' | i18nTranslate"
       [options]="eventTypeOptions()"
       [formField]="filterForm.eventType"
     />
 
     <app-select-input
       class="filter-status"
-      [label]="t().common.status"
+      [label]="'common.status' | i18nTranslate"
       [options]="statusOptions()"
       [formField]="filterForm.status"
     />
 
     <app-search-input
       class="filter-search"
-      [label]="t().auditLogs.templateCodeLabel"
-      [placeholder]="t().auditLogs.templateCodePlaceholder"
+      [label]="'auditLogs.templateCodeLabel' | i18nTranslate"
+      [placeholder]="'auditLogs.templateCodePlaceholder' | i18nTranslate"
       [formField]="filterForm.templateCode"
       (submitted)="applyFilters()"
     />
 
     <div class="filter-actions">
       <app-action-button
-        [text]="t().common.filter"
+        [text]="'common.filter' | i18nTranslate"
         icon="filter_list"
         appearance="outlined"
         color="neutral"
         (clicked)="applyFilters()"
       />
       <app-action-button
-        [text]="t().common.clear"
+        [text]="'common.clear' | i18nTranslate"
         icon="clear_all"
         appearance="text"
         color="neutral"
@@ -67,28 +68,30 @@
     @if (!logsResource.isLoading() && logs().length === 0) {
       <app-empty-state
         icon="receipt_long"
-        [title]="t().auditLogs.emptyTitle"
-        [description]="t().auditLogs.emptyDesc"
+        [title]="'auditLogs.emptyTitle' | i18nTranslate"
+        [description]="'auditLogs.emptyDesc' | i18nTranslate"
       />
     } @else {
       <div class="table-wrapper">
         <table mat-table [dataSource]="logs()">
           <ng-container matColumnDef="createdAt">
-            <th mat-header-cell *matHeaderCellDef>{{ t().auditLogs.colDateTime }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.colDateTime' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item" class="date-cell">
               {{ item.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="eventType">
-            <th mat-header-cell *matHeaderCellDef>{{ t().auditLogs.eventLabel }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.eventLabel' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
-              <span [class]="eventClass(item.eventType)">{{ eventLabel(item.eventType) }}</span>
+              <span [class]="eventClass(item.eventType)">{{
+                eventLabelKey(item.eventType) | i18nTranslate
+              }}</span>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>{{ t().common.status }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'common.status' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <span
                 class="status-pill"
@@ -99,16 +102,15 @@
                   item.status === 'SUCCESS' ? 'check_circle' : 'error'
                 }}</mat-icon>
                 {{
-                  item.status === 'SUCCESS'
-                    ? t().auditLogs.statusSuccess
-                    : t().auditLogs.statusError
+                  (item.status === 'SUCCESS' ? 'auditLogs.statusSuccess' : 'auditLogs.statusError')
+                    | i18nTranslate
                 }}
               </span>
             </td>
           </ng-container>
 
           <ng-container matColumnDef="template">
-            <th mat-header-cell *matHeaderCellDef>{{ t().history.colTemplate }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'history.colTemplate' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="tpl-cell">
                 <div class="tpl-head">
@@ -125,7 +127,7 @@
           </ng-container>
 
           <ng-container matColumnDef="details">
-            <th mat-header-cell *matHeaderCellDef>{{ t().auditLogs.colDetails }}</th>
+            <th mat-header-cell *matHeaderCellDef>{{ 'auditLogs.colDetails' | i18nTranslate }}</th>
             <td mat-cell *matCellDef="let item">
               <div class="details-cell">
                 <div class="details-meta">
@@ -147,13 +149,15 @@
                       [class.copy-saved]="item.storedCopy"
                       [matTooltip]="
                         item.storedCopy
-                          ? t().auditLogs.copySavedTooltipPrefix +
-                            (item.generatedDocumentId || '-') +
-                            ')'
-                          : t().auditLogs.streamOnlyTooltip
+                          ? ('auditLogs.copySavedTooltip'
+                            | i18nTranslate: { id: item.generatedDocumentId || '-' })
+                          : ('auditLogs.streamOnlyTooltip' | i18nTranslate)
                       "
                     >
-                      {{ item.storedCopy ? t().auditLogs.copySavedChip : t().auditLogs.noCopyChip }}
+                      {{
+                        (item.storedCopy ? 'auditLogs.copySavedChip' : 'auditLogs.noCopyChip')
+                          | i18nTranslate
+                      }}
                     </span>
                   }
                 </div>
@@ -174,8 +178,8 @@
                   }}</span>
                   <app-icon-button
                     icon="content_copy"
-                    [tooltip]="t().auditLogs.copyRequestIdTooltip"
-                    [ariaLabel]="t().auditLogs.copyRequestIdTooltip"
+                    [tooltip]="'auditLogs.copyRequestIdTooltip' | i18nTranslate"
+                    [ariaLabel]="'auditLogs.copyRequestIdTooltip' | i18nTranslate"
                     (clicked)="copyRequestId(item.requestId)"
                   />
                 </div>

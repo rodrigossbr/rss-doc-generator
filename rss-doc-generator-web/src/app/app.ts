@@ -9,16 +9,16 @@ import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { I18nService } from '@core';
+import { RssI18nKey, RssI18nTranslatePipe, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { ThemeStoreService } from '@core/services';
 import { environment } from '@env/environment';
 import { IconButtonComponent } from '@shared';
 import { version as appVersion } from '../../package.json';
 
 interface NavItem {
-  label: string;
-  route: string;
-  icon: string;
+  readonly labelKey: RssI18nKey;
+  readonly route: string;
+  readonly icon: string;
 }
 
 @Component({
@@ -35,13 +35,14 @@ interface NavItem {
     MatButtonModule,
     MatDividerModule,
     IconButtonComponent,
+    RssI18nTranslatePipe,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  protected readonly i18n = inject(I18nService);
   protected readonly isHandset = signal(false);
+  protected readonly isPt = computed(() => this.i18n.lang() === 'pt');
   protected readonly isDarkTheme = computed(() => this.themeStore.isDark());
   protected readonly envBadge = environment.production ? null : environment.name.toUpperCase();
   protected readonly envClass = `env-badge env-${environment.name}`;
@@ -49,18 +50,16 @@ export class App {
   protected readonly currentYear = new Date().getFullYear();
   protected readonly appVersion = appVersion;
 
-  protected readonly navItems = computed<readonly NavItem[]>(() => {
-    const nav = this.i18n.t().shell.nav;
-    return [
-      { label: nav.home, route: '/home', icon: 'home' },
-      { label: nav.templates, route: '/templates', icon: 'description' },
-      { label: nav.generate, route: '/generate', icon: 'bolt' },
-      { label: nav.history, route: '/history', icon: 'history' },
-      { label: nav.logs, route: '/logs', icon: 'receipt_long' },
-      { label: nav.examples, route: '/examples', icon: 'menu_book' },
-    ];
-  });
+  protected readonly navItems: readonly NavItem[] = [
+    { labelKey: 'shell.nav.home', route: '/home', icon: 'home' },
+    { labelKey: 'shell.nav.templates', route: '/templates', icon: 'description' },
+    { labelKey: 'shell.nav.generate', route: '/generate', icon: 'bolt' },
+    { labelKey: 'shell.nav.history', route: '/history', icon: 'history' },
+    { labelKey: 'shell.nav.logs', route: '/logs', icon: 'receipt_long' },
+    { labelKey: 'shell.nav.examples', route: '/examples', icon: 'menu_book' },
+  ];
 
+  private readonly i18n = inject(RssI18nTranslateService);
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly themeStore = inject(ThemeStoreService);
 
@@ -71,6 +70,10 @@ export class App {
       .subscribe((result) => {
         this.isHandset.set(result.matches);
       });
+  }
+
+  protected toggleLang(): void {
+    void this.i18n.toggleLang();
   }
 
   protected toggleTheme(): void {

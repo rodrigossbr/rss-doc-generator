@@ -4,8 +4,8 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { RssI18nTranslatePipe, RssI18nTranslateService } from '@rssbr/i18n-translate';
 import { Observable, firstValueFrom } from 'rxjs';
-import { I18nService } from '@core';
 import { SupportedDocumentType, TemplateResponse } from '@core/models';
 import { TemplateApiService } from '@core/services';
 import { ErrorUtil, FileDownloadUtil } from '@core/utils';
@@ -31,6 +31,7 @@ interface TemplateFormModel {
     MatIconModule,
     MatProgressBarModule,
     MatSnackBarModule,
+    RssI18nTranslatePipe,
     TextInputComponent,
     TextareaInputComponent,
   ],
@@ -38,7 +39,7 @@ interface TemplateFormModel {
   styleUrl: './template-dialog.component.scss',
 })
 export class TemplateDialogComponent {
-  protected readonly i18n = inject(I18nService);
+  protected readonly i18n = inject(RssI18nTranslateService);
   protected readonly dialogRef = inject(MatDialogRef<TemplateDialogComponent>);
   protected readonly data = inject<TemplateDialogData>(MAT_DIALOG_DATA);
   protected readonly isEdit = Boolean(this.data.template);
@@ -51,14 +52,13 @@ export class TemplateDialogComponent {
   });
 
   protected readonly templateForm = form(this.templateModel, (schemaPath) => {
-    const d = this.i18n.t().templates.dialog;
-    required(schemaPath.name, { message: d.nameRequired });
-    maxLength(schemaPath.name, 120, { message: d.nameMax });
-    maxLength(schemaPath.code, 80, { message: d.codeMax });
+    required(schemaPath.name, { message: this.i18n.t('templates.dialog.nameRequired') });
+    maxLength(schemaPath.name, 120, { message: this.i18n.t('templates.dialog.nameMax') });
+    maxLength(schemaPath.code, 80, { message: this.i18n.t('templates.dialog.codeMax') });
     pattern(schemaPath.code, /^$|^[a-zA-Z0-9._-]+$/, {
-      message: d.codePattern,
+      message: this.i18n.t('templates.dialog.codePattern'),
     });
-    maxLength(schemaPath.description, 500, { message: d.descMax });
+    maxLength(schemaPath.description, 500, { message: this.i18n.t('templates.dialog.descMax') });
   });
 
   private readonly templateApi = inject(TemplateApiService);
@@ -112,9 +112,11 @@ export class TemplateDialogComponent {
         const result = await firstValueFrom(requestFactory(this.templateModel()));
         this.dialogRef.close(result);
       } catch (err) {
-        const t = this.i18n.t();
-        const message = await ErrorUtil.extractErrorMessage(err, t.templates.dialog.saveError);
-        this.snackBar.open(message, t.common.close, { duration: 5000 });
+        const message = await ErrorUtil.extractErrorMessage(
+          err,
+          this.i18n.t('templates.dialog.saveError'),
+        );
+        this.snackBar.open(message, this.i18n.t('common.close'), { duration: 5000 });
       }
     });
   }

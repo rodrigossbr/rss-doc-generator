@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { provideRssI18nTranslate } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { GeneratedDocumentResponse } from '@core/models';
 import { vi } from 'vitest';
 import { AuditDataDialogComponent } from './audit-data-dialog.component';
@@ -25,6 +27,7 @@ describe('AuditDataDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AuditDataDialogComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         { provide: MAT_DIALOG_DATA, useValue: mockDoc },
         { provide: MatDialogRef, useValue: { close: closeSpy } },
       ],

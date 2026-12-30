@@ -1,30 +1,31 @@
 import { TestBed } from '@angular/core/testing';
-import { I18nService } from './i18n.service';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from './doc-gen-i18n.config';
 import { PtBrMatPaginatorIntl } from './pt-br-paginator-intl';
 
 describe('PtBrMatPaginatorIntl', () => {
   let intl: PtBrMatPaginatorIntl;
-  let i18n: I18nService;
+  let i18n: RssI18nTranslateService;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.removeItem('rss-doc-generator:lang');
     TestBed.configureTestingModule({
-      providers: [PtBrMatPaginatorIntl],
+      providers: [provideRssI18nTranslate(DOC_GEN_I18N_CONFIG), PtBrMatPaginatorIntl],
     });
-    i18n = TestBed.inject(I18nService);
-    i18n.setLang('pt');
+    i18n = TestBed.inject(RssI18nTranslateService);
+    await i18n.setLang('pt');
     intl = TestBed.inject(PtBrMatPaginatorIntl);
     TestBed.tick();
   });
 
-  it('should define Portuguese labels and react to English toggle', () => {
+  it('should define Portuguese labels and react to English toggle', async () => {
     expect(intl.itemsPerPageLabel).toBe('Itens por página:');
     expect(intl.nextPageLabel).toBe('Próxima página');
     expect(intl.previousPageLabel).toBe('Página anterior');
     expect(intl.firstPageLabel).toBe('Primeira página');
     expect(intl.lastPageLabel).toBe('Última página');
 
-    i18n.setLang('en');
+    await i18n.setLang('en');
     TestBed.tick();
 
     expect(intl.itemsPerPageLabel).toBe('Items per page:');

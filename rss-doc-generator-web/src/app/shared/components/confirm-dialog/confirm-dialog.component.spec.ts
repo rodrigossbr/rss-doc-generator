@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { I18nService } from '@core';
+import { provideRssI18nTranslate, RssI18nTranslateService } from '@rssbr/i18n-translate';
+import { DOC_GEN_I18N_CONFIG } from '@core';
 import { vi } from 'vitest';
 import { ConfirmDialogData } from './confirm-dialog-data.model';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
@@ -20,6 +21,7 @@ describe('ConfirmDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ConfirmDialogComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: MatDialogRef, useValue: { close: closeSpy } },
       ],
@@ -55,6 +57,7 @@ describe('ConfirmDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ConfirmDialogComponent],
       providers: [
+        provideRssI18nTranslate(DOC_GEN_I18N_CONFIG),
         {
           provide: MAT_DIALOG_DATA,
           useValue: { title: 'Confirmar ação', message: 'Deseja prosseguir?' } as ConfirmDialogData,
@@ -62,7 +65,7 @@ describe('ConfirmDialogComponent', () => {
         { provide: MatDialogRef, useValue: { close: closeSpy } },
       ],
     }).compileComponents();
-    TestBed.inject(I18nService).setLang('pt');
+    await TestBed.inject(RssI18nTranslateService).setLang('pt');
 
     const fixture = TestBed.createComponent(ConfirmDialogComponent);
     fixture.detectChanges();
